@@ -11,19 +11,19 @@ create table if not exists public.profiles (
 );
 
 create or replace function public.current_moon_role()
-returns text language sql stable security definer set search_path = public
+returns text language sql stable security definer set search_path = ''
 as $$ select role from public.profiles where id = auth.uid() limit 1 $$;
 
 create or replace function public.moon_can_edit()
-returns boolean language sql stable security definer set search_path = public
+returns boolean language sql stable security definer set search_path = ''
 as $$ select coalesce(public.current_moon_role() in ('owner','admin','editor'), false) $$;
 
 create or replace function public.moon_is_admin()
-returns boolean language sql stable security definer set search_path = public
+returns boolean language sql stable security definer set search_path = ''
 as $$ select coalesce(public.current_moon_role() in ('owner','admin'), false) $$;
 
 create or replace function public.moon_is_owner()
-returns boolean language sql stable security definer set search_path = public
+returns boolean language sql stable security definer set search_path = ''
 as $$ select coalesce(public.current_moon_role() = 'owner', false) $$;
 
 create table if not exists public.site_settings_public (
@@ -203,7 +203,7 @@ insert into public.menu_categories (name, slug, description, sort_order, is_publ
 on conflict (slug) do nothing;
 
 insert into public.menu_items (category_id,name,slug,description,image_url,base_price,currency,tags,is_available,is_featured,is_published,sort_order)
-select c.id, v.name, v.slug, v.description, v.image_url, v.price, 'EGP', v.tags, true, v.featured, true, v.sort_order
+select c.id, v.name, v.slug, v.description, v.image_url, v.price, 'EGP', v.tags, true, v.featured, false, v.sort_order
 from (values
  ('coffee','Flat White','flat-white','Velvety milk, a double shot, a beautifully balanced cup.','https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=85',105::numeric,array['bestseller']::text[],true,1),
  ('iced-drinks','Iced Spanish Latte','iced-spanish-latte','Espresso, chilled milk, and a softly sweet finish.','https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=85',135::numeric,array['popular','iced']::text[],true,2),
