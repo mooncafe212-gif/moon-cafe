@@ -689,3 +689,53 @@ body.moon-dark {--menu-paper-bg:#25231e;--menu-paper-ink:#f0e8dc;--menu-paper-ru
   .moon-palette-dialog,.moon-palette-overlay,.moon-palette-option {transition:none}
   .moon-menu-paper .product-image img {transition:none}
 }
+
+
+/* Final finishing pass: theme-aware cursor motion, compact header controls, and real paper print. */
+.moon-cursor-orbit {
+  transition:transform .045s linear,opacity .18s ease,width .28s var(--moon-ease),height .28s var(--moon-ease),margin .28s var(--moon-ease),border-color .24s,background .24s,box-shadow .24s
+}
+.moon-cursor-dot {box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 17%,transparent),0 0 14px color-mix(in srgb,var(--accent) 32%,transparent)}
+.moon-cursor-orbit[data-kind="view"] {box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 9%,transparent),0 10px 26px rgba(0,0,0,.08)}
+.moon-cursor-orbit[data-kind="interactive"] {box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 7%,transparent)}
+.moon-cursor-orbit[data-kind="theme"] {box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 12%,transparent)}
+.moon-menu-print {
+  justify-self:end;padding:9px 12px;border:1px solid var(--menu-paper-rule);background:transparent;color:var(--menu-paper-ink);
+  font:700 8px/1 var(--sans);letter-spacing:.12em;white-space:nowrap;transition:background .2s,color .2s,border-color .2s
+}
+.moon-menu-print:hover {background:var(--menu-paper-ink);border-color:var(--menu-paper-ink);color:var(--menu-paper-bg)}
+@media(max-width:760px) {
+  .moon-menu-paper-head {flex-wrap:wrap}
+  .moon-menu-edition {margin-left:auto}
+  .moon-menu-print {order:3;width:100%;justify-self:stretch}
+  .moon-palette-trigger-label {display:none}
+  .moon-palette-trigger {width:40px;padding:0}
+}
+@media print {
+  @page {margin:12mm;size:auto}
+  html,body {background:#fff!important;color:#231d17!important;height:auto!important;overflow:visible!important}
+  body * {visibility:hidden!important}
+  #app,.moon-menu-page,.moon-menu-page .menu-section,.moon-menu-paper,.moon-menu-paper * {visibility:visible!important}
+  #app {position:static!important;display:block!important;margin:0!important;padding:0!important}
+  .moon-menu-page {position:static!important;display:block!important;margin:0!important;padding:0!important;background:#fff!important}
+  .moon-menu-page>.menu-page-hero,.moon-menu-page>.site-header,.moon-menu-page>.announcement-bar,.moon-menu-page>.preview-ribbon {display:none!important}
+  .moon-menu-page .menu-section {position:static!important;display:block!important;margin:0!important;padding:0!important;max-width:none!important}
+  .moon-menu-paper {position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:8mm!important;box-shadow:none!important;border:1px solid #aaa!important;background:#fff!important;color:#231d17!important}
+  .moon-menu-paper:before {inset:2mm!important;border-color:#bbb!important}
+  .moon-menu-paper-head,.moon-menu-paper-intro,.moon-menu-ornament,.moon-menu-paper-footer {color:#51483f!important;border-color:#bbb!important}
+  .moon-menu-paper .menu-tools,.moon-menu-paper .category-pills,.moon-menu-print {display:none!important}
+  .moon-menu-paper .product-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 9mm!important}
+  .moon-menu-paper .product-card {grid-template-columns:18mm minmax(0,1fr)!important;gap:3mm!important;padding:3mm 0!important;break-inside:avoid!important;background:transparent!important;border-color:#ccc!important}
+  .moon-menu-paper .product-image {width:18mm!important;aspect-ratio:1!important;filter:grayscale(.25)}
+  .moon-menu-paper .product-image img {transform:none!important}
+  .moon-menu-paper .product-tag,.moon-menu-paper .product-open {display:none!important}
+  .moon-menu-paper .product-top h3,.moon-menu-paper .product-price {color:#231d17!important;font-size:10pt!important}
+  .moon-menu-paper .product-info p {color:#62574c!important;font-size:8pt!important}
+  .moon-menu-paper .empty-state {color:#231d17!important}
+  .moon-menu-paper .moon-reveal {opacity:1!important;transform:none!important}
+  .moon-reading-progress,.moon-back-top,.moon-cursor-orbit,.moon-cursor-dot,.moon-cursor-drop,.moon-command-overlay,.moon-palette-overlay {display:none!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .moon-cursor-orbit,.moon-cursor-dot {transition:none!important}
+  .moon-cursor-ripple {display:none!important}
+}
