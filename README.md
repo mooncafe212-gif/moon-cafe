@@ -7,7 +7,9 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 - Home, Menu, Offers, Our Story, and Visit pages.
 - Mobile navigation, menu search/categories, item details, price/variant formatting, and availability labels.
 - First-visit guided tour with progress, skip, back/next, replay, and versioned completion.
-- Admin UI at `/moon-control` for menu, offers, global branding, café details, tour, access, and activity.
+- Admin UI at `/moon-control` for editable menu items/prices/sizes, categories, offers, promo codes, global branding, public-page copy, images, café details, first-visit tour, staff access, and activity.
+- Direct image uploads to the `moon-media` Supabase Storage bucket (JPG/PNG/WebP/GIF/AVIF; 8 MB maximum), with public read access and staff-only upload/update/delete policies.
+- Dedicated `promo_codes` table with RLS, date windows, percentage/fixed/free-item display types, optional offer links, minimum spend, planned usage limits, and public copy-code display.
 - Supabase migration with tables, row-level security (RLS), default preview records, roles, publication state, and audit logs.
 - Vercel client-side routing and security headers.
 - GitHub Actions quality checks on push, pull request, and manual dispatch.
@@ -34,7 +36,7 @@ Open http://localhost:4173.
 ## Supabase setup
 
 1. Use the existing `moon-cafe` project: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
-2. For a fresh install, run `supabase/migrations/001_initial_schema.sql`, then `supabase/migrations/20261029211610_harden_rls_helpers.sql`.
+2. For a fresh install, run `supabase/migrations/001_initial_schema.sql`, then `supabase/migrations/20261029211610_harden_rls_helpers.sql`, then `supabase/migrations/20261029212308_admin_management_media_promo_codes.sql`.
 3. Disable public sign-ups in Authentication settings, then create/invite the owner account privately through Supabase Auth. The browser app intentionally has no customer registration flow.
 4. `config.js` is already configured for the existing project using its public publishable key. For a different project, set the project URL and public key there:
 
@@ -61,10 +63,11 @@ Open http://localhost:4173.
 
 ## Important preview placeholders
 
-Menu item rows and offers are sample records, but remain unpublished in Supabase. Enter the real menu, prices, contact details, hours, offer terms, and approved image URLs through the admin before publishing them. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings. Verify media usage rights before launch.
+Menu item rows and offers are sample records, but remain unpublished in Supabase. Use the admin to replace illustrative menu names/prices, category labels, offer details, promotional codes, page copy, contact details, opening hours, and all photography/logo images before publishing. Image uploads go to the public `moon-media` bucket; upload access is restricted to authenticated MOON staff. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings. Verify media usage rights before launch.
 
 ## Publishing model
 
-- Menu/offer/global-brand changes are intended to be saved and published through MOON Control to Supabase.
+- Menu items, price variants, category names/descriptions/images, offers, promo codes, shared brand settings, page copy, contact details, tour text, and configurable page imagery can be managed through MOON Control and stored in Supabase.
+- Promo codes are currently informational for café/direct orders. The website has no checkout, code validation, redemption counter, or automatic application of discounts; planned usage limits are not enforced.
 - Code, layout, styling, and schema changes go through GitHub and a Vercel deployment.
 - No customer login, public registration, checkout, or payment processing is included in this first version.
