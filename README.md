@@ -14,10 +14,11 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 
 ## Deployment and integration status
 
-- The full static site (HTML, JavaScript, CSS, public config placeholder, and Vercel configuration) has been submitted to the existing Vercel `moon-cafe` project. The Vercel API reported the deployment `READY` on 2026-10-29. Deployment URL: https://moon-cafe-moon-5a29.vercel.app
-- GitHub repository: https://github.com/mooncafe212-gif/moon-cafe (private).
-- Vercel's connected GitHub namespace currently cannot see this private repository, so automatic deploy-on-push is not connected yet. In the Vercel team dashboard, connect/install the GitHub integration for the account that owns `mooncafe212-gif/moon-cafe`, then connect this repository to the existing `moon-cafe` project. Keep the project root at the repository root and the build command empty.
-- The Supabase URL and public anon/publishable key in `config.js` remain intentionally blank. Until Supabase is configured, the site stays in clearly identified preview mode and admin login/persistent editing are unavailable.
+- The full static site is linked to the existing Vercel `moon-cafe` project and a Git-backed production deployment from private GitHub `main` reached `READY`. Deployment URL: https://moon-cafe-ten.vercel.app
+- GitHub repository: https://github.com/mooncafe212-gif/moon-cafe (private). GitHub Actions quality checks pass on push and pull requests.
+- Supabase project `moon-cafe` exists in the `eu-central-1` region on the quoted $0/month project-cost path. The initial schema and RLS-hardening migration are applied; all 10 public tables have RLS enabled. Project dashboard: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
+- `config.js` is connected using the public publishable key (safe for browser use). No service-role or secret key is stored in browser code or the repository.
+- Admin sign-in is not ready until the owner account is created in Supabase Auth, public sign-ups are disabled, and the owner profile is bootstrapped. Starter menu items and offers remain unpublished so unverified example prices and terms are not presented as real café details.
 
 ## Run and validate locally
 
@@ -32,10 +33,10 @@ Open http://localhost:4173.
 
 ## Supabase setup
 
-1. Create a Supabase project.
-2. In its SQL Editor, run `supabase/migrations/001_initial_schema.sql`.
-3. Disable public sign-ups. Create/invite the owner account privately through Supabase Auth.
-4. Put the project URL and public anon/publishable key in `config.js`:
+1. Use the existing `moon-cafe` project: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
+2. For a fresh install, run `supabase/migrations/001_initial_schema.sql`, then `supabase/migrations/20261029211610_harden_rls_helpers.sql`.
+3. Disable public sign-ups in Authentication settings, then create/invite the owner account privately through Supabase Auth. The browser app intentionally has no customer registration flow.
+4. `config.js` is already configured for the existing project using its public publishable key. For a different project, set the project URL and public key there:
 
    ```js
    window.MOON_CONFIG = {
@@ -60,7 +61,7 @@ Open http://localhost:4173.
 
 ## Important preview placeholders
 
-Menu prices, café contact data, hours, offers, promotion terms, copy, and image URLs are examples. Verify everything before making the site an official café channel, and confirm that any media has appropriate usage rights. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings.
+Menu item rows and offers are sample records, but remain unpublished in Supabase. Enter the real menu, prices, contact details, hours, offer terms, and approved image URLs through the admin before publishing them. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings. Verify media usage rights before launch.
 
 ## Publishing model
 
