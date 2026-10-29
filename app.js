@@ -833,10 +833,13 @@ function promoDiscountLabel(c) {
   return "Free item";
 }
 function promoCodeCard(c) {
-  return "<article class=\"promo-code-card\"><div class=\"eyebrow\">MOON DISCOUNT CODE</div><h3>"+esc(c.title||c.code)+"</h3><p>"+esc(c.description||"A special offer from MOON.")+"</p>"+
+  const title=localizedContent(c,'title','title_ar')||c.code;
+  const description=localizedContent(c,'description','description_ar')||(state.language==='ar'?'عرض خاص من MOON.':'A special offer from MOON.');
+  const terms=localizedContent(c,'terms','terms_ar');
+  return "<article class=\"promo-code-card\"><div class=\"eyebrow\">MOON DISCOUNT CODE</div><h3>"+esc(title)+"</h3><p>"+esc(description)+"</p>"+
     "<div class=\"promo-code-value\"><strong>"+esc(c.code)+"</strong><span>"+esc(promoDiscountLabel(c))+"</span></div>"+
     (Number(c.minimum_spend)>0?"<small>Minimum spend: "+esc(money(c.minimum_spend))+"</small>":"")+
-    (c.terms?"<small>"+esc(c.terms)+"</small>":"")+
+    (terms?"<small>"+esc(terms)+"</small>":"")+
     "<button type=\"button\" class=\"button secondary small\" data-action=\"copy-promo-code\" data-code=\""+esc(c.code)+"\">COPY CODE</button></article>";
 }
 function adminPromoCodes() {
@@ -866,17 +869,19 @@ function renderCategoryForm(category) {
 }
 function renderPromoCodeForm(codeRecord) {
   const editing=Boolean(codeRecord);
-  const c=codeRecord||{code:"",title:"",description:"",offer_id:"",discount_type:"percentage",discount_value:"",minimum_spend:0,usage_limit:"",starts_at:"",ends_at:"",is_active:false,is_published:false,terms:""};
+  const c=codeRecord||{code:"",title:"",title_ar:"",description:"",description_ar:"",terms_ar:"",offer_id:"",discount_type:"percentage",discount_value:"",minimum_spend:0,usage_limit:"",starts_at:"",ends_at:"",is_active:false,is_published:false,terms:""};
   const offerOptions='<option value="">Standalone code</option>'+(state.offers||[]).map(o=>'<option value="'+esc(o.id)+'" '+(o.id===c.offer_id?"selected":"")+'>'+esc(o.title)+'</option>').join("");
   const discountOptions=[["percentage","Percentage"],["fixed_amount","Fixed amount"],["free_item","Free item"]].map(([v,l])=>'<option value="'+v+'" '+(v===c.discount_type?"selected":"")+'>'+l+'</option>').join("");
   return "<div class=\"modal-backdrop\" data-action=\"close-modal\"><section class=\"admin-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(editing?"Edit":"Create")+" discount code\" data-stop-close>"+
     "<div class=\"modal-heading\"><div><div class=\"eyebrow\">PROMOTIONAL CODES</div><h2 class=\"serif\">"+(editing?"Edit code":"Create a discount code")+"</h2></div><button class=\"modal-close\" data-action=\"close-modal\" aria-label=\"Close\">×</button></div>"+
     "<form id=\"promo-code-form\" data-id=\""+esc(c.id||"")+"\"><div class=\"form-grid\"><div class=\"field\"><label>CODE</label><input name=\"code\" required maxlength=\"40\" pattern=\"[A-Z0-9_-]{3,40}\" value=\""+esc(c.code)+"\" placeholder=\"MOON10\"><small>Uppercase letters, numbers, hyphens or underscores.</small></div>"+
     "<div class=\"field\"><label>DISPLAY TITLE</label><input name=\"title\" required value=\""+esc(c.title)+"\"></div><div class=\"field full\"><label>DESCRIPTION</label><textarea name=\"description\">"+esc(c.description||"")+"</textarea></div>"+
+    "<div class=\"field\"><label>DISPLAY TITLE · ARABIC</label><input name=\"title_ar\" dir=\"rtl\" lang=\"ar\" value=\""+esc(c.title_ar||"")+"\"></div><div class=\"field full\"><label>DESCRIPTION · ARABIC</label><textarea name=\"description_ar\" dir=\"rtl\" lang=\"ar\">"+esc(c.description_ar||"")+"</textarea></div>"+
     "<div class=\"field\"><label>LINK TO OFFER</label><select name=\"offer_id\">"+offerOptions+"</select></div><div class=\"field\"><label>DISCOUNT TYPE</label><select name=\"discount_type\">"+discountOptions+"</select></div>"+
     "<div class=\"field\"><label>DISCOUNT VALUE</label><input name=\"discount_value\" type=\"number\" min=\"0\" step=\"0.01\" required value=\""+esc(c.discount_value)+"\"></div><div class=\"field\"><label>MINIMUM SPEND</label><input name=\"minimum_spend\" type=\"number\" min=\"0\" step=\"0.01\" value=\""+esc(c.minimum_spend??0)+"\"></div>"+
     "<div class=\"field\"><label>PLANNED MAX USES</label><input name=\"usage_limit\" type=\"number\" min=\"1\" step=\"1\" value=\""+esc(c.usage_limit??"")+"\"><small>Reference only without checkout.</small></div>"+
     "<div class=\"field\"><label>STARTS AT</label><input name=\"starts_at\" type=\"datetime-local\" value=\""+esc(toLocalDateTime(c.starts_at))+"\"></div><div class=\"field\"><label>ENDS AT</label><input name=\"ends_at\" type=\"datetime-local\" value=\""+esc(toLocalDateTime(c.ends_at))+"\"></div>"+
+    "<div class=\"field full\"><label>TERMS & CONDITIONS · ARABIC</label><textarea name=\"terms_ar\" dir=\"rtl\" lang=\"ar\">"+esc(c.terms_ar||"")+"</textarea></div>"+
     "<div class=\"field full\"><label>TERMS & CONDITIONS</label><textarea name=\"terms\">"+esc(c.terms||"")+"</textarea></div></div>"+
     "<div class=\"form-checks\"><label><input type=\"checkbox\" name=\"is_active\" "+(c.is_active?"checked":"")+"> Active within the selected dates</label><label><input type=\"checkbox\" name=\"is_published\" "+(c.is_published?"checked":"")+"> Publish publicly</label></div>"+
     "<div class=\"notice\">This version displays codes for café/direct orders only. It does not validate codes at checkout or track redemption automatically.</div>"+
@@ -914,7 +919,7 @@ async function savePromoCode(form){
   if(!Number.isFinite(discount_value)||discount_value<0||(discount_type==="percentage"&&discount_value>100))throw new Error("Enter a valid discount value.");
   if(!Number.isFinite(minimum_spend)||minimum_spend<0)throw new Error("Minimum spend cannot be negative.");
   const starts_at=toIso("starts_at");const ends_at=toIso("ends_at");if(starts_at&&ends_at&&Date.parse(starts_at)>Date.parse(ends_at))throw new Error("Code end time must be after its start time.");
-  const payload={code,title,description:fieldVal(form,"description"),offer_id:fieldVal(form,"offer_id")||null,discount_type,discount_value,minimum_spend,usage_limit:usageRaw?Math.max(1,Number(usageRaw)):null,starts_at,ends_at,is_active:checked(form,"is_active"),is_published:checked(form,"is_published"),terms:fieldVal(form,"terms"),updated_at:new Date().toISOString()};
+  const payload={code,title,title_ar:fieldVal(form,"title_ar"),description:fieldVal(form,"description"),description_ar:fieldVal(form,"description_ar"),offer_id:fieldVal(form,"offer_id")||null,discount_type,discount_value,minimum_spend,usage_limit:usageRaw?Math.max(1,Number(usageRaw)):null,starts_at,ends_at,is_active:checked(form,"is_active"),is_published:checked(form,"is_published"),terms:fieldVal(form,"terms"),terms_ar:fieldVal(form,"terms_ar"),updated_at:new Date().toISOString()};
   const query=id?client.from("promo_codes").update(payload).eq("id",id).select().single():client.from("promo_codes").insert(payload).select().single();const result=await query;if(result.error)throw result.error;
   await audit(id?"update":"create","promo_code",result.data.id,(id?"Updated":"Created")+" promo code: "+code);state.modal=null;toast("Discount code saved.");await loadAdminData();
 }
