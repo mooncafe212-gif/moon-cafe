@@ -3,7 +3,9 @@ import { readFile, access } from 'node:fs/promises';
 
 const requiredFiles = [
   'index.html', 'app.js', 'config.js', 'styles.css', 'favicon.svg',
-  'robots.txt', 'vercel.json', 'supabase/migrations/001_initial_schema.sql'
+  'robots.txt', 'vercel.json', 'supabase/migrations/001_initial_schema.sql',
+  'supabase/migrations/20261029211610_harden_rls_helpers.sql',
+  'supabase/migrations/20261029212308_admin_management_media_promo_codes.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -12,11 +14,19 @@ for (const file of requiredFiles) {
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const config = await readFile(new URL('../config.js', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/001_initial_schema.sql', import.meta.url), 'utf8');
+const adminSql = await readFile(new URL('../supabase/migrations/20261029212308_admin_management_media_promo_codes.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
 assert.match(app, /moon-control/, 'The private admin route must exist.');
 assert.match(app, /ensureAdminSession/, 'Admin sessions must be checked.');
+assert.match(app, /function settingsFields\(settings, group\)/, 'Shared public-page content and global branding must be editable.');
+assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upload must be available.');
+assert.match(app, /function adminPromoCodes\(\)/, 'Promotional codes must have an admin manager.');
+assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be editable.');
+assert.match(adminSql, /create table if not exists public\.promo_codes/i, 'Promo code schema must exist.');
+assert.match(adminSql, /create policy "MOON staff upload media"/i, 'Media uploads must be staff-restricted.');
+assert.match(adminSql, /alter table public\.promo_codes enable row level security/i, 'Promo code RLS must stay enabled.');
 assert.match(app, /moon-tour-version|tourVersion/, 'The first-visit tour must remember its version.');
 assert.match(app, /Preview mode|sample content|sampleMode/i, 'Unverified menu content must be visibly marked as sample data.');
 assert.match(app, /await import\('https:\/\/esm\.sh\/@supabase\/supabase-js@2'\)/, 'Supabase should only be dynamically loaded when configured.');
@@ -31,4 +41,4 @@ assert.ok(vercel.rewrites?.length, 'Client-side routes need a rewrite.');
 assert.ok(vercel.headers?.some(h => h.headers?.some(x => x.key === 'Content-Security-Policy')), 'A Content-Security-Policy header is required.');
 assert.match(gitignore, /\.env/);
 assert.match(gitignore, /\.vercel/);
-console.log(`MOON checks passed: ${requiredFiles.length} required files, admin/tour markers, RLS coverage, route rewrite, CSP, and secret hygiene.`);
+console.log(`MOON checks passed: ${requiredFiles.length} required files, admin/content/image/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
