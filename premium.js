@@ -23,6 +23,17 @@
   let cursorY = 0;
   let cursorFrame = null;
   let cursorHasMoved = false;
+  let paletteStudioOpen = false;
+  let activePalette = "moon";
+  let paletteTransitioning = false;
+  const PALETTE_KEY = "moon-palette";
+  const PALETTES = [
+    { id: "moon", name: "Moonlight", note: "Linen · copper · warm ivory" },
+    { id: "espresso", name: "Espresso", note: "Coffee · caramel · cocoa" },
+    { id: "matcha", name: "Matcha", note: "Sage · oat · olive" },
+    { id: "rosewood", name: "Rosewood", note: "Dusty rose · clay · cream" },
+    { id: "blue-hour", name: "Blue Hour", note: "Ink blue · mist · silver" }
+  ];
 
   function currentTheme() {
     return body.classList.contains("moon-dark");
@@ -62,6 +73,7 @@
       if (mobile) publicHeader.insertBefore(toggle, mobile);
       else publicHeader.appendChild(toggle);
     }
+    addPaletteTrigger(publicHeader);
 
     const adminUser = document.querySelector(".admin-user");
     if (adminUser && !adminUser.querySelector("[data-moon-theme-toggle]")) {
@@ -70,11 +82,13 @@
       if (signOut) adminUser.insertBefore(toggle, signOut);
       else adminUser.appendChild(toggle);
     }
+    addPaletteTrigger(adminUser);
 
     const loginCard = document.querySelector(".login-form-card");
     if (loginCard && !loginCard.querySelector("[data-moon-theme-toggle]")) {
       loginCard.insertBefore(createThemeToggle(), loginCard.firstChild);
     }
+    addPaletteTrigger(loginCard);
   }
 
   function addProgressBar() {
@@ -228,6 +242,166 @@
     }, 1280);
   }
 
+
+  function createPaletteTrigger() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "moon-palette-trigger";
+    button.setAttribute("data-moon-open-palettes", "");
+    button.setAttribute("aria-label", "Open theme studio");
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-expanded", "false");
+    button.innerHTML = '<span class="moon-palette-trigger-art" aria-hidden="true"><i></i><i></i><i></i></span><span class="moon-palette-trigger-label">THEMES</span>';
+    return button;
+  }
+
+  function addPaletteTrigger(container) {
+    if (!container || container.querySelector("[data-moon-open-palettes]")) return;
+    const toggle = container.querySelector("[data-moon-theme-toggle]");
+    if (toggle) toggle.insertAdjacentElement("afterend", createPaletteTrigger());
+  }
+
+  function createPaletteStudio() {
+    if (document.querySelector(".moon-palette-overlay")) return;
+    const overlay = document.createElement("div");
+    overlay.className = "moon-palette-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.innerHTML = '<section class="moon-palette-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-palette-title" tabindex="-1"><div class="moon-palette-topline"><span class="moon-palette-kicker">MOON / APPEARANCE STUDIO</span><button type="button" class="moon-palette-close" aria-label="Close theme studio">×</button></div><div class="moon-palette-title-row"><div><h2 id="moon-palette-title">Set the <em>mood.</em></h2><p>Choose a colour story, then switch between day and night. Your preference is saved on this device.</p></div><span class="moon-palette-moon" aria-hidden="true">◐</span></div><div class="moon-palette-presets" role="group" aria-label="Colour palette presets"></div><div class="moon-palette-mode-row"><span>LIGHTING</span><div class="moon-palette-mode" role="group" aria-label="Light or dark appearance"><button type="button" data-moon-mode="light">☼ <span>Day</span></button><button type="button" data-moon-mode="dark">☾ <span>Night</span></button></div></div><div class="moon-palette-foot"><span>PERSONALISE YOUR MOON</span><span>LOCAL PREFERENCE · NO ACCOUNT NEEDED</span></div></section>';
+    body.appendChild(overlay);
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay || event.target.closest(".moon-palette-close")) closePaletteStudio();
+    });
+    overlay.querySelector(".moon-palette-presets").addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-moon-palette-choice]");
+      if (!choice) return;
+      const palette = choice.dataset.moonPaletteChoice;
+      closePaletteStudio();
+      paletteTransition(palette, choice);
+    });
+    overlay.querySelector(".moon-palette-mode").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-moon-mode]");
+      if (!button) return;
+      const targetDark = button.dataset.moonMode === "dark";
+      closePaletteStudio();
+      if (targetDark !== currentTheme()) spillThemeTransition(button, window.innerWidth * 0.5, window.innerHeight * 0.35);
+    });
+  }
+
+  function renderPaletteStudio() {
+    const overlay = document.querySelector(".moon-palette-overlay");
+    if (!overlay) return;
+    const choices = overlay.querySelector(".moon-palette-presets");
+    choices.innerHTML = "";
+    PALETTES.forEach((palette) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "moon-palette-option" + (activePalette === palette.id ? " is-selected" : "");
+      button.dataset.moonPaletteChoice = palette.id;
+      button.setAttribute("aria-pressed", String(activePalette === palette.id));
+      const preview = document.createElement("span");
+      preview.className = "moon-palette-preview palette-" + palette.id;
+      preview.setAttribute("aria-hidden", "true");
+      preview.innerHTML = "<i></i><i></i><i></i>";
+      const name = document.createElement("span");
+      name.className = "moon-palette-name";
+      name.textContent = palette.name;
+      const note = document.createElement("small");
+      note.textContent = palette.note;
+      const check = document.createElement("span");
+      check.className = "moon-palette-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      button.append(preview, name, note, check);
+      choices.appendChild(button);
+    });
+    overlay.querySelectorAll("[data-moon-mode]").forEach((button) => {
+      const selected = button.dataset.moonMode === (currentTheme() ? "dark" : "light");
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    document.querySelectorAll("[data-moon-open-palettes]").forEach((button) => {
+      button.setAttribute("aria-expanded", String(paletteStudioOpen));
+      const name = PALETTES.find((item) => item.id === activePalette)?.name || "Moonlight";
+      button.setAttribute("aria-label", "Open theme studio. Current palette: " + name);
+    });
+  }
+
+  function openPaletteStudio() {
+    createPaletteStudio();
+    const overlay = document.querySelector(".moon-palette-overlay");
+    if (!overlay) return;
+    renderPaletteStudio();
+    paletteStudioOpen = true;
+    overlay.classList.add("is-open");
+    overlay.setAttribute("aria-hidden", "false");
+    window.requestAnimationFrame(() => overlay.querySelector(".moon-palette-dialog")?.focus());
+  }
+
+  function closePaletteStudio() {
+    const overlay = document.querySelector(".moon-palette-overlay");
+    if (!overlay) return;
+    paletteStudioOpen = false;
+    overlay.classList.remove("is-open");
+    overlay.setAttribute("aria-hidden", "true");
+    renderPaletteStudio();
+  }
+
+  function applyPalette(palette, persist) {
+    const valid = PALETTES.some((item) => item.id === palette);
+    activePalette = valid ? palette : "moon";
+    body.dataset.moonPalette = activePalette;
+    root.dataset.moonPalette = activePalette;
+    if (persist) safeStore.set(PALETTE_KEY, activePalette);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      const colour = window.getComputedStyle(body).getPropertyValue("--paper").trim();
+      themeMeta.setAttribute("content", colour || (currentTheme() ? "#171a17" : "#f6f3ed"));
+    }
+    renderPaletteStudio();
+  }
+
+  function paletteTransition(palette, button) {
+    if (themeTransitioning || paletteTransitioning || !PALETTES.some((item) => item.id === palette)) return;
+    if (palette === activePalette) {
+      applyPalette(palette, true);
+      return;
+    }
+    if (reducedMotion) {
+      applyPalette(palette, true);
+      return;
+    }
+    const rect = button ? button.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const overlay = document.createElement("div");
+    overlay.className = "moon-coffee-spill to-palette";
+    overlay.dataset.palette = palette;
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.setProperty("--spill-x", x + "px");
+    overlay.style.setProperty("--spill-y", y + "px");
+    const ripple = document.createElement("span");
+    ripple.className = "moon-spill-ripple";
+    overlay.appendChild(ripple);
+    for (let i = 0; i < 10; i++) {
+      const drop = document.createElement("i");
+      drop.className = "moon-spill-drop drop-" + (i + 1);
+      overlay.appendChild(drop);
+    }
+    themeTransitioning = true;
+    paletteTransitioning = true;
+    root.classList.add("moon-theme-changing");
+    body.appendChild(overlay);
+    window.requestAnimationFrame(() => overlay.classList.add("is-spilling"));
+    window.setTimeout(() => applyPalette(palette, true), 500);
+    window.setTimeout(() => overlay.classList.add("is-fading"), 860);
+    window.setTimeout(() => {
+      overlay.remove();
+      root.classList.remove("moon-theme-changing");
+      themeTransitioning = false;
+      paletteTransitioning = false;
+    }, 1280);
+  }
+
   function createCommandPalette() {
     if (document.querySelector(".moon-command-overlay")) return;
     const overlay = document.createElement("div");
@@ -377,6 +551,12 @@
       spillThemeTransition(themeButton, rect.left + rect.width / 2, rect.top + rect.height / 2);
       return;
     }
+    if (event.target.closest("[data-moon-open-palettes]")) {
+      event.preventDefault();
+      if (paletteStudioOpen) closePaletteStudio();
+      else openPaletteStudio();
+      return;
+    }
     if (event.target.closest("[data-moon-open-command]")) {
       event.preventDefault();
       openCommandPalette();
@@ -393,6 +573,8 @@
       event.preventDefault();
       if (commandOpen) closeCommandPalette();
       else openCommandPalette();
+    } else if (event.key === "Escape" && paletteStudioOpen) {
+      closePaletteStudio();
     } else if (event.key === "Escape" && commandOpen) {
       closeCommandPalette();
     } else if (event.key === "/" && !commandOpen && !/input|textarea|select/i.test(event.target.tagName) && !event.target.isContentEditable) {
@@ -511,6 +693,9 @@
 
   const savedTheme = safeStore.get(THEME_KEY);
   applyTheme(savedTheme === "dark", false);
+  activePalette = safeStore.get(PALETTE_KEY) || "moon";
+  applyPalette(activePalette, false);
   createCommandPalette();
+  createPaletteStudio();
   syncEnhancements();
 })();
