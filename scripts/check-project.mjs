@@ -31,6 +31,10 @@ assert.match(premium, /animateCursorRing/, 'The cursor halo must trail smoothly 
 assert.match(premium, /moon-cursor-ripple/, 'Desktop pointer clicks must receive a restrained ripple.');
 assert.match(premium, /themeTransitioning/, 'Rapid theme toggles must not stack competing transitions.');
 assert.match(premium, /moon-spill-ripple/, 'Theme changes must include a liquid ripple.');
+assert.match(app, /function announcementBar\(\) \{\s*\/\/ The global announcement strip is intentionally retired; never reinsert it on route changes\.\s*return '';/, 'The recurring announcement must stay removed after route changes.');
+assert.match(app, /function menuPage\(\)[\s\S]*?<main class="moon-menu-page"><section class="section menu-section">/, 'The menu must start directly with its paper sheet, without a hero.');
+assert.match(premium, /dataset\.label = "READ"/, 'The cursor must respond to plain readable text.');
+assert.match(premium, /moon-text-hot/, 'Text hover interactions must be applied and cleaned up.');
 assert.match(premium, /PALETTES =/, 'Theme Studio must define multiple named palettes.');
 assert.match(premium, /function createPaletteStudio\(/, 'Theme Studio interface must exist.');
 assert.match(premium, /function paletteTransition\(/, 'Palette changes must use the liquid transition.');
@@ -58,6 +62,10 @@ assert.match(styles, /body\[data-moon-palette="matcha"\]/, 'Matcha palette must 
 assert.match(styles, /body\[data-moon-palette="rosewood"\]/, 'Rosewood palette must be available.');
 assert.match(styles, /body\[data-moon-palette="blue-hour"\]/, 'Blue Hour palette must be available.');
 assert.match(styles, /\.moon-menu-paper \.product-top:after/, 'Printed menu rows must have dotted price leaders.');
+assert.match(styles, /\.moon-home-page \.hero-copy h1/, 'The homepage must use the new visual hierarchy.');
+assert.match(styles, /\.login-form-card \.field input:focus/, 'Admin sign-in fields must have clear focus styling.');
+assert.match(app, /No default username or password exists/, 'Admin sign-in must explain there are no default credentials.');
+assert.doesNotMatch(app, /SITE-WIDE ANNOUNCEMENT/, 'The announcement setting must be removed from admin branding.');
 const redesignPlan = await readFile(new URL('../REDESIGN_PLAN.md', import.meta.url), 'utf8');
 assert.match(redesignPlan, /Release gates/, 'Redesign plan must include explicit release gates.');
 assert.match(app, /ensureAdminSession/, 'Admin sessions must be checked.');
