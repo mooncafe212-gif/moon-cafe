@@ -92,3 +92,8 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 - The menu page now opens directly into the printed-paper menu; its separate hero is removed, while search, category filtering and product detail interactions remain.
 - The custom cursor has a READ state for ordinary text as well as contextual interaction states.
 - Admin sign-in styling is being refined without changing the Supabase authentication requirement. There are no default owner credentials; create the owner account privately in Supabase Auth and assign the MOON role.
+
+
+## MOON V2 — research-backed full redesign
+
+The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). It documents professional café and interactive-typography references, the Kinetic Type Field cursor/wave concept, full page layouts, themes, transitions, admin UX, performance/accessibility targets, phased delivery, and release criteria.
