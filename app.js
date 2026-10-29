@@ -178,6 +178,66 @@ Object.assign(AR_UI, {
   "language":"اللغة","ARABIC":"العربية","English":"الإنجليزية"
 });
 
+
+Object.assign(AR_UI, {
+  "GOOD COFFEE. A LITTLE MORE ROOM TO BREATHE.":"قهوة رائعة ومساحة صغيرة لالتقاط الأنفاس",
+  "Good coffee, without the rush":"قهوة رائعة بلا استعجال","Little rituals, thoughtfully made":"طقوس صغيرة بعناية",
+  "Your everyday pause":"استراحتك اليومية","THE MENU, AT A GLANCE":"لمحة عن القائمة","A few good reasons":"أسباب جميلة",
+  "to take a pause.":"لتأخذ استراحة.","From the first sip to the last little bite, find something that feels like your kind of moment.":"من أول رشفة إلى آخر لقمة، ستجد ما يناسب لحظتك.",
+  "A PLACE TO JUST BE":"مساحة لتكون على طبيعتك","Make room for the little things that make a day feel good.":"اترك مساحة للأشياء الصغيرة التي تجعل يومك أجمل.",
+  "YOUR NEXT PAUSE":"استراحتك القادمة","Make a little":"امنح نفسك مساحة","room for MOON.":"للحظة مع MOON.",
+  "GOOD THINGS, FROM TIME TO TIME":"أشياء جميلة من وقت لآخر","A little extra.":"إضافة صغيرة.","Seasonal combinations, small treats, and thoughtful offers to make your next visit feel even better.":"توليفات موسمية وحلويات صغيرة وعروض مدروسة تجعل زيارتك القادمة أجمل.",
+  "A NOTE FROM MOON":"رسالة من MOON","A good thing":"شيء جميل","to come back to.":"يستحق العودة إليه.",
+  "We believe a café can be more than a quick stop. It can be a familiar corner, a thoughtful cup, a conversation that runs a little long, or a quiet moment between everything else.":"نؤمن أن المقهى أكثر من محطة سريعة؛ قد يكون ركنًا مألوفًا، أو فنجانًا محضّرًا بعناية، أو حديثًا يطول قليلًا، أو لحظة هادئة وسط زحام اليوم.",
+  "At MOON, we keep the details considered and the experience easy — so you can enjoy the good things, at your own pace.":"في MOON نهتم بالتفاصيل ونحافظ على تجربة بسيطة، لتستمتع بالأشياء الجميلة على مهل.",
+  "The small moments are the ones that make a day.":"اللحظات الصغيرة هي التي تصنع يومًا جميلًا.",
+  "WE'LL SAVE YOU A SPOT":"سنحجز لك مكانًا","Come find us.":"تعال لزيارتنا.","Your next pause":"استراحتك القادمة","starts here.":"تبدأ من هنا.",
+  "Whether it's your first visit or part of your routine, here's what you need to make your way to MOON.":"سواء كانت زيارتك الأولى أو جزءًا من يومك المعتاد، إليك ما تحتاجه للوصول إلى MOON.",
+  "COFFEE · COMPANY · SLOW MOMENTS":"قهوة وصحبة ولحظات هادئة",
+  "Coffee, without the rush":"قهوة بلا استعجال","Small rituals, thoughtfully made":"طقوس صغيرة بعناية","A little something sweet":"قطعة حلوى صغيرة",
+  "GET TO KNOW MOON":"تعرّف على MOON","FIND YOUR FAVOURITE":"اعثر على مفضّلك",
+  "CURRENT OFFERS":"العروض الحالية","Nothing new brewing yet":"لا جديد يُحضّر حاليًا",
+  "There are no offers right now. Please check back soon.":"لا توجد عروض حاليًا. تفقّد الصفحة قريبًا.",
+  "STEP":"الخطوة","NEXT":"التالي","BACK":"السابق","LET’S EXPLORE":"لنستكشف","Skip introduction":"تخطّ المقدمة",
+  "Café name":"اسم المقهى","Publish":"نشر","Save draft":"حفظ المسودة","Draft editor":"محرر المسودات",
+  "Public content and café details":"المحتوى العام وتفاصيل المقهى","Save a draft for review, then publish to update the public website globally.":"احفظ مسودة للمراجعة، ثم انشر لتحديث الموقع العام.",
+  "Make your brand consistent across every public page.":"اجعل هوية علامتك متناسقة في كل الصفحات.",
+  "Edit the homepage, café story, and contact details in one place.":"عدّل الصفحة الرئيسية وقصة المقهى وبيانات التواصل من مكان واحد.",
+  "PREVIEW SITE ↗":"معاينة الموقع ↗","Global brand settings":"إعدادات الهوية العامة","Public content and café details":"المحتوى العام وتفاصيل المقهى",
+  "THE PRACTICAL DETAILS":"التفاصيل العملية","Our story":"قصتنا","Your menu":"قائمتك","Your café":"مقهاك",
+  "Published / active":"منشور / نشط","Draft / inactive":"مسودة / غير نشط","Edit":"تعديل","Create":"إنشاء",
+  "All items":"كل الأصناف","Unavailable":"غير متاح","Published":"منشور","Product":"الصنف","Category":"القسم","Price":"السعر",
+  "Small":"صغير","Medium":"متوسط","Large":"كبير","Choose a size":"اختر الحجم",
+  "Free item":"صنف مجاني","Free item.":"صنف مجاني","Minimum spend:":"الحد الأدنى للطلب:","Standalone code":"كود مستقل",
+  "Uppercase letters, numbers, hyphens or underscores.":"أحرف كبيرة أو أرقام أو شرطات أو شرطة سفلية.",
+  "Reference only without checkout.":"للمرجع فقط دون تفعيل الدفع الإلكتروني.",
+  "A promotion appears publicly only when it is published, its status is active, and the current time falls between its start and end timestamps. All dates use the selected café timezone for display and scheduling.":"يظهر العرض للعامة فقط إذا كان منشورًا ونشطًا وكان الوقت الحالي ضمن فترة العرض. تُعرض التواريخ وفق المنطقة الزمنية المختارة للمقهى.",
+  "No default username or password exists.":"لا يوجد اسم مستخدم أو كلمة مرور افتراضيان.",
+  "Unable to verify the admin session. Check the Supabase configuration and database migration.":"تعذر التحقق من جلسة الإدارة. تحقق من إعدادات Supabase وترحيلات قاعدة البيانات.",
+  "This account is not authorized to access MOON Control. Ask the owner to create your profile and assign a role.":"هذا الحساب غير مخوّل لدخول إدارة MOON. اطلب من المالك إنشاء ملفك وتحديد صلاحيتك.",
+  "This account is not authorized for MOON Control. Ask the owner to assign a profile role.":"هذا الحساب غير مخوّل لإدارة MOON. اطلب من المالك تحديد صلاحية حسابك.",
+  "Sign in to MOON Control before uploading images.":"سجّل الدخول إلى إدارة MOON قبل رفع الصور.",
+  "Upload an image or paste a public URL.":"ارفع صورة أو الصق رابطًا عامًا.",
+  "Uploaded. Save the form to use this image.":"تم الرفع. احفظ النموذج لاستخدام الصورة.",
+  "Upload failed. Paste an image URL instead.":"تعذر الرفع. الصق رابط الصورة بدلًا من ذلك.",
+  "Show these codes when ordering directly with the café. Online checkout and automatic redemption are not enabled.":"اعرض هذه الأكواد عند الطلب مباشرة من المقهى. الدفع الإلكتروني والتفعيل التلقائي غير متاحين.",
+  "This version displays codes for café/direct orders only. It does not validate codes at checkout or track redemption automatically.":"تعرض هذه النسخة الأكواد للطلبات المباشرة فقط، ولا تتحقق منها عند الدفع أو تتتبع استخدامها تلقائيًا.",
+  "Only published, active offers in their schedule appear on the public site.":"تظهر على الموقع العام العروض المنشورة والنشطة فقط خلال موعدها المحدد.",
+  "Public category order controls how customers browse the menu.":"ترتيب الأقسام يحدد كيفية تصفح العملاء للقائمة.",
+  "Show category publicly":"إظهار القسم للعامة","Uncategorised":"بدون قسم","No description":"لا يوجد وصف",
+  "owner":"مالك","admin":"مسؤول","editor":"محرر","Authorized":"مصرّح","Owner":"المالك","Recorded":"مسجّل",
+  "Some admin data could not be loaded. Check table permissions.":"تعذر تحميل بعض بيانات الإدارة. تحقق من صلاحيات الجداول.",
+  "Image uploaded. Save the form to publish its URL.":"تم رفع الصورة. احفظ النموذج لنشر رابطها.",
+  "Use a valid three-letter currency code.":"استخدم رمز عملة صحيحًا مكوّنًا من ثلاثة أحرف.",
+  "Increase to show the tour again to returning visitors.":"زِد الرقم لإظهار الجولة مجددًا للزوار السابقين.",
+  "A square icon works best.":"الأيقونة المربعة هي الأفضل.","Transparent PNG/WebP works well.":"تعمل صور PNG أو WebP الشفافة جيدًا.",
+  "A short supporting line.":"سطر قصير داعم.","Street, area, city":"الشارع، المنطقة، المدينة","Days and hours":"الأيام وساعات العمل",
+  "Optional Arabic brand line.":"عبارة العلامة التجارية بالعربية (اختياري).",
+  "READ":"اقرأ","VIEW":"عرض","OPEN":"افتح","THEME":"المظهر","PRINT":"طباعة","TAP":"اضغط",
+  "MOON / APPEARANCE STUDIO":"MOON / إعدادات المظهر",
+  "A little moment of MOON. Your everyday coffee, made thoughtful.":"لحظة من MOON. قهوتك اليومية بعناية."
+});
+
 const AR_LOOKUP = new Map(Object.entries(AR_UI).map(([en, ar]) => [en.trim().toLocaleLowerCase('en'), ar]));
 const AR_ATTRIBUTE_KEYS = ['placeholder','aria-label','title','alt'];
 const ORIGINAL_TEXT_NODES = new WeakMap();
@@ -834,9 +894,9 @@ function livePromoCodes() {
   return (state.promoCodes||[]).filter(c=>c.is_published!==false&&c.is_active!==false&&(!c.starts_at||Date.parse(c.starts_at)<=now)&&(!c.ends_at||Date.parse(c.ends_at)>=now));
 }
 function promoDiscountLabel(c) {
-  if(c.discount_type==="percentage")return Number(c.discount_value)+"% off";
-  if(c.discount_type==="fixed_amount")return money(c.discount_value)+" off";
-  return "Free item";
+  if(c.discount_type==="percentage")return state.language==="ar"?new Intl.NumberFormat("ar-EG").format(Number(c.discount_value))+"٪ خصم":Number(c.discount_value)+"% off";
+  if(c.discount_type==="fixed_amount")return state.language==="ar"?money(c.discount_value)+" خصم":money(c.discount_value)+" off";
+  return state.language==="ar"?"صنف مجاني":"Free item";
 }
 function promoCodeCard(c) {
   const title=localizedContent(c,'title','title_ar')||c.code;
