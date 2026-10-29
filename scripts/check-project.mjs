@@ -5,7 +5,8 @@ const requiredFiles = [
   'index.html', 'app.js', 'premium.js', 'config.js', 'styles.css', 'favicon.svg',
   'robots.txt', 'vercel.json', 'supabase/migrations/001_initial_schema.sql',
   'supabase/migrations/20261029211610_harden_rls_helpers.sql',
-  'supabase/migrations/20261029212308_admin_management_media_promo_codes.sql'
+  'supabase/migrations/20261029212308_admin_management_media_promo_codes.sql',
+  'REDESIGN_PLAN.md'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -29,6 +30,8 @@ assert.match(premium, /moon-cursor-orbit/, 'Custom cursor interaction must be in
 assert.match(premium, /prefers-reduced-motion/, 'Premium motion must respect reduced-motion preferences.');
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
 assert.match(styles, /moon-admin-quick-actions/, 'Admin quick actions must be styled.');
+const redesignPlan = await readFile(new URL('../REDESIGN_PLAN.md', import.meta.url), 'utf8');
+assert.match(redesignPlan, /Release gates/, 'Redesign plan must include explicit release gates.');
 assert.match(app, /ensureAdminSession/, 'Admin sessions must be checked.');
 assert.match(app, /function settingsFields\(settings, group\)/, 'Shared public-page content and global branding must be editable.');
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upload must be available.');
