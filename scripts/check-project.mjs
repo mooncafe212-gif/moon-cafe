@@ -6,7 +6,8 @@ const requiredFiles = [
   'robots.txt', 'vercel.json', 'supabase/migrations/001_initial_schema.sql',
   'supabase/migrations/20261029211610_harden_rls_helpers.sql',
   'supabase/migrations/20261029212308_admin_management_media_promo_codes.sql',
-  'REDESIGN_PLAN.md'
+  'REDESIGN_PLAN.md', 'MOON_V2_PLAN.md',
+  'supabase/migrations/20261030020000_add_arabic_content_fields.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -19,6 +20,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const config = await readFile(new URL('../config.js', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/001_initial_schema.sql', import.meta.url), 'utf8');
 const adminSql = await readFile(new URL('../supabase/migrations/20261029212308_admin_management_media_promo_codes.sql', import.meta.url), 'utf8');
+const arabicSql = await readFile(new URL('../supabase/migrations/20261030020000_add_arabic_content_fields.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -40,6 +42,25 @@ assert.match(premium, /function createPaletteStudio\(/, 'Theme Studio interface 
 assert.match(premium, /function paletteTransition\(/, 'Palette changes must use the liquid transition.');
 assert.match(premium, /PALETTE_KEY/, 'Palette choice must persist independently from day/night mode.');
 assert.match(premium, /prefers-reduced-motion/, 'Premium motion must respect reduced-motion preferences.');
+assert.match(app, /const AR_UI =/, 'Arabic translation dictionary must be defined.');
+assert.match(app, /data-moon-language-toggle/, 'The public and admin UI must expose a language switch.');
+assert.match(app, /document\.documentElement\.dir = lang === 'ar' \? 'rtl' : 'ltr'/, 'Language switching must set document direction.');
+assert.match(app, /localStorage\.setItem\('moon-language'/, 'Language preference must persist on this device.');
+assert.match(app, /localizedContent\(item,'name','name_ar'\)/, 'Menu items must use real Arabic content when provided.');
+assert.match(app, /name_ar:fieldVal\(form,'name_ar'\)/, 'The item editor must save Arabic product names.');
+assert.match(app, /description_ar:fieldVal\(form,'description_ar'\)/, 'The item editor must save Arabic descriptions.');
+assert.match(app, /title_ar:fieldVal\(form,'title_ar'\)/, 'Offer/code editors must save Arabic titles.');
+assert.match(app, /terms_ar:fieldVal\(form,["']terms_ar["']\)/, 'Offer/code editors must save Arabic terms.');
+assert.match(arabicSql, /alter table public\.menu_items[\s\S]*add column if not exists name_ar text/i, 'Arabic product columns must be included in the migration.');
+assert.match(arabicSql, /alter table public\.menu_categories[\s\S]*add column if not exists name_ar text/i, 'Arabic category columns must be included in the migration.');
+assert.match(arabicSql, /alter table public\.offers[\s\S]*add column if not exists title_ar text/i, 'Arabic offer columns must be included in the migration.');
+assert.match(arabicSql, /alter table public\.promo_codes[\s\S]*add column if not exists title_ar text/i, 'Arabic promo-code columns must be included in the migration.');
+assert.match(premium, /function addDrinkScatter\(/, 'Theme and language transitions must use the bounded scatter effect.');
+assert.match(premium, /function drinkLanguageTransition\(/, 'Language switching must use a drink-inspired transition.');
+assert.match(premium, /languageTransitioning/, 'Theme, palette and language transitions must not overlap.');
+assert.match(premium, /reducedMotionQuery\.addEventListener/, 'Motion preference changes must be respected at runtime.');
+assert.match(styles, /html\[dir="rtl"\]/, 'RTL layout rules must exist.');
+assert.match(styles, /@keyframes moon-drink-scatter/, 'Drink droplets must have a dedicated scatter animation.');
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
 assert.match(styles, /moon-admin-quick-actions/, 'Admin quick actions must be styled.');
 assert.match(styles, /@media \(min-width:1100px\)/, 'The desktop homepage must use the asymmetric editorial layout.');
