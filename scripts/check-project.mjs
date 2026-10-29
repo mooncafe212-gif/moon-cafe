@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 
 const requiredFiles = [
-  'index.html', 'app.js', 'config.js', 'styles.css', 'favicon.svg',
+  'index.html', 'app.js', 'premium.js', 'config.js', 'styles.css', 'favicon.svg',
   'robots.txt', 'vercel.json', 'supabase/migrations/001_initial_schema.sql',
   'supabase/migrations/20261029211610_harden_rls_helpers.sql',
   'supabase/migrations/20261029212308_admin_management_media_promo_codes.sql'
@@ -12,6 +12,9 @@ for (const file of requiredFiles) {
 }
 
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const premium = await readFile(new URL('../premium.js', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const config = await readFile(new URL('../config.js', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/001_initial_schema.sql', import.meta.url), 'utf8');
 const adminSql = await readFile(new URL('../supabase/migrations/20261029212308_admin_management_media_promo_codes.sql', import.meta.url), 'utf8');
@@ -19,6 +22,13 @@ const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.u
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
 assert.match(app, /moon-control/, 'The private admin route must exist.');
+assert.match(html, /premium\.js/, 'Premium interaction module must be loaded.');
+assert.match(premium, /moon-coffee-spill/, 'Coffee-spill theme transition must be included.');
+assert.match(premium, /moon-command-overlay/, 'Keyboard command palette must be included.');
+assert.match(premium, /moon-cursor-orbit/, 'Custom cursor interaction must be included.');
+assert.match(premium, /prefers-reduced-motion/, 'Premium motion must respect reduced-motion preferences.');
+assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
+assert.match(styles, /moon-admin-quick-actions/, 'Admin quick actions must be styled.');
 assert.match(app, /ensureAdminSession/, 'Admin sessions must be checked.');
 assert.match(app, /function settingsFields\(settings, group\)/, 'Shared public-page content and global branding must be editable.');
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upload must be available.');
@@ -41,4 +51,4 @@ assert.ok(vercel.rewrites?.length, 'Client-side routes need a rewrite.');
 assert.ok(vercel.headers?.some(h => h.headers?.some(x => x.key === 'Content-Security-Policy')), 'A Content-Security-Policy header is required.');
 assert.match(gitignore, /\.env/);
 assert.match(gitignore, /\.vercel/);
-console.log(`MOON checks passed: ${requiredFiles.length} required files, admin/content/image/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
+console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
