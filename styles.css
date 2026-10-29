@@ -954,3 +954,211 @@ p.moon-text-hot,li.moon-text-hot,blockquote.moon-text-hot,.detail-row strong.moo
 @media(prefers-reduced-motion:reduce) {
   .moon-text-hot {transition:none}
 }
+
+
+/* ============================================================
+   MOON bilingual experience — RTL support and drink-inspired motion
+   ============================================================ */
+.moon-language-toggle {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-width:62px;min-height:40px;padding:0 13px;border:1px solid var(--line);
+  border-radius:999px;background:var(--paper);color:var(--ink);
+  font:700 10px/1 var(--sans);letter-spacing:.02em;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(31,24,17,.035);
+  transition:transform .22s var(--moon-ease),background .25s,border-color .25s,color .25s,box-shadow .25s
+}
+.moon-language-toggle:hover {transform:translateY(-2px);border-color:var(--accent);box-shadow:0 7px 20px color-mix(in srgb,var(--accent) 15%,transparent)}
+.moon-language-toggle:active {transform:scale(.97)}
+.moon-language-toggle:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.moon-dark .moon-language-toggle {background:var(--paper-2);color:var(--ink);border-color:var(--line)}
+.header-right .moon-language-toggle {flex-shrink:0}
+.admin-user .moon-language-toggle {min-width:52px;min-height:34px;padding:0 10px}
+.login-top-actions {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.login-top-actions .eyebrow {margin:0}
+.login-top-actions .moon-language-toggle {margin-inline-start:auto}
+.header-right {gap:12px}
+.site-header {isolation:isolate}
+.main-nav a {padding-block:8px}
+.main-nav a:after {transition:left .32s var(--moon-ease),right .32s var(--moon-ease),opacity .2s}
+@media(max-width:760px) {
+  .header-right {gap:7px}
+  .header-right .moon-language-toggle {min-width:48px;min-height:36px;padding-inline:9px;font-size:9px}
+  .admin-user .moon-language-toggle {min-width:43px}
+  .login-top-actions {flex-wrap:wrap}
+}
+
+/* Arabic typography and right-to-left layout. Use local/system fonts to avoid a blocking webfont request. */
+html[dir="rtl"],html[dir="rtl"] body {direction:rtl}
+body.moon-arabic {
+  --sans:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --serif:"Noto Naskh Arabic","Traditional Arabic","Amiri",Georgia,serif;
+  font-family:var(--sans);
+  letter-spacing:0;
+}
+body.moon-arabic :is(p,li,label,input,textarea,select,button,th,td,small,.eyebrow,.brand-sub,.footer-col a,.footer-col p,.detail-row,.admin-table,.status,.admin-breadcrumb,.admin-user,.admin-nav button,.mobile-admin-head button) {
+  letter-spacing:0;
+}
+body.moon-arabic :is(h1,h2,h3,.serif,.admin-welcome h1,.login-form-card h2) {
+  letter-spacing:-.025em;
+  line-height:1.28;
+}
+html[dir="rtl"] .site-header {direction:rtl}
+html[dir="rtl"] .site-header .brand {direction:rtl}
+html[dir="rtl"] .brand-sub {text-align:right}
+html[dir="rtl"] .main-nav {direction:rtl}
+html[dir="rtl"] .main-nav a:after {left:100%;right:0}
+html[dir="rtl"] .main-nav a:hover:after,
+html[dir="rtl"] .main-nav a.active:after {left:0;right:0}
+html[dir="rtl"] .header-right {direction:rtl}
+html[dir="rtl"] .header-cta span,
+html[dir="rtl"] .text-link span,
+html[dir="rtl"] .button span {display:inline-block;transform:scaleX(-1)}
+html[dir="rtl"] .home-hero,
+html[dir="rtl"] .page-hero,
+html[dir="rtl"] .section-head,
+html[dir="rtl"] .hero-copy,
+html[dir="rtl"] .story-copy,
+html[dir="rtl"] .visit-copy,
+html[dir="rtl"] .offer-band-copy,
+html[dir="rtl"] .page-copy {text-align:right}
+html[dir="rtl"] .home-hero .hero-actions,
+html[dir="rtl"] .hero-actions,
+html[dir="rtl"] .form-actions {direction:rtl}
+html[dir="rtl"] .hero-note {direction:rtl}
+html[dir="rtl"] .home-hero .hero-note .tiny-dots {direction:ltr}
+html[dir="rtl"] .intro-strip>div {direction:rtl}
+html[dir="rtl"] .visit-meta div {flex-direction:row;align-items:start}
+html[dir="rtl"] .visit-meta b {text-align:right}
+html[dir="rtl"] .page-split {direction:rtl}
+html[dir="rtl"] .detail-row {grid-template-columns:minmax(96px,.45fr) minmax(0,1fr);text-align:right}
+html[dir="rtl"] .detail-row strong,
+html[dir="rtl"] .detail-row span {text-align:right}
+html[dir="rtl"] .moon-menu-paper {direction:rtl;text-align:right}
+html[dir="rtl"] .moon-menu-paper-head {direction:rtl}
+html[dir="rtl"] .moon-menu-brand {direction:rtl}
+html[dir="rtl"] .moon-menu-brand small {letter-spacing:0}
+html[dir="rtl"] .moon-menu-edition {align-items:flex-start;text-align:right}
+html[dir="rtl"] .moon-menu-paper-intro {direction:rtl}
+html[dir="rtl"] .moon-menu-paper .menu-tools {direction:rtl}
+html[dir="rtl"] .moon-menu-paper .search-wrap {flex-direction:row}
+html[dir="rtl"] .moon-menu-paper .search-wrap input {text-align:right;direction:rtl}
+html[dir="rtl"] .moon-menu-paper .category-pills {direction:rtl}
+html[dir="rtl"] .moon-menu-paper .product-grid {direction:rtl}
+html[dir="rtl"] .moon-menu-paper .product-card {direction:rtl;text-align:right}
+html[dir="rtl"] .moon-menu-paper .product-top {direction:rtl}
+html[dir="rtl"] .moon-menu-paper .product-top h3 {text-align:right}
+html[dir="rtl"] .moon-menu-paper .product-price,
+html[dir="rtl"] .moon-menu-paper .menu-tools-note {direction:ltr;unicode-bidi:plaintext;text-align:left}
+html[dir="rtl"] .moon-menu-paper-footer {direction:rtl}
+html[dir="rtl"] .site-footer {direction:rtl;text-align:right}
+html[dir="rtl"] .footer-main {direction:rtl}
+html[dir="rtl"] .footer-bottom {direction:rtl;text-align:right}
+html[dir="rtl"] .footer-col h4 {letter-spacing:0}
+html[dir="rtl"] .offer-grid,
+html[dir="rtl"] .offer-card {direction:rtl}
+html[dir="rtl"] .offer-card-copy {text-align:right}
+html[dir="rtl"] .offer-price,
+html[dir="rtl"] .product-price,
+html[dir="rtl"] .modal-price {direction:ltr;unicode-bidi:plaintext}
+html[dir="rtl"] .search-wrap input {text-align:right}
+html[dir="rtl"] .search-wrap kbd {direction:ltr}
+html[dir="rtl"] .empty-state {text-align:center}
+html[dir="rtl"] .admin-shell {direction:rtl}
+html[dir="rtl"] .admin-sidebar {text-align:right}
+html[dir="rtl"] .admin-nav button {flex-direction:row;text-align:right}
+html[dir="rtl"] .admin-topbar {direction:rtl}
+html[dir="rtl"] .admin-user {direction:rtl}
+html[dir="rtl"] .admin-content {direction:rtl;text-align:right}
+html[dir="rtl"] .admin-welcome,
+html[dir="rtl"] .admin-card-head,
+html[dir="rtl"] .admin-list-row {direction:rtl}
+html[dir="rtl"] .admin-table {direction:rtl;text-align:right}
+html[dir="rtl"] .admin-table th,html[dir="rtl"] .admin-table td {text-align:right}
+html[dir="rtl"] .table-product {flex-direction:row}
+html[dir="rtl"] .form-grid {direction:rtl}
+html[dir="rtl"] .field {text-align:right}
+html[dir="rtl"] .field input,html[dir="rtl"] .field textarea,html[dir="rtl"] .field select {text-align:right}
+html[dir="rtl"] .field input[type="number"],html[dir="rtl"] input[type="email"],html[dir="rtl"] input[type="url"],html[dir="rtl"] input[type="tel"],html[dir="rtl"] input[type="datetime-local"] {direction:ltr;text-align:left}
+html[dir="rtl"] .form-checks {direction:rtl}
+html[dir="rtl"] .modal-heading {direction:rtl}
+html[dir="rtl"] .login-screen {direction:rtl}
+html[dir="rtl"] .login-visual {text-align:right}
+html[dir="rtl"] .login-form-wrap {direction:rtl}
+html[dir="rtl"] .login-form-card {text-align:right}
+html[dir="rtl"] .login-form-card .field input {text-align:right}
+html[dir="rtl"] .login-form-card .field input[type="email"],
+html[dir="rtl"] .login-form-card .field input[type="password"] {direction:ltr;text-align:left}
+html[dir="rtl"] .login-note {border-inline-start:3px solid var(--accent);border-left:0;padding-inline-start:14px}
+html[dir="rtl"] .notice {border-left:0;border-inline-start:3px solid var(--accent)}
+html[dir="rtl"] .admin-list-row p,
+html[dir="rtl"] .admin-list-row h3 {text-align:right}
+html[dir="rtl"] .moon-palette-dialog {text-align:right;direction:rtl}
+html[dir="rtl"] .moon-palette-topline,
+html[dir="rtl"] .moon-palette-title-row,
+html[dir="rtl"] .moon-palette-mode-row,
+html[dir="rtl"] .moon-palette-foot {direction:rtl}
+html[dir="rtl"] .moon-palette-option {text-align:right}
+html[dir="rtl"] .moon-palette-mode {direction:rtl}
+html[dir="rtl"] .moon-command-dialog {direction:rtl;text-align:right}
+html[dir="rtl"] .moon-command-option {text-align:right}
+html[dir="rtl"] input,html[dir="rtl"] textarea {unicode-bidi:plaintext}
+html[dir="rtl"] .modal-backdrop {direction:rtl}
+html[dir="rtl"] .product-modal {direction:rtl;text-align:right}
+
+/* Drink-specific scatter: the screen is briefly covered by a liquid wash while droplets travel from the toggle. */
+.moon-coffee-spill {contain:layout paint;will-change:clip-path,opacity}
+.moon-spill-drop.scatter-drop {
+  left:var(--drop-x,var(--spill-x));top:var(--drop-y,var(--spill-y));
+  width:clamp(9px,1.8vw,24px);height:clamp(14px,2.6vw,34px);
+  border-radius:70% 30% 62% 38%;
+  background:radial-gradient(ellipse at 28% 24%,rgba(255,237,212,.95),rgba(194,134,88,.78) 25%,rgba(102,59,34,.86) 68%,rgba(61,37,24,.78));
+  box-shadow:inset -2px -3px 6px rgba(47,27,17,.19),0 4px 10px rgba(31,18,10,.08);
+  filter:saturate(1.08);
+  animation:moon-drink-scatter .92s cubic-bezier(.13,.72,.19,1) var(--delay,0s) both;
+}
+.moon-coffee-spill.to-light .scatter-drop {
+  background:radial-gradient(ellipse at 28% 24%,#fffaf1,rgba(231,201,171,.95) 28%,rgba(163,113,75,.52) 67%,rgba(104,70,44,.34))
+}
+.moon-coffee-spill.to-palette[data-palette="matcha"] .scatter-drop {
+  background:radial-gradient(ellipse at 28% 24%,#eff4d8,#a9bd7d 30%,#647b47 72%,#34442b)
+}
+.moon-coffee-spill.to-palette[data-palette="rosewood"] .scatter-drop {
+  background:radial-gradient(ellipse at 28% 24%,#ffefeb,#df9d96 30%,#9b5556 72%,#5d2e35)
+}
+.moon-coffee-spill.to-palette[data-palette="blue-hour"] .scatter-drop {
+  background:radial-gradient(ellipse at 28% 24%,#eefbff,#9bc9d8 30%,#547f96 72%,#2b414f)
+}
+.moon-coffee-spill.to-palette[data-palette="espresso"] .scatter-drop {
+  background:radial-gradient(ellipse at 28% 24%,#fff0de,#d99b6f 30%,#855034 72%,#47271b)
+}
+@keyframes moon-drink-scatter {
+  0% {opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(.08)}
+  12% {opacity:.95;transform:translate3d(calc(var(--dx)*.14),calc(var(--dy)*.14),0) rotate(calc(var(--rot)*.14)) scale(calc(var(--scale)*.75))}
+  70% {opacity:.9}
+  100% {opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rot)) scale(var(--scale))}
+}
+.moon-coffee-spill.moon-language-transition {
+  background:radial-gradient(ellipse at 38% 28%,#bd8b62 0,#6e4932 32%,#2d2119 68%,#171613 100%);
+}
+.moon-coffee-spill.moon-language-transition .scatter-drop {
+  width:clamp(10px,1.7vw,22px);height:clamp(16px,2.8vw,36px);
+  background:radial-gradient(ellipse at 25% 20%,#fff1de,#c89163 28%,#6f482e 70%,#34251b)
+}
+html.moon-language-changing .site-header,
+html.moon-language-changing .site-footer,
+html.moon-language-changing .moon-menu-paper {transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+@media(max-width:760px) {
+  .moon-coffee-spill.to-palette .scatter-drop,
+  .moon-coffee-spill.moon-language-transition .scatter-drop {width:clamp(8px,2.8vw,15px);height:clamp(12px,4vw,22px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .moon-coffee-spill .scatter-drop {display:none!important;animation:none!important}
+  .moon-language-transition {display:none!important}
+}
+
+/* Logical spacing and typography let the Arabic interface mirror rather than merely right-align the English one. */
+html[dir="rtl"] .site-header,
+html[dir="rtl"] .admin-topbar {border-inline:0}
+html[dir="rtl"] .moon-menu-paper .product-card:hover {transform:translateX(-2px)}
+html[dir="rtl"] .main-nav a {letter-spacing:0}
+html[dir="rtl"] .site-footer .brand {justify-content:flex-start}
