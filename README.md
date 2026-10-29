@@ -8,6 +8,7 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 - Mobile navigation, menu search/categories, item details, price/variant formatting, and availability labels.
 - First-visit guided tour with progress, skip, back/next, replay, and versioned completion.
 - Admin UI at `/moon-control` for editable menu items/prices/sizes, categories, offers, promo codes, global branding, public-page copy, images, café details, first-visit tour, staff access, and activity.
+- Premium interaction layer: persistent light/dark mode with a coffee-spill transition, pointer halo/trail on fine pointers, subtle magnetic and tilt interactions, scroll reveals, reading progress, back-to-top, keyboard command palette (`Ctrl/Cmd + K` or `/`), and admin quick-create shortcuts.
 - Direct image uploads to the `moon-media` Supabase Storage bucket (JPG/PNG/WebP/GIF/AVIF; 8 MB maximum), with public read access and staff-only upload/update/delete policies.
 - Dedicated `promo_codes` table with RLS, date windows, percentage/fixed/free-item display types, optional offer links, minimum spend, planned usage limits, and public copy-code display.
 - Supabase migration with tables, row-level security (RLS), default preview records, roles, publication state, and audit logs.
@@ -64,6 +65,10 @@ Open http://localhost:4173.
 ## Important preview placeholders
 
 Menu item rows and offers are sample records, but remain unpublished in Supabase. Use the admin to replace illustrative menu names/prices, category labels, offer details, promotional codes, page copy, contact details, opening hours, and all photography/logo images before publishing. Image uploads go to the public `moon-media` bucket; upload access is restricted to authenticated MOON staff. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings. Verify media usage rights before launch.
+
+## Redesign plan
+
+See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped interaction work, acceptance criteria, release gates, and future roadmap.
 
 ## Publishing model
 
