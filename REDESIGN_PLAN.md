@@ -265,3 +265,6 @@ This file records earlier redesign milestones. The broader next-generation plan,
 - The switch and RTL framework are implemented, but MOON's real custom page copy and menu items still require Arabic text to be filled into the new optional Arabic fields in MOON Control. Known standard interface labels and demonstration copy have built-in Arabic strings; arbitrary owner-entered text is not automatically translated or guessed.
 - Use Arabic typography from local/system font stacks for a non-blocking initial render; no external font request or paid service was added.
 - Review Arabic numeral/currency presentation, mixed Arabic/Latin product names, punctuation and menu price alignment in a real browser before launch.
+
+
+- Extended bilingual editing to first-visit tour step titles and body copy. The tour now renders its saved Arabic variant when available, and an additional database migration adds the optional title_ar/body_ar columns to tour_steps.
