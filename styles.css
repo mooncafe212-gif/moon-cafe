@@ -273,6 +273,9 @@ body.moon-fine-pointer.moon-cursor-hot .moon-cursor-orbit,body.moon-fine-pointer
 .drop-5{margin-left:42px;margin-top:18px;width:7px;height:11px;animation-delay:.21s}
 .drop-6{margin-left:-39px;margin-top:15px;width:10px;height:15px;animation-delay:.1s}
 .drop-7{margin-left:3px;margin-top:-35px;width:8px;height:13px;animation-delay:.25s}
+.drop-8{margin-left:-48px;margin-top:-28px;width:9px;height:14px;animation-delay:.18s}
+.drop-9{margin-left:47px;margin-top:-30px;width:11px;height:16px;animation-delay:.14s}
+.drop-10{margin-left:0;margin-top:44px;width:8px;height:12px;animation-delay:.28s}
 @keyframes moon-drop-pop{0%{transform:translate(-50%,-50%) scale(.1) rotate(10deg);opacity:0}35%{transform:translate(-50%,-50%) scale(1) rotate(40deg);opacity:1}100%{transform:translate(-50%,-50%) scale(.7) rotate(70deg);opacity:.7}}
 .moon-command-overlay{position:fixed;inset:0;z-index:10010;display:grid;place-items:start center;padding:clamp(60px,15vh,150px) 18px 24px;background:rgba(16,18,15,.54);backdrop-filter:blur(11px);opacity:0;pointer-events:none;transition:opacity .2s}
 .moon-command-overlay.is-open{opacity:1;pointer-events:auto}
