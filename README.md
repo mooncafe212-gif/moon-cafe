@@ -1,35 +1,41 @@
-# MOON Café — Website & Admin Starter
+# MOON Café
 
-MOON is a responsive, menu-first café website with customer-facing pages and a separate `/moon-control` administration area. The public experience needs no customer account. The admin sign-in uses Supabase Auth, and database access is constrained with Row Level Security (RLS).
+A responsive, menu-first café website with a separate admin workspace. Customers do not need accounts.
 
-## What is included
+## What's included
 
 - Home, Menu, Offers, Our Story, and Visit pages.
-- Responsive mobile navigation and a calm editorial visual system.
-- Menu search, category filters, product details, sizes/variants, price formatting, featured items, and availability labels.
-- Offers with publication state and start/end times.
-- First-visit tour with progress, skip, back/next, versioned local completion, and an admin editor.
-- Private admin workspace: overview, menu/category management, offer management, global branding and café settings, tour management, access/activity view.
-- Global brand settings for café name, logo, colors, hero copy/image, contact data, currency, announcement bar, and tour version.
-- Supabase SQL migration with tables, RLS policies, default sample records, grants, and audit logs.
-- Vercel routing/security headers and a sample-content notice when Supabase is not configured.
-- GitHub Actions quality workflow and a local project integrity/security check.
+- Mobile navigation, menu search/categories, item details, price/variant formatting, and availability labels.
+- First-visit guided tour with progress, skip, back/next, replay, and versioned completion.
+- Admin UI at `/moon-control` for menu, offers, global branding, café details, tour, access, and activity.
+- Supabase migration with tables, row-level security (RLS), default preview records, roles, publication state, and audit logs.
+- Vercel client-side routing and security headers.
+- GitHub Actions quality checks on push, pull request, and manual dispatch.
 
-## Important current state
+## Deployment and integration status
 
-- `config.js` is intentionally blank. The public site uses illustrative preview data until the café's real Supabase project is configured.
-- The admin dashboard will not fake a login. It stays at a setup notice until Supabase is configured.
-- Sample prices, sample offers, text, and image URLs are placeholders. Confirm all prices, contact details, opening hours, logo, licensing/usage rights for media, and promotion terms before a public launch.
-- The `moon-cafe` Vercel project exists and a minimal one-file design prototype has reached `READY`. The fuller multi-file starter in this repository bundle has not yet been deployed from GitHub; do not treat the prototype deployment as production-ready.
-- The connected GitHub account currently exposes no repositories and the available GitHub actions cannot create a new repository. Create a private `moon-cafe` repository, then upload this bundle and connect it to Vercel to enable repeatable Git-based deployments.
-- This starter bundle includes source code, not connected production credentials. No secrets are packaged.
+- The full static site (HTML, JavaScript, CSS, public config placeholder, and Vercel configuration) has been submitted to the existing Vercel `moon-cafe` project. The Vercel API reported the deployment `READY` on 2026-10-29. Deployment URL: https://moon-cafe-moon-5a29.vercel.app
+- GitHub repository: https://github.com/mooncafe212-gif/moon-cafe (private).
+- Vercel's connected GitHub namespace currently cannot see this private repository, so automatic deploy-on-push is not connected yet. In the Vercel team dashboard, connect/install the GitHub integration for the account that owns `mooncafe212-gif/moon-cafe`, then connect this repository to the existing `moon-cafe` project. Keep the project root at the repository root and the build command empty.
+- The Supabase URL and public anon/publishable key in `config.js` remain intentionally blank. Until Supabase is configured, the site stays in clearly identified preview mode and admin login/persistent editing are unavailable.
 
-## 1. Create the database in Supabase
+## Run and validate locally
+
+Serve the root folder over HTTP (ES modules should not be loaded from a `file://` URL):
+
+```bash
+npm run check
+python -m http.server 4173
+```
+
+Open http://localhost:4173.
+
+## Supabase setup
 
 1. Create a Supabase project.
-2. Open its SQL Editor and run `supabase/migrations/001_initial_schema.sql`.
-3. In Authentication settings, disable public sign-ups. Create/invite the owner account privately.
-4. Add the project URL and the public anon/publishable key to `config.js`:
+2. In its SQL Editor, run `supabase/migrations/001_initial_schema.sql`.
+3. Disable public sign-ups. Create/invite the owner account privately through Supabase Auth.
+4. Put the project URL and public anon/publishable key in `config.js`:
 
    ```js
    window.MOON_CONFIG = {
@@ -38,9 +44,7 @@ MOON is a responsive, menu-first café website with customer-facing pages and a 
    };
    ```
 
-   These browser values are public by design. **Never put a `service_role` or secret key in this file or in any browser code.**
-
-5. Promote the owner account through the Supabase SQL Editor, replacing the example email:
+5. Promote the owner from the SQL Editor by replacing the example email:
 
    ```sql
    insert into public.profiles (id, email, display_name, role)
@@ -50,51 +54,16 @@ MOON is a responsive, menu-first café website with customer-facing pages and a 
    on conflict (id) do update set role = 'owner', email = excluded.email;
    ```
 
-6. Sign in at `/moon-control`. To add staff, create/invite the user privately through Supabase Auth first. The owner can then assign `admin` or `editor` access in MOON Control. Keep public registration disabled.
+6. Visit `/moon-control` and sign in. Keep sign-ups disabled; invite staff accounts privately.
 
-## 2. Run locally
+**Never put a Supabase `service_role` or secret key in `config.js` or browser code.** Browser config contains only public values; RLS must stay enabled and reviewed.
 
-Because the application uses browser ES modules, serve it over HTTP rather than opening `index.html` directly. For example:
+## Important preview placeholders
 
-```bash
-python -m http.server 4173
-```
+Menu prices, café contact data, hours, offers, promotion terms, copy, and image URLs are examples. Verify everything before making the site an official café channel, and confirm that any media has appropriate usage rights. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings.
 
-Then open `http://localhost:4173`. The site runs in clearly labeled sample-preview mode until `config.js` is configured.
+## Publishing model
 
-## 3. Push to GitHub and connect Vercel
-
-1. Create a **private** GitHub repository named `moon-cafe` (or your preferred name).
-2. Upload the contents of this bundle to the repository root. Do not upload secret keys.
-3. In Vercel, open the existing `moon-cafe` project and connect it to the repository. Use the repository root as the root directory. This is a static HTML/CSS/JavaScript app, so it does not need a build command. The repo includes a GitHub Actions quality check (`npm run check`) that should pass before merging.
-4. Set the preview access policy intentionally. A preview can be public for design review or protected for a private review. The admin route's real protection is Supabase Auth and RLS, not an obscure URL.
-5. Commit future code changes to GitHub. Use Vercel preview deployments to verify those code changes before release.
-6. For production, attach the café's domain after confirming the real menu/contact information and Supabase configuration.
-
-Vercel project names and settings can be reviewed in the Vercel dashboard. Changes to content made in MOON Control are stored in Supabase and do not require a new Vercel deployment. Code changes do require a Git commit/deployment.
-
-## 4. How publishing works
-
-- The public site reads live records from `site_settings_public`, `menu_categories`, `menu_items`, `menu_variants`, `offers`, and published `tour_steps`.
-- Menu and offer changes are saved through authenticated Supabase requests; row policies check the signed-in user's profile role.
-- Global settings support **Save draft** and **Save & publish**. Draft values live in `site_settings_drafts`, and public pages read `site_settings_public` only.
-- Static site changes (layouts, styles, JavaScript behavior, schema migrations) go through GitHub/Vercel; ordinary menu and brand changes go through MOON Control.
-
-## 5. Security and release checklist
-
-- Keep RLS enabled on all public tables; review policies as features change.
-- Do not rely on route secrecy or `noindex` as access control.
-- Do not add a public sign-up flow.
-- Keep owner-only role management in place; grant least-privilege access.
-- Protect Supabase and Vercel secrets, and never commit `.env` files containing secrets.
-- Replace all sample content and review image usage rights before launch.
-- Verify prices, offer dates/terms, time zone (`Africa/Cairo` by default), address, phone, social links, and opening hours.
-- Test signed-out access, wrong-role logins, RLS, drafts, publishing, mobile behavior, keyboard navigation, and tour skip/replay.
-- Configure database backups and test a recovery path before relying on the website for daily operations.
-
-## Project decisions for this starter
-
-- No customer sign-up or customer login.
-- No checkout or payment processing in the first version.
-- English copy by default; the schema is ready for future localization work.
-- EGP/Africa-Cairo preview defaults; both should be verified in the admin before launch.
+- Menu/offer/global-brand changes are intended to be saved and published through MOON Control to Supabase.
+- Code, layout, styling, and schema changes go through GitHub and a Vercel deployment.
+- No customer login, public registration, checkout, or payment processing is included in this first version.
