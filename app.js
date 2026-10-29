@@ -766,12 +766,13 @@ function adminPromoCodes() {
 }
 function renderCategoryForm(category) {
   const editing=Boolean(category);
-  const c=category||{name:"",description:"",image_url:"",is_published:false,sort_order:state.categories.length+1};
+  const c=category||{name:"",name_ar:"",description:"",description_ar:"",image_url:"",is_published:false,sort_order:state.categories.length+1};
   return "<div class=\"modal-backdrop\" data-action=\"close-modal\"><section class=\"admin-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(editing?"Edit":"Create")+" category\" data-stop-close>"+
     "<div class=\"modal-heading\"><div><div class=\"eyebrow\">MENU CATEGORIES</div><h2 class=\"serif\">"+(editing?"Edit category":"Add category")+"</h2></div><button class=\"modal-close\" data-action=\"close-modal\" aria-label=\"Close\">×</button></div>"+
     "<form id=\"category-form\" data-id=\""+esc(c.id||"")+"\"><div class=\"form-grid\"><div class=\"field\"><label>CATEGORY NAME</label><input name=\"name\" required value=\""+esc(c.name)+"\"></div>"+
+    "<div class=\"field full\"><label>CATEGORY NAME · ARABIC</label><input name=\"name_ar\" dir=\"rtl\" lang=\"ar\" value=\""+esc(c.name_ar||"")+"\"></div>"+
     "<div class=\"field\"><label>DISPLAY ORDER</label><input name=\"sort_order\" type=\"number\" min=\"0\" step=\"1\" value=\""+esc(c.sort_order??state.categories.length+1)+"\"></div>"+
-    "<div class=\"field full\"><label>DESCRIPTION</label><textarea name=\"description\">"+esc(c.description||"")+"</textarea></div>"+imageField("image_url","CATEGORY IMAGE",c.image_url,"Optional category image.")+"</div>"+
+    "<div class=\"field full\"><label>DESCRIPTION</label><textarea name=\"description\">"+esc(c.description||"")+"</textarea></div>"+"<div class=\"field full\"><label>CATEGORY DESCRIPTION · ARABIC</label><textarea name=\"description_ar\" dir=\"rtl\" lang=\"ar\">"+esc(c.description_ar||"")+"</textarea></div>"+imageField("image_url","CATEGORY IMAGE",c.image_url,"Optional category image.")+"</div>"+
     "<div class=\"form-checks\"><label><input type=\"checkbox\" name=\"is_published\" "+(c.is_published?"checked":"")+"> Show category publicly</label></div>"+
     "<div class=\"form-actions\"><button class=\"button secondary\" type=\"button\" data-action=\"close-modal\">CANCEL</button><button class=\"button\" type=\"submit\">"+(editing?"SAVE CATEGORY":"CREATE CATEGORY")+" ↗</button></div><p class=\"error-text\" id=\"category-form-error\" role=\"status\"></p></form></section></div>";
 }
@@ -804,7 +805,7 @@ async function loadPromoCodes(publicOnly) {
 
 async function saveCategory(form){
   const id=form.dataset.id;const name=fieldVal(form,"name");if(!name)throw new Error("Enter a category name.");
-  const payload={name,slug:slugify(name),description:fieldVal(form,"description"),image_url:fieldVal(form,"image_url"),sort_order:Math.max(0,Number(fieldVal(form,"sort_order"))||0),is_published:checked(form,"is_published"),updated_at:new Date().toISOString()};
+  const payload={name,name_ar:fieldVal(form,"name_ar"),slug:slugify(name),description:fieldVal(form,"description"),description_ar:fieldVal(form,"description_ar"),image_url:fieldVal(form,"image_url"),sort_order:Math.max(0,Number(fieldVal(form,"sort_order"))||0),is_published:checked(form,"is_published"),updated_at:new Date().toISOString()};
   const query=id?client.from("menu_categories").update(payload).eq("id",id).select().single():client.from("menu_categories").insert(payload).select().single();
   const result=await query;if(result.error)throw result.error;
   await audit(id?"update":"create","menu_category",result.data.id,(id?"Updated":"Created")+" menu category: "+name);state.modal=null;toast("Category saved.");await loadAdminData();
