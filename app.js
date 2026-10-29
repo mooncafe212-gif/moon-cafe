@@ -8,6 +8,164 @@ const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supab
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 }) : null;
 
+
+const AR_UI = {
+  "Menu":"القائمة","Offers":"العروض","Our story":"قصتنا","Visit":"زورونا","EXPLORE MENU":"استكشف القائمة",
+  "A little slower. A little better.":"على مهل… بمذاق أفضل.","Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.":"قهوة محضّرة بعناية. استمتع بمذاقك المعتاد، واكتشف شيئًا جديدًا، وخذ وقتك للحظة هادئة.",
+  "MADE FOR YOUR KIND OF MOMENT":"للحظتك الخاصة","EXPLORE THE MENU":"استكشف القائمة","SEE THE OFFERS":"اكتشف العروض",
+  "A LITTLE MORE MOON":"المزيد من MOON","THE GOOD THINGS":"الأشياء الجميلة","Something special is always brewing.":"هناك دائمًا شيء مميز يُحضّر.","Check back for seasonal favourites and thoughtful little combinations from MOON.":"ترقّبوا نكهات موسمية وتوليفات مميزة من MOON.",
+  "EXPLORE OFFERS":"استكشف العروض","A LITTLE SOMETHING EXTRA":"لمسة إضافية","DISCOVER THE OFFER":"اكتشف العرض",
+  "GET TO KNOW MOON":"تعرّف على MOON","Good coffee. Good company. A moment to yourself.":"قهوة رائعة، وصحبة جميلة، ولحظة لك وحدك.",
+  "MOON is a place for little rituals — carefully made drinks, thoughtful details, and time that feels like your own.":"MOON مساحة للطقوس الصغيرة؛ مشروبات محضّرة بعناية، وتفاصيل مدروسة، ووقت تستمتع به على طريقتك.",
+  "FIND YOUR FAVOURITE":"اعثر على مشروبك المفضل","THE PRACTICAL DETAILS":"كل التفاصيل المهمة",
+  "PLAN YOUR VISIT":"خطّط لزيارتك","FIND US":"موقعنا","HOURS":"مواعيد العمل","ADDRESS":"العنوان","OPENING HOURS":"مواعيد العمل",
+  "PHONE":"الهاتف","EMAIL":"البريد الإلكتروني","GET DIRECTIONS ↗":"احصل على الاتجاهات ↗","MESSAGE US ↗":"راسلنا ↗",
+  "Visit details coming soon.":"ستُضاف تفاصيل الزيارة قريبًا.","Address to be confirmed":"سيتم تأكيد العنوان","Hours to be confirmed":"سيتم تأكيد مواعيد العمل",
+  "The menu.":"القائمة","Good things, made thoughtfully. Explore the menu, take your time, and find your usual — or your new favourite.":"أشياء جميلة تُحضّر بعناية. تصفّح القائمة على مهل، واعثر على اختيارك المعتاد أو مفضّلك الجديد.",
+  "Coffee":"القهوة","Iced drinks":"مشروبات باردة","Tea & more":"الشاي والمزيد","Something sweet":"حلويات","All menu":"كل القائمة",
+  "MADE WITH CARE":"محضّرة بعناية","TAKE YOUR TIME":"خذ وقتك","THE MENU":"القائمة","PRINT MENU ↗":"اطبع القائمة ↗",
+  "GOOD COFFEE. UNHURRIED MOMENTS.":"قهوة رائعة. لحظات بلا عجلة.","Find a drink, a treat, a favourite…":"ابحث عن مشروب أو حلوى أو مفضّل لديك…",
+  "SEARCH":"بحث","Try another search or select a different category.":"جرّب البحث مجددًا أو اختر قسمًا آخر.",
+  "No menu items to show yet.":"لا توجد أصناف لعرضها حاليًا.","Nothing here just yet":"لا يوجد شيء هنا بعد",
+  "Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.":"وضع المعاينة · القائمة والأسعار تجريبية. اربط Supabase وتحقّق من التفاصيل قبل الإطلاق.",
+  "MOON favourite":"من اختيارات MOON","Temporarily unavailable":"غير متاح مؤقتًا","Explore details":"اكتشف التفاصيل",
+  "Flat White":"فلات وايت","Velvety milk, a double shot, a beautifully balanced cup.":"حليب مخملي مع جرعة إسبريسو مزدوجة ومتوازنة.",
+  "Iced Spanish Latte":"لاتيه إسباني مثلج","Espresso, chilled milk, and a softly sweet finish.":"إسبريسو وحليب بارد ولمسة حلاوة خفيفة.",
+  "Pistachio Latte":"لاتيه بالفستق","A nutty, silky latte with a little extra indulgence.":"لاتيه ناعم بالفستق ولمسة غنية من المتعة.",
+  "Butter Croissant":"كرواسون بالزبدة","Flaky layers, golden edges, baked for the morning.":"طبقات هشة وحواف ذهبية، طازج لبداية يومك.",
+  "Iced Matcha":"ماتشا مثلجة","Smooth matcha over ice with your choice of milk.":"ماتشا ناعمة مع الثلج والحليب الذي تفضّله.",
+  "Peach Iced Tea":"شاي خوخ مثلج","Black tea, a little peach, and a bright finish.":"شاي أسود مع لمسة خوخ ونكهة منعشة.",
+  "Cortado":"كورتادو","Rich espresso softened with just the right amount of milk.":"إسبريسو غني مع القدر المناسب من الحليب.",
+  "Basque Cheesecake":"تشيز كيك باسكية","Creamy in the middle, caramelised on top.":"قوام كريمي من الداخل وطبقة علوية مكرملة.",
+  "bestseller":"الأكثر مبيعًا","popular":"الأكثر طلبًا","signature":"توقيع MOON","new":"جديد","seasonal":"موسمي","fresh":"طازج","iced":"مثلج","classic":"كلاسيكي","dessert":"حلوى","refreshing":"منعش",
+  "Offers & promotions":"العروض والتخفيضات","The slow morning":"صباح على مهل","Your coffee and a freshly baked croissant, made for unhurried starts.":"قهوة وكرواسون طازج لبداية يوم هادئة.",
+  "An afternoon pause":"استراحة بعد الظهر","A chilled signature drink and a little something sweet.":"مشروب مميز بارد وقطعة حلوى لطيفة.",
+  "A LITTLE SOMETHING SPECIAL":"شيء مميز لك","COMING SOON":"قريبًا","Special offer":"عرض خاص","Nothing to announce just yet":"لا توجد عروض جديدة حاليًا",
+  "When there's a new MOON offer, you'll find it here. For now, take a look at the menu.":"ستجد هنا عروض MOON الجديدة عند توفرها. إلى ذلك الحين، ألقِ نظرة على القائمة.",
+  "Codes to know.":"أكواد تستحق معرفتها","A LITTLE EXTRA":"إضافة صغيرة",
+  "Show these codes when ordering directly with the café. Online checkout and automatic redemption are not enabled.":"اعرض هذه الأكواد عند الطلب مباشرة من المقهى. الدفع الإلكتروني والتفعيل التلقائي غير متاحين.",
+  "MOON DISCOUNT CODE":"كود خصم MOON","A special offer from MOON.":"عرض خاص من MOON.","COPY CODE":"انسخ الكود",
+  "A LITTLE OFF COURSE":"ابتعدت قليلًا عن الطريق","Lost in the":"تائه في","moonlight":"ضوء القمر","We couldn't find that page. Let's get you back to the good stuff.":"لم نعثر على هذه الصفحة. لنعد إلى الأشياء الجميلة.","BACK TO MOON":"العودة إلى MOON",
+  "WELCOME BACK":"مرحبًا بعودتك","Sign in to MOON.":"تسجيل الدخول إلى MOON","PRIVATE MANAGEMENT":"إدارة خاصة",
+  "A little space":"مساحتك الخاصة","to manage it all.":"لإدارة كل شيء.","Your café, your menu, your rhythm. Keep MOON up to date from one quiet, simple workspace.":"مقهاك، وقائمتك، وإيقاعك. حدّث MOON من مساحة عمل بسيطة وهادئة.",
+  "This area is only for authorized MOON administrators. Customers never need an account to browse the menu.":"هذه المساحة مخصصة لمسؤولي MOON المصرّح لهم فقط. لا يحتاج الزوار إلى حساب لتصفّح القائمة.",
+  "ADMIN EMAIL":"البريد الإلكتروني للمسؤول","PASSWORD":"كلمة المرور","SIGN IN SECURELY":"تسجيل الدخول بأمان",
+  "No default username or password exists. Use the owner email and password created in Supabase Auth. Accounts must be created privately and assigned a MOON role before sign-in; keep public registration disabled.":"لا يوجد اسم مستخدم أو كلمة مرور افتراضيان. استخدم البريد وكلمة المرور اللذين أنشأتهما في Supabase Auth. يجب إنشاء الحساب بشكل خاص ومنحه صلاحية MOON قبل الدخول، مع تعطيل التسجيل العام.",
+  "← Back to the public website":"← العودة إلى الموقع العام","Checking your secure session…":"جارٍ التحقق من جلستك الآمنة…",
+  "Overview":"نظرة عامة","Menu management":"إدارة القائمة","Offers & promotions":"العروض والتخفيضات",
+  "Brand & appearance":"العلامة التجارية والمظهر","Pages & content":"الصفحات والمحتوى","First-visit tour":"جولة التعريف","Access & activity":"الصلاحيات والنشاط",
+  "WORKSPACE":"مساحة العمل","MOON CONTROL":"إدارة MOON","Content management workspace":"مساحة إدارة المحتوى","Public site stays separate.":"يبقى الموقع العام منفصلًا.","Sign out":"تسجيل الخروج",
+  "Good to see you,":"سعيدون بعودتك،","Here's the current state of your café website.":"إليك الحالة الحالية لموقع المقهى.",
+  "Published menu items":"أصناف القائمة المنشورة","Visible offers":"العروض الظاهرة","Menu categories":"أقسام القائمة","Products in the public menu":"الأصناف في القائمة العامة",
+  "Quick actions":"إجراءات سريعة","Keep everyday updates quick and consistent.":"اجعل التحديثات اليومية سهلة ومتناسقة.",
+  "Update a price or item":"حدّث سعرًا أو صنفًا","Edit menu details, availability, photographs and sizes.":"عدّل تفاصيل القائمة والتوفر والصور والأحجام.",
+  "Publish a new offer":"انشر عرضًا جديدًا","Schedule a promotion and select the content customers can see.":"جدول عرضًا ترويجيًا وحدد ما يراه العملاء.",
+  "Refresh your brand":"حدّث هوية علامتك","Change the logo, colors, hero message and global identity in one place.":"غيّر الشعار والألوان والرسالة الرئيسية والهوية من مكان واحد.",
+  "MANAGE MENU ↗":"إدارة القائمة ↗","MANAGE OFFERS ↗":"إدارة العروض ↗","EDIT BRAND ↗":"تعديل الهوية ↗",
+  "Important before launch":"مهم قبل الإطلاق","These starter values are not verified details about the real café.":"هذه القيم الأولية ليست تفاصيل مؤكدة عن المقهى الحقيقي.",
+  "Review every menu item, price, contact detail, opening hour, image and offer before publishing publicly. The database seed content is illustrative until MOON confirms it.":"راجع كل صنف وسعر وبيانات اتصال وساعات عمل وصورة وعرض قبل النشر. محتوى قاعدة البيانات تجريبي حتى تؤكده MOON.",
+  "REVIEW CAFÉ DETAILS":"مراجعة تفاصيل المقهى","REVIEW BRANDING":"مراجعة الهوية",
+  "Keep every item, price and detail accurate across MOON.":"حافظ على دقة كل صنف وسعر وتفصيل في MOON.",
+  "+ ADD MENU ITEM":"+ إضافة صنف","Your menu":"قائمتك","All items":"كل الأصناف","Published":"منشور","Unavailable":"غير متاح","Product":"الصنف","Category":"القسم","Price":"السعر","Status":"الحالة","Actions":"الإجراءات",
+  "No products yet. Add your first menu item.":"لا توجد أصناف بعد. أضف أول صنف إلى القائمة.","Categories":"الأقسام","Public category order controls how customers browse the menu.":"ترتيب الأقسام يحدد كيفية تصفح العملاء للقائمة.",
+  "Visible":"ظاهر","Hidden":"مخفي","Create, schedule, and publish promotions without editing code.":"أنشئ العروض وجدولها وانشرها دون تعديل الكود.",
+  "Promotions":"العروض الترويجية","Only published, active offers in their schedule appear on the public site.":"تظهر العروض المنشورة والنشطة فقط خلال مواعيدها.",
+  "No promotions found. Create an offer to get started.":"لا توجد عروض. أنشئ عرضًا للبدء.","Publishing rules":"قواعد النشر",
+  "Logo, palette and global identity.":"الشعار والألوان والهوية العامة.","Homepage copy, café details and footer information.":"نص الصفحة الرئيسية وتفاصيل المقهى والتذييل.",
+  "Edit the introductory tour.":"عدّل جولة التعريف.","Administrator roles and change history.":"صلاحيات المسؤولين وسجل التغييرات.",
+  "CAFÉ NAME":"اسم المقهى","SHORT BRAND LINE":"عبارة العلامة التجارية","LOGO IMAGE":"صورة الشعار","FAVICON IMAGE":"أيقونة الموقع",
+  "ACCENT COLOR":"اللون المميز","PRIMARY TEXT COLOR":"لون النص الأساسي","PAGE BACKGROUND":"خلفية الصفحة","CURRENCY CODE":"رمز العملة","NUMBER / DATE LOCALE":"تنسيق الأرقام والتاريخ",
+  "HOMEPAGE HEADLINE":"عنوان الصفحة الرئيسية","HOMEPAGE INTRODUCTION":"مقدمة الصفحة الرئيسية","HOMEPAGE HERO IMAGE":"صورة الواجهة الرئيسية","HERO SMALL NOTE":"ملاحظة الواجهة",
+  "HERO IMAGE CAPTION":"عنوان الصورة","HERO CAPTION SMALL LINE":"سطر الصورة الصغير","HERO STAMP":"ختم الواجهة",
+  "HOMEPAGE FEATURE 1":"ميزة الصفحة الرئيسية ١","HOMEPAGE FEATURE 2":"ميزة الصفحة الرئيسية ٢","HOMEPAGE FEATURE 3":"ميزة الصفحة الرئيسية ٣",
+  "HOMEPAGE MENU SMALL HEADING":"عنوان صغير لقائمة الرئيسية","HOMEPAGE MENU HEADING":"عنوان القائمة في الرئيسية","HOMEPAGE MENU DESCRIPTION":"وصف القائمة في الرئيسية",
+  "HOMEPAGE STORY LABEL":"عنوان قسم القصة","ABOUT HEADING":"عنوان من نحن","ABOUT SHORT DESCRIPTION":"نبذة قصيرة","HOMEPAGE STORY IMAGE":"صورة القصة",
+  "PRODUCT NAME":"اسم الصنف","PRODUCT NAME · ARABIC":"اسم الصنف · بالعربية","CATEGORY":"القسم","DESCRIPTION":"الوصف","DESCRIPTION · ARABIC":"الوصف · بالعربية",
+  "BASE PRICE":"السعر الأساسي","CURRENCY":"العملة","PRODUCT IMAGE":"صورة الصنف","SIZES & VARIANT PRICES":"الأحجام وأسعار الخيارات",
+  "TAGS":"الوسوم","ALLERGENS":"مسببات الحساسية","Available":"متاح","Feature on homepage":"إبراز في الصفحة الرئيسية","Publish publicly":"النشر للعامة",
+  "CANCEL":"إلغاء","SAVE ITEM":"حفظ الصنف","CREATE ITEM":"إنشاء الصنف","OFFER TITLE":"عنوان العرض","OFFER TITLE · ARABIC":"عنوان العرض · بالعربية",
+  "OFFER TYPE":"نوع العرض","OFFER DESCRIPTION · ARABIC":"وصف العرض · بالعربية","OFFER PRICE (OPTIONAL)":"سعر العرض (اختياري)","DISCOUNT AMOUNT (OPTIONAL)":"قيمة الخصم (اختياري)",
+  "OFFER IMAGE":"صورة العرض","STARTS AT":"يبدأ في","ENDS AT":"ينتهي في","CAFE TIMEZONE":"المنطقة الزمنية للمقهى","TERMS & CONDITIONS":"الشروط والأحكام",
+  "TERMS & CONDITIONS · ARABIC":"الشروط والأحكام · بالعربية","SAVE OFFER":"حفظ العرض","CREATE OFFER":"إنشاء عرض","Active":"نشط","Paused":"متوقف","Draft":"مسودة",
+  "CREATE CATEGORY":"إنشاء قسم","SAVE CATEGORY":"حفظ القسم","CATEGORY NAME":"اسم القسم","CATEGORY NAME · ARABIC":"اسم القسم · بالعربية","DISPLAY ORDER":"ترتيب العرض",
+  "CATEGORY DESCRIPTION · ARABIC":"وصف القسم · بالعربية","Show category publicly":"إظهار القسم للعامة","Create category":"إنشاء قسم","Edit category":"تعديل القسم",
+  "Edit menu item":"تعديل صنف","Add menu item":"إضافة صنف","Edit offer":"تعديل العرض","Create an offer":"إنشاء عرض","Close":"إغلاق",
+  "SAVE CODE":"حفظ الكود","CREATE CODE":"إنشاء الكود","Discount codes":"أكواد الخصم","Create a discount code":"إنشاء كود خصم",
+  "READ":"اقرأ","VIEW":"عرض","OPEN":"افتح","THEME":"المظهر","PRINT":"طباعة","TAP":"اضغط",
+  "Day":"نهاري","Night":"ليلي","Moonlight":"ضوء القمر","Espresso":"إسبريسو","Matcha":"ماتشا","Rosewood":"خشب الورد","Blue Hour":"ساعة زرقاء",
+  "Set the":"اختر","mood.":"المزاج.","LIGHTING":"الإضاءة","PERSONALISE YOUR MOON":"اجعل MOON على ذوقك","LOCAL PREFERENCE · NO ACCOUNT NEEDED":"تفضيل محفوظ على هذا الجهاز",
+  "THEMES":"المظاهر","NIGHT MODE":"الوضع الليلي","DAY MODE":"الوضع النهاري","Switch to light theme":"التبديل إلى الوضع النهاري","Switch to dark theme":"التبديل إلى الوضع الليلي"
+};
+const AR_LOOKUP = new Map(Object.entries(AR_UI).map(([en, ar]) => [en.trim().toLocaleLowerCase('en'), ar]));
+const AR_ATTRIBUTE_KEYS = ['placeholder','aria-label','title','alt'];
+const ORIGINAL_TEXT_NODES = new WeakMap();
+const ORIGINAL_ATTRIBUTES = new WeakMap();
+function savedLanguage() { return state.language === 'ar' ? 'ar' : 'en'; }
+function translatedText(source, lang=savedLanguage()) {
+  if (lang !== 'ar') return source;
+  const trimmed = String(source || '').trim();
+  const direct = AR_LOOKUP.get(trimmed.toLocaleLowerCase('en'));
+  if (direct) return String(source).replace(trimmed, direct);
+  const count = trimmed.match(/^(\d+)\s+(item|items)\s+(to explore|TO EXPLORE)$/i);
+  if (count) {
+    const number = new Intl.NumberFormat('ar-EG').format(Number(count[1]));
+    const noun = Number(count[1]) === 1 ? 'صنف' : 'أصناف';
+    return String(source).replace(trimmed, number + ' ' + noun + ' للاستكشاف');
+  }
+  const currency = trimmed.match(/^(all prices in|prices in)\s+([a-z]{3})$/i);
+  if (currency) return String(source).replace(trimmed, 'الأسعار بالعملة ' + currency[2].toUpperCase());
+  return source;
+}
+function applyLanguageToDOM(root=document.body) {
+  const lang = savedLanguage();
+  document.documentElement.lang = lang === 'ar' ? 'ar' : 'en';
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dataset.moonLanguage = lang;
+  document.body.dataset.moonLanguage = lang;
+  document.body.classList.toggle('moon-arabic', lang === 'ar');
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script,style,noscript,textarea,code,pre,[data-no-translate]')) continue;
+    if (!ORIGINAL_TEXT_NODES.has(node)) ORIGINAL_TEXT_NODES.set(node, node.nodeValue || '');
+    const original = ORIGINAL_TEXT_NODES.get(node);
+    const translated = translatedText(original, lang);
+    if (node.nodeValue !== translated) node.nodeValue = translated;
+  }
+  root.querySelectorAll('*').forEach(element => {
+    const originals = ORIGINAL_ATTRIBUTES.get(element) || {};
+    AR_ATTRIBUTE_KEYS.forEach(name => {
+      if (!Object.prototype.hasOwnProperty.call(originals, name) && element.hasAttribute(name)) originals[name] = element.getAttribute(name);
+      if (Object.prototype.hasOwnProperty.call(originals, name)) {
+        const original = originals[name];
+        const translated = translatedText(original, lang);
+        if (element.getAttribute(name) !== translated) element.setAttribute(name, translated);
+      }
+    });
+    ORIGINAL_ATTRIBUTES.set(element, originals);
+  });
+  document.querySelectorAll('[data-moon-language-toggle]').forEach(button => {
+    button.textContent = lang === 'ar' ? 'EN' : 'العربية';
+    button.setAttribute('aria-label', lang === 'ar' ? 'Switch language to English' : 'التبديل إلى اللغة العربية');
+    button.setAttribute('aria-pressed', String(lang === 'ar'));
+    button.setAttribute('title', lang === 'ar' ? 'Switch to English' : 'Switch to Arabic');
+    button.lang = lang === 'ar' ? 'en' : 'ar';
+  });
+}
+function setMoonLanguage(next) {
+  const target = next === 'ar' ? 'ar' : 'en';
+  if (state.language === target) return;
+  state.language = target;
+  try { localStorage.setItem('moon-language', target); } catch {}
+  const activeForm = document.activeElement && document.activeElement.closest('form');
+  if (!activeForm && !state.route.startsWith('/moon-control')) render();
+  else applyLanguageToDOM(document.body);
+}
+window.MOON_SET_LANGUAGE = setMoonLanguage;
+window.MOON_LANGUAGE = () => savedLanguage();
+window.MOON_LOCALIZE = applyLanguageToDOM;
+
 const DEFAULT_SETTINGS = {
   brandName: 'MOON', tagline: 'CAFÉ · COFFEE · SLOW MOMENTS', currency: 'EGP', locale: 'en-EG',
   accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed',
@@ -46,6 +204,7 @@ const DEFAULT_TOUR = [
 ];
 
 const state = {
+  language: (() => { try { return localStorage.getItem('moon-language') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; } })(),
   route: normalizePath(location.pathname), settings: { ...DEFAULT_SETTINGS }, draftSettings: { ...DEFAULT_SETTINGS },
   categories: DEFAULT_CATEGORIES.map(x => ({...x})), items: DEFAULT_ITEMS.map(x => ({...x})), offers: DEFAULT_OFFERS.map(x => ({...x})),
   tourSteps: DEFAULT_TOUR.map(x => ({...x})), sampleMode: !hasSupabaseConfig, connected: false, session: null, profile: null,
@@ -60,7 +219,7 @@ const slugify = value => String(value || '').normalize('NFD').replace(/[\u0300-\
 const money = (value, currency=state.settings.currency || 'EGP') => {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return 'Price on request';
-  try { return new Intl.NumberFormat(state.settings.locale || 'en-EG', { style:'currency', currency, maximumFractionDigits:2, minimumFractionDigits:0 }).format(amount); }
+  try { return new Intl.NumberFormat(state.language === 'ar' ? 'ar-EG' : (state.settings.locale || 'en-EG'), { style:'currency', currency, maximumFractionDigits:2, minimumFractionDigits:0 }).format(amount); }
   catch { return `${currency} ${amount.toFixed(2)}`; }
 };
 const safeImage = (url, fallback='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=80') => {
@@ -89,7 +248,21 @@ function applyBranding() {
 }
 function validColor(value, fallback) { return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : fallback; }
 function brandMark() { const s=state.settings; return s.logoUrl ? `<img src="${esc(safeImage(s.logoUrl))}" alt="${esc(s.brandName)} logo" style="width:36px;height:36px;object-fit:contain;border-radius:50%">` : '<span class="brand-symbol" aria-hidden="true">◐</span>'; }
-function brandBlock(extraClass='') { return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(state.settings.brandName)} homepage">${brandMark()}<span><span class="brand-name">${esc(state.settings.brandName || 'MOON')}</span><span class="brand-sub">${esc(state.settings.tagline || 'CAFÉ · COFFEE · SLOW MOMENTS')}</span></span></a>`; }
+function brandBlock(extraClass='') { const s=localizedSettings(state.settings); return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName)} homepage">${brandMark()}<span><span class="brand-name">${esc(s.brandName || 'MOON')}</span><span class="brand-sub">${esc(s.tagline || 'CAFÉ · COFFEE · SLOW MOMENTS')}</span></span></a>`; }
+function localizedSettings(source) {
+  return new Proxy(source || {}, { get(target, prop) {
+    if (typeof prop === 'string' && state.language === 'ar' && !prop.endsWith('Ar') && target[prop + 'Ar']) return target[prop + 'Ar'];
+    return target[prop];
+  }});
+}
+function localizedContent(record, englishKey, arabicKey) {
+  if (!record) return '';
+  if (state.language === 'ar' && record[arabicKey]) return record[arabicKey];
+  return record[englishKey] ?? '';
+}
+function languageToggle(extra='') {
+  return '<button type="button" class="moon-language-toggle '+extra+'" data-moon-language-toggle aria-label="Switch language to Arabic" title="Switch to Arabic" lang="ar">العربية</button>';
+}
 function toast(message, tone='success') {
   let el=$('.toast'); if (!el) { el=document.createElement('div'); el.className='toast'; document.body.append(el); }
   el.textContent=message; el.dataset.tone=tone; el.classList.add('show'); clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
@@ -145,7 +318,7 @@ function announcementBar() {
 function header(active='') {
   return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
     <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/about" data-link class="${active==='about'?'active':''}">Our story</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a><button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>`;
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>`;
 }
 function footer() {
   const s=state.settings;
@@ -166,7 +339,7 @@ function offerCard(offer) {
   const dates=[offer.starts_at?`From ${formatDate(offer.starts_at)}`:'',offer.ends_at?`Until ${formatDate(offer.ends_at)}`:''].filter(Boolean).join(' · ');
   return `<article class="offer-card"><img loading="lazy" src="${esc(safeImage(offer.image_url))}" alt="${esc(offer.title)}"><div class="offer-card-copy"><span class="eyebrow">${offer.status==='active'?'A LITTLE SOMETHING SPECIAL':'COMING SOON'}</span><h2 class="serif">${esc(offer.title)}</h2><p>${esc(offer.description)}</p><div class="offer-price">${esc(price)}</div>${dates?`<p class="offer-dates">${esc(dates)}</p>`:''}${offer.terms?`<small>${esc(offer.terms)}</small>`:''}</div></article>`;
 }
-function formatDate(value) { try { return new Intl.DateTimeFormat(state.settings.locale||'en-EG',{day:'numeric',month:'short'}).format(new Date(value)); } catch { return ''; } }
+function formatDate(value) { try { return new Intl.DateTimeFormat(state.language === 'ar' ? 'ar-EG' : (state.settings.locale||'en-EG'),{day:'numeric',month:'short'}).format(new Date(value)); } catch { return ''; } }
 function categoryPills() {
   return `<div class="category-pills"><button class="${state.activeCategory==='all'?'active':''}" data-action="category-filter" data-category="all">All menu</button>${state.categories.map(c=>`<button class="${state.activeCategory===c.slug?'active':''}" data-action="category-filter" data-category="${esc(c.slug)}">${esc(c.name)}</button>`).join('')}</div>`;
 }
@@ -206,6 +379,7 @@ function render() {
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
+  applyLanguageToDOM(document.body);
 }
 
 function adminPath(section) { return section==='overview'?'/moon-control':`/moon-control/${section}`; }
@@ -224,11 +398,11 @@ function renderAdmin() {
   if (!state.session || !state.profile) return renderAdminLogin();
   state.adminSection=sectionFromPath(state.route);
   const section=ADMIN_SECTIONS.find(s=>s.id===state.adminSection)||ADMIN_SECTIONS[0];
-  return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${ADMIN_SECTIONS.map(s=>`<button type="button" data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}"><span class="nav-icon">${s.icon}</span>${esc(s.label)}</button>`).join('')}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Content management workspace<br><span style="opacity:.65">Public site stays separate.</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user"><span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role||'editor')}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><nav class="mobile-admin-head">${ADMIN_SECTIONS.map(s=>`<button data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}">${esc(s.label)}</button>`).join('')}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
+  return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${ADMIN_SECTIONS.map(s=>`<button type="button" data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}"><span class="nav-icon">${s.icon}</span>${esc(s.label)}</button>`).join('')}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Content management workspace<br><span style="opacity:.65">Public site stays separate.</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user">${languageToggle()}<span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role||'editor')}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><nav class="mobile-admin-head">${ADMIN_SECTIONS.map(s=>`<button data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}">${esc(s.label)}</button>`).join('')}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
 }
 function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
 function renderAdminLogin(message='') {
-  return `<main class="login-screen"><section class="login-visual"><a href="/" data-link class="login-brand">${brandBlock()}</a><div><div class="eyebrow" style="color:#d8b79b">PRIVATE MANAGEMENT</div><h1 class="serif">A little space<br>to manage it all.</h1><p>Your café, your menu, your rhythm. Keep MOON up to date from one quiet, simple workspace.</p></div><div style="font-size:10px;color:#d6cfc4;letter-spacing:.1em">MOON CAFÉ · ADMINISTRATION</div></section><section class="login-form-wrap"><div class="login-form-card"><div class="eyebrow">WELCOME BACK</div><h2>Sign in to MOON.</h2><p>This area is only for authorized MOON administrators. Customers never need an account to browse the menu.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="admin-login-form"><div class="field"><label for="admin-email">ADMIN EMAIL</label><input id="admin-email" name="email" type="email" autocomplete="username" placeholder="you@yourcafe.com" required></div><div class="field"><label for="admin-password">PASSWORD</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Your secure password" required></div><div class="form-actions"><button class="button full" type="submit">SIGN IN SECURELY <span>↗</span></button></div><p id="login-error" class="error-text" role="alert"></p></form><div class="login-note">No default username or password exists. Use the owner email and password created in Supabase Auth. Accounts must be created privately and assigned a MOON role before sign-in; keep public registration disabled.</div><a class="back-home" href="/" data-link>← Back to the public website</a></div></section></main>`;
+  return `<main class="login-screen"><section class="login-visual"><a href="/" data-link class="login-brand">${brandBlock()}</a><div><div class="eyebrow" style="color:#d8b79b">PRIVATE MANAGEMENT</div><h1 class="serif">A little space<br>to manage it all.</h1><p>Your café, your menu, your rhythm. Keep MOON up to date from one quiet, simple workspace.</p></div><div style="font-size:10px;color:#d6cfc4;letter-spacing:.1em">MOON CAFÉ · ADMINISTRATION</div></section><section class="login-form-wrap"><div class="login-form-card"><div class="login-top-actions">${languageToggle()}<span class="eyebrow">WELCOME BACK</span></div><h2>Sign in to MOON.</h2><p>This area is only for authorized MOON administrators. Customers never need an account to browse the menu.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="admin-login-form"><div class="field"><label for="admin-email">ADMIN EMAIL</label><input id="admin-email" name="email" type="email" autocomplete="username" placeholder="you@yourcafe.com" required></div><div class="field"><label for="admin-password">PASSWORD</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Your secure password" required></div><div class="form-actions"><button class="button full" type="submit">SIGN IN SECURELY <span>↗</span></button></div><p id="login-error" class="error-text" role="alert"></p></form><div class="login-note">No default username or password exists. Use the owner email and password created in Supabase Auth. Accounts must be created privately and assigned a MOON role before sign-in; keep public registration disabled.</div><a class="back-home" href="/" data-link>← Back to the public website</a></div></section></main>`;
 }
 function adminOverview() {
   const activeOffers=liveOffers().length;
@@ -670,6 +844,17 @@ async function uploadImageForField(input,file){
   }catch(error){if(status)status.textContent=error.message||"Upload failed. Paste an image URL instead.";throw error;}
   finally{input.disabled=false;}
 }
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-moon-language-toggle]');
+  if (!button) return;
+  event.preventDefault();
+  const target = savedLanguage() === 'ar' ? 'en' : 'ar';
+  if (typeof window.MOON_DRINK_TRANSITION === 'function') {
+    window.MOON_DRINK_TRANSITION(button, () => setMoonLanguage(target), 'language');
+  } else setMoonLanguage(target);
+});
+
 document.addEventListener("click",async event=>{
   const button=event.target.closest("[data-action]");if(!button)return;const action=button.dataset.action;
   try{
