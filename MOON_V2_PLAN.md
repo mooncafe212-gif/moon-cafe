@@ -694,3 +694,29 @@ The research pass reviewed the following on 30 October 2026.
 Build V2 in this order: **visual hierarchy → page composition → paper menu → Kinetic Type Field → route/theme motion → admin finish → performance and accessibility QA**.
 
 The unusual element should not be that every component has a different animation. It should be that the entire site feels like one material—ink, paper, coffee and type responding to touch. That distinctive system, combined with a clear menu and genuine café content, is what will make MOON feel memorable and professional.
+
+
+## 18. English / Arabic and beverage-motion implementation addendum
+
+### Language system
+- The language selector is visible in the public header and sign-in/admin shell.
+- The preference persists in local storage; switching sets the HTML language and direction attributes and keeps English as the default for a first-time visitor.
+- RTL rules cover the navigation/header, hero, paper menu, product rows and price columns, offers, footer, Theme Studio, dialogs, tables, editor forms, and login layout.
+- The built-in Arabic phrase dictionary localises known interface/sample copy; custom owner copy uses optional Arabic fields in the content settings.
+- Menu item/category, offer, and promo-code Arabic fields live in the database so the customer sees owner-reviewed translations rather than machine-guessed product names.
+- Arabic uses system/local-first font stacks so the language change does not wait for a third-party font download.
+
+### Beverage transition
+- Day/night and colour-palette changes use the MOON spill surface with a fixed set of droplets travelling from the toggle origin across the viewport and fading.
+- Language changes use the same drink visual motif in a shorter reveal, then update language/direction behind the splash.
+- The transition controller prevents language, palette and lighting transitions from stacking.
+- Droplet count is capped (30 for theme/palette, 26 desktop / 12 touch-first for language); each element is removed at the end.
+- Scatter uses transform animation with finite DOM elements and no canvas/WebGL or paid animation dependency.
+- Reduced-motion preference falls back to immediate changes. If the preference changes during a transition, active overlays are removed and state locks are reset.
+
+### Arabic-specific release checks
+- [ ] Test the selector after reload, direct route entry, back/forward, and from both public and admin screens.
+- [ ] Test RTL on wide desktop, laptop, tablet and narrow mobile; pay special attention to product price alignment and English SKU/currency fragments.
+- [ ] Populate actual Arabic menu/category/offer copy, check mixed-script line breaks and review print preview.
+- [ ] Test rapid language/theme/palette toggles and toggling the operating-system reduced-motion preference while a transition is running.
+- [ ] Run project regression checks and confirm the production deploy is READY.
