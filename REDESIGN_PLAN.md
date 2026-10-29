@@ -76,3 +76,14 @@
 - Accessibility: keyboard, touch, visible focus, reduced-motion, readable themes, and command palette dismissal work.
 - Performance: no additional framework or animation dependency; lightweight CSS and native event APIs are preferred.
 - Operations: latest commit passes CI and Vercel reports READY; verify actual UI in a browser before calling visual QA complete.
+
+
+## Visual interaction pass — October 30, 2026
+
+- Desktop home hero now uses a taller asymmetrical composition with a full-bleed right image, larger title scale, and a quieter editorial footer note; tablet and mobile retain contained, stacked layouts.
+- Interior page introductions now pair oversized titles with a separate description column on wide screens, aligning their rhythm to the content sections below.
+- The first live offer is presented as a wider feature story, while remaining offers retain the card grid.
+- Theme switching now has a longer liquid wipe, a growing splash ring, a moving light sheen, and a guard against overlapping toggles.
+- The cursor's outer halo eases behind the pointer, expands into contextual VIEW / OPEN / TAP / THEME states, and adds a small click ripple. The centre dot remains immediate so the cursor still feels precise.
+- Cursor effects remain desktop-only; reduced-motion settings disable extra ripple effects, and the editorial layout collapses cleanly on narrow screens.
+- No library, paid asset, API, or external animation dependency was added.
