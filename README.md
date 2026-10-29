@@ -76,3 +76,11 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 - Promo codes are currently informational for café/direct orders. The website has no checkout, code validation, redemption counter, or automatic application of discounts; planned usage limits are not enforced.
 - Code, layout, styling, and schema changes go through GitHub and a Vercel deployment.
 - No customer login, public registration, checkout, or payment processing is included in this first version.
+
+
+## MOON 2.0: Themes and printed menu
+
+- Open **THEMES** beside the day/night control to choose Moonlight, Espresso, Matcha, Rosewood or Blue Hour.
+- Palette and day/night selections are saved per visitor/browser; they do not publish a global brand palette.
+- The customer menu is styled like a printed paper sheet and includes a print action for a clean café menu printout.
+- See [the expanded MOON 2.0 blueprint](./REDESIGN_PLAN.md) for shipped items, roadmap, visual rules and release gates.
