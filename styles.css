@@ -1162,3 +1162,33 @@ html[dir="rtl"] .admin-topbar {border-inline:0}
 html[dir="rtl"] .moon-menu-paper .product-card:hover {transform:translateX(-2px)}
 html[dir="rtl"] .main-nav a {letter-spacing:0}
 html[dir="rtl"] .site-footer .brand {justify-content:flex-start}
+
+
+/* Final navigation-bar fit and RTL reading-progress direction. */
+html[dir="rtl"] .moon-reading-progress-fill {transform-origin:right center;background:linear-gradient(270deg,var(--accent),#cda17d,var(--moon-moss))}
+html[dir="rtl"] .moon-back-top {right:auto;left:24px}
+@media(max-width:760px) {
+  .site-header {gap:8px}
+  .header-right {flex-shrink:0}
+  .header-right .moon-theme-toggle {width:38px;min-width:38px;padding:0;justify-content:center}
+  .moon-theme-toggle .moon-theme-label {display:none}
+  .moon-palette-trigger {width:38px;min-width:38px;padding:0;justify-content:center}
+  .moon-palette-trigger-label {display:none}
+}
+@media(max-width:390px) {
+  .site-header {padding-inline:12px}
+  .brand {gap:7px}
+  .brand-symbol {width:32px;height:32px;font-size:19px}
+  .brand-name {font-size:12px;letter-spacing:.16em}
+  .brand-sub {font-size:6px;letter-spacing:.12em}
+  .header-right {gap:4px}
+  .header-right .moon-language-toggle,
+  .header-right .moon-theme-toggle,
+  .header-right .moon-palette-trigger,
+  .header-right .mobile-toggle {min-width:33px;width:33px;height:35px;min-height:35px;padding:0;font-size:8px}
+  .header-right .moon-language-toggle {width:40px;min-width:40px;font-size:9px}
+}
+html[dir="rtl"] .moon-back-top {left:14px;right:auto}
+@media(prefers-reduced-motion:reduce) {
+  .moon-language-toggle {transition:none}
+}
