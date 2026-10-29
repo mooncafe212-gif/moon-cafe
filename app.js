@@ -242,7 +242,13 @@ function setMoonLanguage(next) {
   state.language = target;
   try { localStorage.setItem('moon-language', target); } catch {}
   const activeForm = document.activeElement && document.activeElement.closest('form');
-  if (!activeForm) render();
+  const settingsForm = document.querySelector('#settings-form');
+  const settingsFormDirty = Boolean(settingsForm && [...new FormData(settingsForm).entries()].some(([key, value]) => {
+    if (typeof File !== 'undefined' && value instanceof File) return value.size > 0;
+    const existing = (state.draftSettings && state.draftSettings[key] !== undefined) ? state.draftSettings[key] : state.settings[key];
+    return String(existing ?? '') !== String(value ?? '');
+  }));
+  if (!activeForm && !settingsFormDirty) render();
   else applyLanguageToDOM(document.body);
 }
 window.MOON_SET_LANGUAGE = setMoonLanguage;
