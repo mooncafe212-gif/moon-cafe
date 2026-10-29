@@ -43,8 +43,15 @@ assert.match(styles, /\.page-hero>h1/, 'Interior pages must use split editorial 
 assert.match(styles, /\.offer-grid \.offer-card:first-child/, 'The first offer must have a featured editorial layout.');
 assert.match(styles, /\.moon-cursor-orbit\[data-kind="view"\]/, 'Cursor labels must react to product and offer hover.');
 assert.match(app, /moon-menu-paper/, 'The public menu must render as a printed-paper layout.');
+assert.match(app, /moon-home-page/, 'The homepage must have its own layout scope.');
+assert.match(app, /moon-offers-page/, 'The offers page must have its own layout scope.');
+assert.match(app, /moon-about-page/, 'The story page must have its own layout scope.');
+assert.match(app, /moon-visit-page/, 'The visit page must have its own layout scope.');
 assert.match(app, /data-moon-print-menu/, 'The paper menu must include a print action.');
 assert.match(styles, /\.moon-menu-paper-footer/, 'The printed menu must have a branded footer.');
+assert.match(styles, /\.moon-about-page \.page-split/, 'The story page must use its dedicated editorial layout.');
+assert.match(styles, /\.moon-visit-page \.page-split/, 'The visit page must use its dedicated practical layout.');
+assert.match(styles, /\.moon-offers-page \.offer-card:not\(:first-child\)/, 'Secondary offers must use a separate responsive card layout.');
 assert.match(styles, /@media print/, 'A print-specific menu stylesheet must be provided.');
 assert.match(styles, /body\[data-moon-palette="espresso"\]/, 'Espresso palette must be available.');
 assert.match(styles, /body\[data-moon-palette="matcha"\]/, 'Matcha palette must be available.');
