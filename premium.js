@@ -544,6 +544,11 @@
   }
 
   document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-moon-print-menu]")) {
+      event.preventDefault();
+      window.print();
+      return;
+    }
     const themeButton = event.target.closest("[data-moon-theme-toggle]");
     if (themeButton) {
       event.preventDefault();
@@ -632,7 +637,7 @@
     if (cursorDot) cursorDot.style.transform = "translate3d(" + event.clientX + "px," + event.clientY + "px,0)";
 
     const viewTarget = event.target.closest(".product-card,.offer-card,.promo-code-card,.hero-visual");
-    const themeTarget = event.target.closest("[data-moon-theme-toggle]");
+    const themeTarget = event.target.closest("[data-moon-theme-toggle],[data-moon-open-palettes]");
     const hot = event.target.closest("a,button,.product-card,.offer-card,.promo-code-card,input,select,textarea");
     body.classList.toggle("moon-cursor-hot", Boolean(hot));
     if (cursorRing) {
