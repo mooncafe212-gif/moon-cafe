@@ -97,3 +97,13 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 ## MOON V2 — research-backed full redesign
 
 The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). It documents professional café and interactive-typography references, the Kinetic Type Field cursor/wave concept, full page layouts, themes, transitions, admin UX, performance/accessibility targets, phased delivery, and release criteria.
+
+
+## English / Arabic experience and drink transitions
+
+- The header includes an العربية / EN switch; the selected language is stored per browser.
+- Arabic mode sets the document language and RTL direction, with responsive rules for navigation, paper menu, product rows, offers, footer, theme studio, admin workspace and sign-in.
+- MOON Control now accepts optional Arabic page copy, product/category names and descriptions, offer title/description/terms, and promo-code copy. When an Arabic field is blank, known default interface/sample copy uses the built-in Arabic dictionary; custom café content should be filled in Arabic before launch.
+- Arabic product/offer/category columns are included in supabase/migrations/20261030020000_add_arabic_content_fields.sql; the migration has been applied to the connected Supabase project.
+- Theme and palette transitions use a short full-screen coffee/liquid wash with a bounded scatter of droplets; language switching uses a shorter version of the same visual language.
+- Motion effects use a fixed number of transient elements, prevent overlapping transitions, avoid an external animation dependency, and respect reduced-motion preferences.
