@@ -241,3 +241,8 @@ This roadmap separates code shipped in the current visual rebuild from future it
 - Mobile and reduced-motion visitors keep readable type and standard pointer/touch controls.
 - Admin sign-in remains Supabase-backed; no default credential is invented and no authorization bypass is introduced.
 - Vercel deployment status is READY and project quality checks remain green; real-browser visual QA still must be done on actual desktop/mobile displays.
+
+
+## Research-backed V2 blueprint
+
+This file records earlier redesign milestones. The broader next-generation plan, including cursor-driven wave typography across all text categories and the complete V2 page, theme, admin, performance and accessibility design, is now in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md).
