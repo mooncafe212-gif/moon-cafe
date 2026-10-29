@@ -7,7 +7,8 @@ const requiredFiles = [
   'supabase/migrations/20261029211610_harden_rls_helpers.sql',
   'supabase/migrations/20261029212308_admin_management_media_promo_codes.sql',
   'REDESIGN_PLAN.md', 'MOON_V2_PLAN.md',
-  'supabase/migrations/20261030020000_add_arabic_content_fields.sql'
+  'supabase/migrations/20261030020000_add_arabic_content_fields.sql',
+  'supabase/migrations/20261030030000_add_arabic_tour_step_content.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -21,6 +22,7 @@ const config = await readFile(new URL('../config.js', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/001_initial_schema.sql', import.meta.url), 'utf8');
 const adminSql = await readFile(new URL('../supabase/migrations/20261029212308_admin_management_media_promo_codes.sql', import.meta.url), 'utf8');
 const arabicSql = await readFile(new URL('../supabase/migrations/20261030020000_add_arabic_content_fields.sql', import.meta.url), 'utf8');
+const tourArabicSql = await readFile(new URL('../supabase/migrations/20261030030000_add_arabic_tour_step_content.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -55,6 +57,10 @@ assert.match(arabicSql, /alter table public\.menu_items[\s\S]*add column if not 
 assert.match(arabicSql, /alter table public\.menu_categories[\s\S]*add column if not exists name_ar text/i, 'Arabic category columns must be included in the migration.');
 assert.match(arabicSql, /alter table public\.offers[\s\S]*add column if not exists title_ar text/i, 'Arabic offer columns must be included in the migration.');
 assert.match(arabicSql, /alter table public\.promo_codes[\s\S]*add column if not exists title_ar text/i, 'Arabic promo-code columns must be included in the migration.');
+assert.match(tourArabicSql, /alter table public\.tour_steps[\s\S]*add column if not exists title_ar text/i, 'Tour steps must support Arabic titles.');
+assert.match(tourArabicSql, /add column if not exists body_ar text/i, 'Tour steps must support Arabic body copy.');
+assert.match(app, /localizedContent\(step,'title','title_ar'\)/, 'Intro tour must render Arabic step titles.');
+assert.match(app, /body_ar:fieldVal\(form,'body_ar'\)/, 'Intro tour editor must save Arabic step copy.');
 assert.match(premium, /function addDrinkScatter\(/, 'Theme and language transitions must use the bounded scatter effect.');
 assert.match(premium, /function drinkLanguageTransition\(/, 'Language switching must use a drink-inspired transition.');
 assert.match(premium, /languageTransitioning/, 'Theme, palette and language transitions must not overlap.');
