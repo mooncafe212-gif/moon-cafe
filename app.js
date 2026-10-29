@@ -146,7 +146,8 @@ function applyLanguageToDOM(root=document.body) {
     ORIGINAL_ATTRIBUTES.set(element, originals);
   });
   document.querySelectorAll('[data-moon-language-toggle]').forEach(button => {
-    button.textContent = lang === 'ar' ? 'EN' : 'العربية';
+    const toggleLabel = lang === 'ar' ? 'EN' : 'العربية';
+    if (button.textContent !== toggleLabel) button.textContent = toggleLabel;
     button.setAttribute('aria-label', lang === 'ar' ? 'Switch language to English' : 'التبديل إلى اللغة العربية');
     button.setAttribute('aria-pressed', String(lang === 'ar'));
     button.setAttribute('title', lang === 'ar' ? 'Switch to English' : 'Switch to Arabic');
@@ -159,7 +160,7 @@ function setMoonLanguage(next) {
   state.language = target;
   try { localStorage.setItem('moon-language', target); } catch {}
   const activeForm = document.activeElement && document.activeElement.closest('form');
-  if (!activeForm && !state.route.startsWith('/moon-control')) render();
+  if (!activeForm) render();
   else applyLanguageToDOM(document.body);
 }
 window.MOON_SET_LANGUAGE = setMoonLanguage;
@@ -438,19 +439,19 @@ function settingsFields(settings, group) {
     "</div><div class=\"settings-preview\"><span class=\"preview-dot\"></span><div><strong>"+esc(settings.brandName||"MOON")+"</strong><div style=\"font-size:10px;color:#77766d\">Shared branding and colors used across the site.</div></div></div>";
   return "<div class=\"form-grid\">"+
     input("heroTitle","HOMEPAGE HEADLINE","A little slower. A little better.","text","","full")+input("heroTitleAr","HOMEPAGE HEADLINE · ARABIC","على مهل… بمذاق أفضل","text","","full")+area("heroDescription","HOMEPAGE INTRODUCTION","Your opening message.")+area("heroDescriptionAr","HOMEPAGE INTRODUCTION · ARABIC","المقدمة باللغة العربية")+
-    img("heroImage","HOMEPAGE HERO IMAGE")+input("heroNote","HERO SMALL NOTE","A short supporting line.")+
-    input("heroCaptionTitle","HERO IMAGE CAPTION","Stay for the moment.")+input("heroCaptionSub","HERO CAPTION SMALL LINE","MADE THOUGHTFULLY, ALWAYS")+input("heroStamp","HERO STAMP","MOON")+
-    input("introOne","HOMEPAGE FEATURE 1","First small feature")+input("introTwo","HOMEPAGE FEATURE 2","Second small feature")+input("introThree","HOMEPAGE FEATURE 3","Third small feature")+
+    img("heroImage","HOMEPAGE HERO IMAGE")+input("heroNote","HERO SMALL NOTE","A short supporting line.")+input("heroNoteAr","HERO SMALL NOTE · ARABIC")+
+    input("heroCaptionTitle","HERO IMAGE CAPTION","Stay for the moment.")+input("heroCaptionTitleAr","HERO IMAGE CAPTION · ARABIC")+input("heroCaptionSub","HERO CAPTION SMALL LINE","MADE THOUGHTFULLY, ALWAYS")+input("heroCaptionSubAr","HERO CAPTION SMALL LINE · ARABIC")+input("heroStamp","HERO STAMP","MOON")+
+    input("introOne","HOMEPAGE FEATURE 1","First small feature")+input("introOneAr","HOMEPAGE FEATURE 1 · ARABIC")+input("introTwo","HOMEPAGE FEATURE 2","Second small feature")+input("introTwoAr","HOMEPAGE FEATURE 2 · ARABIC")+input("introThree","HOMEPAGE FEATURE 3","Third small feature")+input("introThreeAr","HOMEPAGE FEATURE 3 · ARABIC")+
     input("homeMenuEyebrow","HOMEPAGE MENU SMALL HEADING")+area("homeMenuTitle","HOMEPAGE MENU HEADING","New line creates a line break")+area("homeMenuTitleAr","HOMEPAGE MENU HEADING · ARABIC")+area("homeMenuDescription","HOMEPAGE MENU DESCRIPTION")+area("homeMenuDescriptionAr","HOMEPAGE MENU DESCRIPTION · ARABIC")+
-    input("homeStoryEyebrow","HOMEPAGE STORY LABEL")+area("aboutTitle","ABOUT HEADING")+area("aboutTitleAr","ABOUT HEADING · ARABIC")+area("aboutText","ABOUT SHORT DESCRIPTION")+area("aboutTextAr","ABOUT SHORT DESCRIPTION · ARABIC")+img("aboutImage","HOMEPAGE STORY IMAGE")+area("homeQuote","HOMEPAGE QUOTE")+area("homeQuoteAr","HOMEPAGE QUOTE · ARABIC")+
-    input("homeVisitEyebrow","HOMEPAGE VISIT LABEL")+area("homeVisitTitle","HOMEPAGE VISIT HEADING")+img("visitImage","HOMEPAGE VISIT IMAGE")+
-    input("menuPageEyebrow","MENU PAGE SMALL HEADING")+area("menuPageTitle","MENU PAGE TITLE")+area("menuPageTitleAr","MENU PAGE TITLE · ARABIC")+area("menuPageIntro","MENU PAGE INTRODUCTION")+area("menuPageIntroAr","MENU PAGE INTRODUCTION · ARABIC")+
-    input("offersPageEyebrow","OFFERS PAGE SMALL HEADING")+area("offersPageTitle","OFFERS PAGE TITLE")+area("offersPageTitleAr","OFFERS PAGE TITLE · ARABIC")+area("offersPageIntro","OFFERS PAGE INTRODUCTION")+area("offersPageIntroAr","OFFERS PAGE INTRODUCTION · ARABIC")+
-    input("aboutPageEyebrow","OUR STORY SMALL HEADING")+area("aboutPageTitle","OUR STORY PAGE TITLE")+area("aboutPageTitleAr","OUR STORY PAGE TITLE · ARABIC")+img("aboutPageImage","OUR STORY PAGE IMAGE")+area("aboutPageBody","OUR STORY FIRST PARAGRAPH")+area("aboutPageBodyAr","OUR STORY FIRST PARAGRAPH · ARABIC")+area("aboutPageSecondParagraph","OUR STORY SECOND PARAGRAPH")+area("aboutPageSecondParagraphAr","OUR STORY SECOND PARAGRAPH · ARABIC")+area("aboutPageQuote","OUR STORY QUOTE")+area("aboutPageQuoteAr","OUR STORY QUOTE · ARABIC")+
-    input("visitPageEyebrow","VISIT PAGE SMALL HEADING")+area("visitPageTitle","VISIT PAGE TITLE")+area("visitPageTitleAr","VISIT PAGE TITLE · ARABIC")+area("visitPageIntro","VISIT PAGE INTRODUCTION")+area("visitPageIntroAr","VISIT PAGE INTRODUCTION · ARABIC")+area("visitSectionTitle","VISIT DETAILS HEADING")+area("visitSectionTitleAr","VISIT DETAILS HEADING · ARABIC")+img("visitPageImage","VISIT PAGE IMAGE")+
-    input("address","CAFÉ ADDRESS","Street, area, city")+input("openingHours","OPENING HOURS","Days and hours")+input("phone","PHONE NUMBER","+20…","tel")+
+    input("homeStoryEyebrow","HOMEPAGE STORY LABEL")+input("homeStoryEyebrowAr","HOMEPAGE STORY LABEL · ARABIC")+area("aboutTitle","ABOUT HEADING")+area("aboutTitleAr","ABOUT HEADING · ARABIC")+area("aboutText","ABOUT SHORT DESCRIPTION")+area("aboutTextAr","ABOUT SHORT DESCRIPTION · ARABIC")+img("aboutImage","HOMEPAGE STORY IMAGE")+area("homeQuote","HOMEPAGE QUOTE")+area("homeQuoteAr","HOMEPAGE QUOTE · ARABIC")+
+    input("homeVisitEyebrow","HOMEPAGE VISIT LABEL")+input("homeVisitEyebrowAr","HOMEPAGE VISIT LABEL · ARABIC")+area("homeVisitTitle","HOMEPAGE VISIT HEADING")+area("homeVisitTitleAr","HOMEPAGE VISIT HEADING · ARABIC")+img("visitImage","HOMEPAGE VISIT IMAGE")+
+    input("menuPageEyebrow","MENU PAGE SMALL HEADING")+input("menuPageEyebrowAr","MENU PAGE SMALL HEADING · ARABIC")+area("menuPageTitle","MENU PAGE TITLE")+area("menuPageTitleAr","MENU PAGE TITLE · ARABIC")+area("menuPageIntro","MENU PAGE INTRODUCTION")+area("menuPageIntroAr","MENU PAGE INTRODUCTION · ARABIC")+
+    input("offersPageEyebrow","OFFERS PAGE SMALL HEADING")+input("offersPageEyebrowAr","OFFERS PAGE SMALL HEADING · ARABIC")+area("offersPageTitle","OFFERS PAGE TITLE")+area("offersPageTitleAr","OFFERS PAGE TITLE · ARABIC")+area("offersPageIntro","OFFERS PAGE INTRODUCTION")+area("offersPageIntroAr","OFFERS PAGE INTRODUCTION · ARABIC")+
+    input("aboutPageEyebrow","OUR STORY SMALL HEADING")+input("aboutPageEyebrowAr","OUR STORY SMALL HEADING · ARABIC")+area("aboutPageTitle","OUR STORY PAGE TITLE")+area("aboutPageTitleAr","OUR STORY PAGE TITLE · ARABIC")+img("aboutPageImage","OUR STORY PAGE IMAGE")+area("aboutPageBody","OUR STORY FIRST PARAGRAPH")+area("aboutPageBodyAr","OUR STORY FIRST PARAGRAPH · ARABIC")+area("aboutPageSecondParagraph","OUR STORY SECOND PARAGRAPH")+area("aboutPageSecondParagraphAr","OUR STORY SECOND PARAGRAPH · ARABIC")+area("aboutPageQuote","OUR STORY QUOTE")+area("aboutPageQuoteAr","OUR STORY QUOTE · ARABIC")+
+    input("visitPageEyebrow","VISIT PAGE SMALL HEADING")+input("visitPageEyebrowAr","VISIT PAGE SMALL HEADING · ARABIC")+area("visitPageTitle","VISIT PAGE TITLE")+area("visitPageTitleAr","VISIT PAGE TITLE · ARABIC")+area("visitPageIntro","VISIT PAGE INTRODUCTION")+area("visitPageIntroAr","VISIT PAGE INTRODUCTION · ARABIC")+area("visitSectionTitle","VISIT DETAILS HEADING")+area("visitSectionTitleAr","VISIT DETAILS HEADING · ARABIC")+img("visitPageImage","VISIT PAGE IMAGE")+
+    input("address","CAFÉ ADDRESS","Street, area, city")+input("addressAr","CAFÉ ADDRESS · ARABIC","العنوان بالعربية")+input("openingHours","OPENING HOURS","Days and hours")+input("openingHoursAr","OPENING HOURS · ARABIC","مواعيد العمل بالعربية")+input("phone","PHONE NUMBER","+20…","tel")+
     input("whatsapp","WHATSAPP NUMBER","International digits, no spaces")+input("instagram","INSTAGRAM URL","https://instagram.com/…","url")+input("contactEmail","CONTACT EMAIL","hello@…","email")+
-    input("footerKicker","FOOTER CLOSING LINE","COFFEE · COMPANY · SLOW MOMENTS","text","","full")+input("tourVersion","TOUR VERSION","1","number","Increase to show the tour again to returning visitors.")+
+    input("footerKicker","FOOTER CLOSING LINE","COFFEE · COMPANY · SLOW MOMENTS","text","","full")+area("footerKickerAr","FOOTER CLOSING LINE · ARABIC")+input("tourVersion","TOUR VERSION","1","number","Increase to show the tour again to returning visitors.")+
     "</div>";
 }
 
@@ -475,14 +476,19 @@ function renderModal() {
   let html='';
   if (state.modal.type==='product') {
     const item=state.items.find(i=>i.id===state.modal.id); if(!item)return;
-    html=`<div class="modal-backdrop" data-action="close-modal"><section class="product-modal" role="dialog" aria-modal="true" aria-label="${esc(item.name)} details" data-stop-close><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><img src="${esc(safeImage(item.image_url))}" alt="${esc(item.name)}"><div class="product-modal-copy"><div class="eyebrow">${esc(state.categories.find(c=>c.id===item.category_id)?.name||state.categories.find(c=>c.slug===item.category_slug)?.name||'FROM THE MENU')}</div><h2 class="serif">${esc(item.name)}</h2><p>${esc(item.description)}</p><div class="modal-price">${item.variants?.length?esc(money(item.variants[0].price)):esc(money(item.base_price,item.currency))}</div>${item.variants?.length?`<div class="variant-list"><strong>Choose a size</strong>${item.variants.map(v=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${v===item.variants[0]?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}${item.allergens?.length?`<p class="modal-allergens"><strong>Allergen information:</strong> ${esc(item.allergens.join(', '))}</p>`:''}<small class="modal-note">Available at the café. Online ordering is not enabled on this website.</small></div></section></div>`;
+    const itemName=localizedContent(item,'name','name_ar');
+    const itemDescription=localizedContent(item,'description','description_ar');
+    const category=state.categories.find(c=>c.id===item.category_id)||state.categories.find(c=>c.slug===item.category_slug);
+    const categoryName=category?localizedContent(category,'name','name_ar'):(state.language==='ar'?'من القائمة':'FROM THE MENU');
+    const labels=state.language==='ar'?{details:'تفاصيل الصنف',close:'إغلاق',size:'اختر الحجم',allergens:'معلومات مسببات الحساسية',available:'متوفر في المقهى. الطلب عبر الإنترنت غير متاح حاليًا.'}:{details:'details',close:'Close',size:'Choose a size',allergens:'Allergen information:',available:'Available at the café. Online ordering is not enabled on this website.'};
+    html=`<div class="modal-backdrop" data-action="close-modal"><section class="product-modal" role="dialog" aria-modal="true" aria-label="${esc(itemName)} ${labels.details}" data-stop-close><button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button><img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}"><div class="product-modal-copy"><div class="eyebrow">${esc(categoryName)}</div><h2 class="serif">${esc(itemName)}</h2><p>${esc(itemDescription)}</p><div class="modal-price">${item.variants?.length?esc(money(item.variants[0].price)):esc(money(item.base_price,item.currency))}</div>${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map(v=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${v===item.variants[0]?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}<small class="modal-note">${labels.available}</small></div></section></div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
   else if (state.modal.type==='promo-code-form') html=renderPromoCodeForm(state.modal.promoCode);
   else if (state.modal.type==='tour') html=renderTourMarkup();
   else return;
-  let root=$('.modal-root'); if(!root){root=document.createElement('div');root.className='modal-root';document.body.append(root);} root.innerHTML=html;
+  let root=$('.modal-root'); if(!root){root=document.createElement('div');root.className='modal-root';document.body.append(root);} root.innerHTML=html; applyLanguageToDOM(root);
 }
 function renderItemForm(item) {
   const editing=Boolean(item); const i=item||{name:'',name_ar:'',description:'',description_ar:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:false,variants:[],currency:state.settings.currency};
@@ -508,7 +514,7 @@ function renderTourMarkup() {
   const step=steps[Math.max(0,Math.min(state.tourIndex,steps.length-1))];
   return `<div class="tour-backdrop"><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"><div class="tour-top"><span class="tour-step">STEP ${state.tourIndex+1} OF ${steps.length}</span><button class="tour-close" data-action="tour-skip" aria-label="Close tour">×</button></div><div class="tour-orbit">${esc(step.icon||'◐')}</div><div class="tour-progress">${steps.map((s,i)=>`<span class="${i<=state.tourIndex?'active':''}"></span>`).join('')}</div><h2 id="tour-title" class="serif">${esc(step.title)}</h2><p>${esc(step.body)}</p><div class="tour-actions"><button class="button secondary" data-action="tour-back" ${state.tourIndex===0?'disabled':''}>BACK</button><button class="button" data-action="tour-next">${state.tourIndex===steps.length-1?'LET’S EXPLORE':'NEXT'} <span>↗</span></button></div><button class="tour-skip" data-action="tour-skip">Skip introduction</button></section></div>`;
 }
-function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);} root.innerHTML=renderTourMarkup(); }
+function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);} root.innerHTML=renderTourMarkup(); applyLanguageToDOM(root); }
 function completeTour() { localStorage.setItem(`moon-tour-v${state.settings.tourVersion||1}-done`,'1'); state.tourVisible=false; $('.tour-root')?.remove(); }
 
 async function ensureAdminSession() {
