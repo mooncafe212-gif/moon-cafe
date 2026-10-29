@@ -720,3 +720,8 @@ The unusual element should not be that every component has a different animation
 - [ ] Populate actual Arabic menu/category/offer copy, check mixed-script line breaks and review print preview.
 - [ ] Test rapid language/theme/palette toggles and toggling the operating-system reduced-motion preference while a transition is running.
 - [ ] Run project regression checks and confirm the production deploy is READY.
+
+
+### Tour copy
+- First-visit tour steps support optional Arabic titles and descriptions through MOON Control. The renderer selects the saved Arabic version when Arabic is active, with English fallback for empty Arabic fields.
+- The associated schema migration is supabase/migrations/20261030030000_add_arabic_tour_step_content.sql.
