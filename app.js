@@ -282,7 +282,7 @@ function adminAccess() {
 }
 function renderAdminSection(section) {
   switch(section) {
-    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); default: return adminOverview();
+    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); default: return adminOverview();
   }
 }
 
@@ -395,9 +395,7 @@ async function saveItem(form) {
   await audit(id?'update':'create','menu_item',data.id,`${id?'Updated':'Created'} menu item: ${name}`); state.modal=null; toast('Menu item saved.'); await loadAdminData();
 }
 async function deleteItem(id) { if(!confirm('Delete this menu item? This cannot be undone.'))return; const {error}=await client.from('menu_items').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','menu_item',id,'Deleted menu item'); toast('Menu item deleted.'); await loadAdminData(); }
-async function addCategory() {
-  const name=prompt('New category name'); if(!name?.trim())return; const slug=slugify(name); const {error}=await client.from('menu_categories').insert({name:name.trim(),slug,description:'',sort_order:state.categories.length+1,is_published:true}); if(error){toast(error.message,'error');return;} await audit('create','menu_category',slug,`Created category ${name}`); toast('Category created.'); await loadAdminData();
-}
+function addCategory(){state.modal={type:"category-form",category:null};renderModal();}
 async function saveOffer(form) {
   const id=form.dataset.id; const title=fieldVal(form,'title'); if(!title)throw new Error('Add an offer title.');
   const toIso=name=>{const value=fieldVal(form,name);return value?new Date(value).toISOString():null;};
@@ -618,7 +616,7 @@ async function loadPromoCodes(publicOnly) {
   if(result.error){console.warn("Promo codes unavailable:",result.error.message);if(!publicOnly)toast("Could not load promo codes. Check database permissions.","error");return;}
   state.promoCodes=result.data||[];
 }
-function addCategory(){state.modal={type:"category-form",category:null};renderModal();}
+
 async function saveCategory(form){
   const id=form.dataset.id;const name=fieldVal(form,"name");if(!name)throw new Error("Enter a category name.");
   const payload={name,slug:slugify(name),description:fieldVal(form,"description"),image_url:fieldVal(form,"image_url"),sort_order:Math.max(0,Number(fieldVal(form,"sort_order"))||0),is_published:checked(form,"is_published"),updated_at:new Date().toISOString()};
@@ -668,9 +666,6 @@ async function uploadImageForField(input,file){
     if(status)status.textContent="Uploaded. Save the form to use this image.";toast("Image uploaded. Save the form to publish its URL.");
   }catch(error){if(status)status.textContent=error.message||"Upload failed. Paste an image URL instead.";throw error;}
   finally{input.disabled=false;}
-}
-function renderAdminSection(section){
-  switch(section){case "menu":return adminMenu();case "offers":return adminOffers();case "codes":return adminPromoCodes();case "branding":return adminSettings("branding");case "content":return adminSettings("content");case "tour":return adminTour();case "access":return adminAccess();default:return adminOverview();}
 }
 document.addEventListener("click",async event=>{
   const button=event.target.closest("[data-action]");if(!button)return;const action=button.dataset.action;
