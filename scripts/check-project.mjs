@@ -60,7 +60,7 @@ assert.match(arabicSql, /alter table public\.promo_codes[\s\S]*add column if not
 assert.match(tourArabicSql, /alter table public\.tour_steps[\s\S]*add column if not exists title_ar text/i, 'Tour steps must support Arabic titles.');
 assert.match(tourArabicSql, /add column if not exists body_ar text/i, 'Tour steps must support Arabic body copy.');
 assert.match(app, /localizedContent\(step,'title','title_ar'\)/, 'Intro tour must render Arabic step titles.');
-assert.match(app, /body_ar:fieldVal\(form,'body_ar'\)/, 'Intro tour editor must save Arabic step copy.');
+assert.match(app, /const body_ar=fieldVal\(form,'body_ar'\)/, 'Intro tour editor must save Arabic step copy.');
 assert.match(premium, /function addDrinkScatter\(/, 'Theme and language transitions must use the bounded scatter effect.');
 assert.match(premium, /function drinkLanguageTransition\(/, 'Language switching must use a drink-inspired transition.');
 assert.match(premium, /languageTransitioning/, 'Theme, palette and language transitions must not overlap.');
