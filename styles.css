@@ -1133,7 +1133,7 @@ html[dir="rtl"] .product-modal {direction:rtl;text-align:right}
 }
 @keyframes moon-drink-scatter {
   0% {opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(.08)}
-  12% {opacity:.95;transform:translate3d(calc(var(--dx)*.14),calc(var(--dy)*.14),0) rotate(calc(var(--rot)*.14)) scale(calc(var(--scale)*.75))}
+  12% {opacity:.95;transform:translate3d(0,0,0) rotate(0deg) scale(var(--scale))}
   70% {opacity:.9}
   100% {opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rot)) scale(var(--scale))}
 }
