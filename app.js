@@ -248,6 +248,26 @@ function translatedText(source, lang=savedLanguage()) {
   const trimmed = String(source || '').trim();
   const direct = AR_LOOKUP.get(trimmed.toLocaleLowerCase('en'));
   if (direct) return String(source).replace(trimmed, direct);
+  const studio = trimmed.match(/^Open theme studio\. Current palette:\s*(.+)$/i);
+  if (studio) {
+    const palette = AR_LOOKUP.get(studio[1].trim().toLocaleLowerCase('en')) || studio[1].trim();
+    return String(source).replace(trimmed, 'افتح استوديو المظهر. اللوحة الحالية: ' + palette);
+  }
+  const breadcrumb = trimmed.match(/^MOON CONTROL\s*\/\s*(.+)$/i);
+  if (breadcrumb) {
+    const section = AR_LOOKUP.get(breadcrumb[1].trim().toLocaleLowerCase('en')) || breadcrumb[1].trim();
+    return String(source).replace(trimmed, 'إدارة MOON / ' + section);
+  }
+  const step = trimmed.match(/^STEP\s+(\d+)\s+OF\s+(\d+)$/i);
+  if (step) {
+    const number = new Intl.NumberFormat('ar-EG').format(Number(step[1]));
+    const total = new Intl.NumberFormat('ar-EG').format(Number(step[2]));
+    return String(source).replace(trimmed, 'الخطوة ' + number + ' من ' + total);
+  }
+  const dateRange = trimmed.match(/^(From|Until)\s+(.+)$/i);
+  if (dateRange) return String(source).replace(trimmed, (dateRange[1].toLowerCase() === 'from' ? 'من ' : 'حتى ') + dateRange[2]);
+  const minimum = trimmed.match(/^Minimum spend:\s*(.+)$/i);
+  if (minimum) return String(source).replace(trimmed, 'الحد الأدنى للطلب: ' + minimum[1]);
   const count = trimmed.match(/^(\d+)\s+(item|items)\s+(to explore|TO EXPLORE)$/i);
   if (count) {
     const number = new Intl.NumberFormat('ar-EG').format(Number(count[1]));
