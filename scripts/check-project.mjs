@@ -31,6 +31,10 @@ assert.match(premium, /animateCursorRing/, 'The cursor halo must trail smoothly 
 assert.match(premium, /moon-cursor-ripple/, 'Desktop pointer clicks must receive a restrained ripple.');
 assert.match(premium, /themeTransitioning/, 'Rapid theme toggles must not stack competing transitions.');
 assert.match(premium, /moon-spill-ripple/, 'Theme changes must include a liquid ripple.');
+assert.match(premium, /PALETTES =/, 'Theme Studio must define multiple named palettes.');
+assert.match(premium, /function createPaletteStudio\(/, 'Theme Studio interface must exist.');
+assert.match(premium, /function paletteTransition\(/, 'Palette changes must use the liquid transition.');
+assert.match(premium, /PALETTE_KEY/, 'Palette choice must persist independently from day/night mode.');
 assert.match(premium, /prefers-reduced-motion/, 'Premium motion must respect reduced-motion preferences.');
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
 assert.match(styles, /moon-admin-quick-actions/, 'Admin quick actions must be styled.');
@@ -38,6 +42,15 @@ assert.match(styles, /@media \(min-width:1100px\)/, 'The desktop homepage must u
 assert.match(styles, /\.page-hero>h1/, 'Interior pages must use split editorial introductions.');
 assert.match(styles, /\.offer-grid \.offer-card:first-child/, 'The first offer must have a featured editorial layout.');
 assert.match(styles, /\.moon-cursor-orbit\[data-kind="view"\]/, 'Cursor labels must react to product and offer hover.');
+assert.match(app, /moon-menu-paper/, 'The public menu must render as a printed-paper layout.');
+assert.match(app, /data-moon-print-menu/, 'The paper menu must include a print action.');
+assert.match(styles, /\.moon-menu-paper-footer/, 'The printed menu must have a branded footer.');
+assert.match(styles, /@media print/, 'A print-specific menu stylesheet must be provided.');
+assert.match(styles, /body\[data-moon-palette="espresso"\]/, 'Espresso palette must be available.');
+assert.match(styles, /body\[data-moon-palette="matcha"\]/, 'Matcha palette must be available.');
+assert.match(styles, /body\[data-moon-palette="rosewood"\]/, 'Rosewood palette must be available.');
+assert.match(styles, /body\[data-moon-palette="blue-hour"\]/, 'Blue Hour palette must be available.');
+assert.match(styles, /\.moon-menu-paper \.product-top:after/, 'Printed menu rows must have dotted price leaders.');
 const redesignPlan = await readFile(new URL('../REDESIGN_PLAN.md', import.meta.url), 'utf8');
 assert.match(redesignPlan, /Release gates/, 'Redesign plan must include explicit release gates.');
 assert.match(app, /ensureAdminSession/, 'Admin sessions must be checked.');
