@@ -87,3 +87,137 @@
 - The cursor's outer halo eases behind the pointer, expands into contextual VIEW / OPEN / TAP / THEME states, and adds a small click ripple. The centre dot remains immediate so the cursor still feels precise.
 - Cursor effects remain desktop-only; reduced-motion settings disable extra ripple effects, and the editorial layout collapses cleanly on narrow screens.
 - No library, paid asset, API, or external animation dependency was added.
+
+
+# MOON 2.0 — Expanded rebuild blueprint
+
+## Release scope and status
+
+This roadmap separates code shipped in the current visual rebuild from future items that need owner content, extra backend work, or a separate business decision. All new front-end work in this pass remains dependency-free and is designed to fit the existing static/Vercel + Supabase project.
+
+### A. Design language and art direction
+
+**Implemented now**
+- Larger editorial headlines, restrained microcopy, more breathing room, copper/sage accents, soft grain, and clearer typographic hierarchy.
+- Asymmetrical, taller desktop home hero with a full-bleed image edge, layered caption, stamp and orbit motif.
+- Split-column introductions on content pages; feature treatment for the first live offer.
+- Five colour families across light and dark appearances: Moonlight, Espresso, Matcha, Rosewood, and Blue Hour.
+- A responsive paper-inspired menu with a double-rule border, edition mark, decorative symbol, product rows, dotted price leaders and a print footer.
+
+**Design rules**
+- Use one hero statement per page, one primary action, one clear supporting action, and no unnecessary row of competing buttons.
+- Prefer one expressive photo over numerous decorative boxes.
+- Reserve copper/sage accent colours for active states, links, pricing, rules and small marks, not every surface.
+- Use the display serif for story and product headlines, the sans serif for navigation, interface labels and descriptions.
+- Keep section transitions consistent: editorial reveal, calm image motion, tactile focus feedback; avoid stacked effects that compete with the content.
+- Maintain a single spacing scale and border/radius vocabulary across the public pages and admin.
+
+### B. Full page-by-page composition
+
+1. **Homepage:** cinematic image-led hero; short proof/brand strip; featured menu picks; story/offer editorial split; café visit band; purposeful footer.
+2. **Menu:** printable paper sheet; product list with names, descriptions, price leaders and small image stamps; live search and category filtering; product details remain available through the current item interaction.
+3. **Offers:** first published offer displayed as the feature story; remaining offers in the existing responsive grid; terms and dates kept readable.
+4. **Story:** photo/text pairing, long-form narrative hierarchy and quote treatment; actual owner-approved story and photography still needed to make it feel unique.
+5. **Visit:** address, hours, directions, contact routes and a supporting image grouped into a clear practical task area.
+6. **Not found / empty states:** preserve an intentional brand voice and give a useful way back to menu or visit information.
+7. **MOON Control:** retain the protected content-management workflow; use consistent theme tokens and provide quick access without confusing customer-facing and staff-only actions.
+
+### C. Theme Studio and transition model
+
+**Implemented now**
+- Header-accessible Theme Studio with five swatch-led palette presets.
+- Every preset has light and dark token sets.
+- Palette and lighting preferences save independently in local storage.
+- Palette changes use the coffee-spill overlay, expanding ripple, moving sheen and droplets.
+- Day/night can still be changed with the original theme control.
+- Rapid switches are guarded; the reduced-motion path uses an immediate change.
+
+**Scope boundary**
+- These presets are visitor-local: changing a palette in one browser does not update the café's brand settings for other visitors.
+- A future owner-only Brand Theme Editor should be a separate, permission-checked workflow: preview tokens, check contrast, approve, publish the selected brand palette, and offer rollback.
+- The project must not claim global theme publishing until the saved shared setting is wired through the database and the owner explicitly publishes it.
+
+### D. Menu print experience
+
+**Implemented now**
+- Paper-colour surface and double-line frame.
+- Editorial masthead and edition marker.
+- Responsive two-column item list on larger screens and one-column list on mobile.
+- Dotted line leaders between product names and prices.
+- Product image tokens, item descriptions, category controls and live search.
+- A Print Menu action and print-only stylesheet that hides the site chrome and prints the paper sheet.
+
+**Print quality gates**
+- Validate browser print preview at common paper sizes (A4 and Letter).
+- Check colour and grayscale output; the sheet should still look clear if background printing is disabled.
+- Avoid orphaned item rows across pages, maintain legible price alignment and keep the café name/currency visible.
+- Keep demo prices visibly marked as sample/preview until the real list is verified.
+
+### E. Cursor and micro-interaction system
+
+**Already shipped across earlier passes**
+- Smooth trailing outer ring with a precise centre dot.
+- Context states for browsing cards and interactive controls, plus click ripple and sparse coffee-drop trail.
+- Magnetic button response and subtle card tilt on desktop-class pointers.
+- Coffee-spill theme transitions and scroll-linked UI feedback.
+
+**Next refinements**
+- Add a visible on/off preference for cursor decoration without removing normal pointer behaviour.
+- Tune effect intensity for low-power devices and long pages; keep particles capped and avoid excessive DOM churn.
+- Use card tilt only on large product/offer imagery; never apply it to dense text or form controls.
+- Keep OS pointer and keyboard focus legible; never depend on the custom cursor to identify a click target.
+- Touch devices get normal controls, not imitation hover behaviour.
+
+### F. Photography and brand assets
+
+- Gather approved high-resolution photos of signature drinks, desserts, the bar, seating, signage, team, and takeaway packaging.
+- Choose crops per slot, use compressed responsive variants, and add descriptive alt text.
+- Prefer actual brand photos over generic stock; no actual café photos have been supplied or fabricated as real assets in this release.
+- Provide a square logo mark and horizontal wordmark, plus a favicon/og image consistent with the identity.
+- Add a photo checklist to the launch task: rights/consent, file size, responsive crop, alt text, dark/light suitability, and mobile focal point.
+
+### G. Admin and operating workflow
+
+- Keep menu item/category/offer/code/content fields editable through MOON Control.
+- Next planned: drag reorder, bulk CSV import/export, preview-before-publish, scheduled publishing, draft comparison and revision restore.
+- Theme Studio visitor preferences are not global brand settings. Next planned: an owner-only Theme Editor with draft/live distinction and contrast checks.
+- Next planned: image library with search, reuse, cropping guidance and a warning for overly large uploads.
+- Do not add a public customer login just to make the visual experience work.
+
+### H. Accessibility, performance and stability
+
+- Maintain visible keyboard focus, semantic controls, accessible dialog labels and Escape-to-close.
+- Honor `prefers-reduced-motion`; provide an immediate theme-change path for those visitors.
+- Disable custom cursor effects on touch/coarse pointers, keeping all content reachable without hover.
+- Avoid animation frameworks and image dependencies when native CSS/JS can do the job.
+- Check colour contrast for every palette in both modes; the palette's decorative swatch is not a contrast certification.
+- Guard against multiple overlays, detached cursor nodes, stale timers, and accidental theme changes during navigation.
+- Respect current security boundaries: no privileged Supabase keys in browser bundles, RLS remains enabled, media mutations stay staff-gated, and demo menu/offer records remain unpublished.
+
+### I. Launch checklist and acceptance criteria
+
+- [ ] Confirm real menu names, descriptions, prices, currency, category order, allergens and availability.
+- [ ] Add approved café imagery and final logo/wordmark.
+- [ ] Check desktop wide, laptop, tablet and narrow mobile layouts.
+- [ ] Test every palette in both day and night modes; reload and confirm persistence.
+- [ ] Rapidly switch themes and palettes to confirm the transition guard.
+- [ ] Print the menu from Chrome/Edge and verify paper preview with/without background printing.
+- [ ] Test search, category filters, empty states and product-detail modal.
+- [ ] Keyboard test all dialogs and all page links; verify reduced-motion and touch fallback.
+- [ ] Confirm no invented sample item, image or price is publicly treated as genuine.
+- [ ] Run project checks and confirm the latest Vercel production deployment is READY.
+- [ ] Perform a manual visual browser review. Automated source tests are necessary but do not prove rendered visual correctness.
+
+### J. Later roadmap after the visual rebuild
+
+**Phase 1 — Real brand kit:** approved photos, logos, final brand copy, launch-ready page metadata.
+
+**Phase 2 — Owner theme editor:** preview and publish palette/font tokens for all visitors, owner-only access, revision/rollback and contrast feedback.
+
+**Phase 3 — Menu publishing tools:** reorder items/categories, bulk import/export, seasonal scheduling and allergen/tag support.
+
+**Phase 4 — Content preview:** shareable preview limited to authorized users, draft/live comparison, scheduled publish and undo.
+
+**Phase 5 — Privacy-conscious insights:** aggregate page/menu/offer views without introducing unnecessary customer accounts or collecting sensitive data.
+
+**Phase 6 — Optional ordering project:** only if requested, scope checkout, payment provider, order status, promo-code validation, redemption tracking, customer privacy and operational processes as a dedicated backend project.
