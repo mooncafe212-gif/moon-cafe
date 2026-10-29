@@ -107,3 +107,6 @@ The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). 
 - Arabic product/offer/category columns are included in supabase/migrations/20261030020000_add_arabic_content_fields.sql; the migration has been applied to the connected Supabase project.
 - Theme and palette transitions use a short full-screen coffee/liquid wash with a bounded scatter of droplets; language switching uses a shorter version of the same visual language.
 - Motion effects use a fixed number of transient elements, prevent overlapping transitions, avoid an external animation dependency, and respect reduced-motion preferences.
+
+
+- First-visit tour steps also have optional Arabic title/body fields, saved with a separate migration at supabase/migrations/20261030030000_add_arabic_tour_step_content.sql.
