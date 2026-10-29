@@ -793,3 +793,164 @@ body[data-moon-palette] .moon-home-page .visit-meta,body[data-moon-palette] .moo
   .moon-offers-page .offer-card:not(:first-child) {grid-template-columns:1fr}
   .moon-offers-page .offer-card:not(:first-child)>img {height:210px;min-height:210px}
 }
+
+
+/* MOON finishing rebuild — fast menu access, more distinctive home, text-aware cursor, refined admin entry. */
+
+/* The announcement component is retired from all public layouts. */
+.announcement-bar {display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;visibility:hidden!important}
+
+/* Paper menu is the page hero now: no oversized intro banner above the printed sheet. */
+.moon-menu-page {min-height:calc(100vh - 82px);padding-top:1px;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 8%,transparent),transparent 45%),var(--paper-2)}
+.moon-menu-page .menu-section {max-width:1480px;padding-top:clamp(22px,3vw,40px);padding-bottom:clamp(34px,5vw,66px)}
+.moon-menu-paper {width:100%;max-width:1320px;padding:clamp(20px,3.3vw,46px);background:var(--menu-paper-bg);border-color:color-mix(in srgb,var(--menu-paper-ink) 28%,transparent);box-shadow:0 18px 55px rgba(30,22,15,.12),0 2px 4px rgba(30,22,15,.07)}
+.moon-menu-paper:before {inset:7px;opacity:.44}
+.moon-menu-paper-head {grid-template-columns:1fr auto auto;display:grid;align-items:center;gap:clamp(12px,2.5vw,32px);padding:0 3px 17px}
+.moon-menu-brand {min-width:0}
+.moon-menu-brand strong {font:700 13px/1.2 var(--sans);letter-spacing:.25em}
+.moon-menu-brand small {font-size:7px;letter-spacing:.15em}
+.moon-menu-edition {align-items:flex-start;white-space:nowrap}
+.moon-menu-print {margin-left:auto}
+.moon-menu-ornament {margin:16px 0 13px}
+.moon-menu-paper-intro {align-items:center;display:flex;justify-content:space-between;gap:12px;margin:0 3px 21px;padding:0 0 13px;border-bottom:1px solid var(--menu-paper-rule)}
+.moon-menu-paper-intro>span {font-size:8px;letter-spacing:.16em;font-weight:700;color:var(--menu-paper-muted)}
+.moon-menu-paper-intro .menu-result-count {margin:0;font-size:8px;letter-spacing:.1em;color:var(--accent);white-space:nowrap}
+.moon-menu-paper .menu-tools {margin-bottom:17px}
+.moon-menu-paper .category-pills {margin-bottom:17px;padding-bottom:15px}
+.moon-menu-paper .product-grid {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(20px,4vw,56px)}
+.moon-menu-paper .product-card {grid-template-columns:74px minmax(0,1fr);gap:13px;padding:15px 4px;border-bottom:1px dashed var(--menu-paper-rule);transition:background .2s ease,transform .2s ease}
+.moon-menu-paper .product-image {width:74px}
+.moon-menu-paper .product-info p {font-size:10px;line-height:1.55}
+.moon-menu-paper-footer {margin-top:24px}
+.moon-dark .moon-menu-page {background:radial-gradient(ellipse at 50% 0,rgba(210,154,112,.035),transparent 48%),#111410}
+@media(max-width:760px) {
+  .moon-menu-page {min-height:calc(100vh - 70px)}
+  .moon-menu-page .menu-section {padding:20px 12px 34px}
+  .moon-menu-paper {padding:17px 13px}
+  .moon-menu-paper-head {grid-template-columns:1fr auto;gap:10px;padding:0 1px 13px}
+  .moon-menu-edition {grid-column:2;grid-row:1;font-size:7px}
+  .moon-menu-print {grid-column:1/-1;grid-row:2;margin:0;width:100%}
+  .moon-menu-paper-intro {gap:7px;margin-bottom:16px}
+  .moon-menu-paper-intro>span,.moon-menu-paper-intro .menu-result-count {font-size:6px;letter-spacing:.08em}
+  .moon-menu-paper .menu-tools {gap:9px}
+  .moon-menu-paper .search-wrap {max-width:none;min-width:0;width:100%}
+  .moon-menu-paper .menu-tools-note {margin-left:2px}
+  .moon-menu-paper .product-grid {grid-template-columns:1fr}
+  .moon-menu-paper .product-card {grid-template-columns:66px minmax(0,1fr);gap:11px;padding:12px 3px}
+  .moon-menu-paper .product-image {width:66px}
+}
+
+/* Homepage: a bolder art-directed first screen and cleaner content cadence. */
+.moon-home-page {overflow:clip}
+.moon-home-page .home-hero {
+  max-width:1500px;min-height:min(770px,calc(100svh - 82px));
+  grid-template-columns:minmax(330px,.78fr) minmax(0,1.22fr);
+  gap:clamp(32px,5vw,78px);padding:clamp(55px,7vh,88px) clamp(24px,5.5vw,82px) clamp(46px,6vh,76px)
+}
+.moon-home-page .hero-copy {max-width:620px;z-index:2}
+.moon-home-page .hero-copy .eyebrow {font-size:9px;letter-spacing:.2em}
+.moon-home-page .hero-copy h1 {font-size:clamp(66px,7.2vw,112px);line-height:.9;letter-spacing:-.075em;margin:25px 0 27px;max-width:680px}
+.moon-home-page .hero-copy h1 em {font-style:normal;background:linear-gradient(100deg,var(--accent),var(--moon-copper-bright));background-clip:text;-webkit-background-clip:text;color:transparent}
+.moon-home-page .hero-copy>p {max-width:380px;font-size:14px;line-height:1.9}
+.moon-home-page .hero-actions {margin-top:26px;gap:9px}
+.moon-home-page .hero-actions .button {min-height:48px;padding:13px 16px}
+.moon-home-page .hero-note {margin-top:31px;font-size:9px;letter-spacing:.1em}
+.moon-home-page .hero-visual {height:min(72vh,690px);min-height:510px;max-height:none}
+.moon-home-page .hero-photo {inset:0 0 0 8%;border-radius:clamp(130px,16vw,250px) 3px 3px 3px}
+.moon-home-page .hero-photo:after {background:linear-gradient(180deg,rgba(18,15,12,.02) 35%,rgba(18,15,12,.36))}
+.moon-home-page .hero-orbit {width:clamp(150px,18vw,245px);height:auto;aspect-ratio:1;right:1%;top:-18px;border-style:solid;opacity:.45}
+.moon-home-page .hero-caption {left:0;bottom:8%;width:min(275px,55%);padding:20px 22px;border-top:2px solid var(--accent)}
+.moon-home-page .floating-stamp {right:6%;bottom:18%;width:98px;height:98px}
+.moon-home-page .home-hero:after {content:"A GOOD CUP / A LITTLE ROOM TO BREATHE";bottom:21px;left:clamp(24px,5.5vw,82px);font-size:7px;letter-spacing:.19em}
+.moon-home-page .intro-strip {padding:22px clamp(24px,5.5vw,82px);gap:20px}
+.moon-home-page .intro-strip>div {font-size:9px;letter-spacing:.12em}
+.moon-home-page .section {padding-top:clamp(64px,7vw,100px);padding-bottom:clamp(64px,7vw,100px)}
+.moon-home-page .section-head {align-items:end;margin-bottom:34px}
+.moon-home-page .section-head h2 {max-width:680px;font-size:clamp(40px,5vw,70px);line-height:.98}
+.moon-home-page .product-grid {gap:clamp(13px,2vw,25px)}
+.moon-home-page .offer-band {max-width:1500px;margin:0 auto;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);min-height:430px}
+.moon-home-page .offer-band-image {min-height:430px}
+.moon-home-page .offer-band-copy {padding:clamp(36px,5vw,74px)}
+.moon-home-page .story-grid {grid-template-columns:minmax(0,1fr) minmax(0,.88fr);gap:clamp(40px,7vw,104px)}
+.moon-home-page .story-image {aspect-ratio:4/4.6;border-radius:3px 150px 3px 3px}
+.moon-home-page .story-copy h2 {font-size:clamp(40px,4.6vw,66px);line-height:.98}
+.moon-home-page .quote-block {margin-top:34px;padding:28px 0}
+.moon-home-page .visit-band {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.moon-home-page .visit-copy {padding:clamp(38px,6vw,86px)}
+.moon-home-page .visit-image {min-height:480px}
+.moon-home-page .site-footer {padding-top:60px}
+@media(max-width:1099px) {
+  .moon-home-page .home-hero {min-height:0;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);padding:64px 28px 54px;gap:32px}
+  .moon-home-page .hero-copy h1 {font-size:clamp(58px,7.3vw,84px)}
+  .moon-home-page .hero-visual {height:clamp(450px,59vw,620px);min-height:420px}
+  .moon-home-page .hero-photo {border-radius:150px 3px 3px 3px}
+}
+@media(max-width:760px) {
+  .moon-home-page .home-hero {grid-template-columns:1fr;gap:25px;padding:42px 20px 38px;min-height:0}
+  .moon-home-page .hero-copy h1 {font-size:clamp(56px,13vw,82px);line-height:.92;margin:20px 0}
+  .moon-home-page .hero-copy>p {font-size:13px;max-width:430px}
+  .moon-home-page .hero-visual {height:clamp(360px,104vw,490px);min-height:350px;margin:0 4% 0 1%}
+  .moon-home-page .hero-photo {inset:0 5% 5% 0;border-radius:150px 3px 3px 3px}
+  .moon-home-page .hero-caption {width:min(250px,70%);bottom:3%;padding:15px}
+  .moon-home-page .floating-stamp {width:76px;height:76px;right:3%;bottom:18%}
+  .moon-home-page .home-hero:after {display:none}
+  .moon-home-page .intro-strip {padding:20px;gap:12px}
+  .moon-home-page .section {padding:58px 20px}
+  .moon-home-page .section-head h2 {font-size:clamp(38px,10vw,52px)}
+  .moon-home-page .offer-band,.moon-home-page .story-grid,.moon-home-page .visit-band {grid-template-columns:1fr}
+  .moon-home-page .offer-band-image {min-height:260px}
+  .moon-home-page .story-grid {gap:26px}
+  .moon-home-page .story-image {aspect-ratio:4/3.5;border-radius:3px 95px 3px 3px}
+  .moon-home-page .visit-image {min-height:300px}
+}
+@media(max-width:430px) {
+  .moon-home-page .hero-actions .button {flex:1;min-width:0;font-size:9px}
+  .moon-home-page .hero-visual {height:110vw;min-height:350px}
+}
+
+/* Text-aware cursor: READ mode gently lifts type and gives headings a theme-accent response. */
+.moon-cursor-orbit[data-kind="read"] {width:66px;height:66px;margin:-33px 0 0 -33px;border-color:var(--moon-copper-bright);background:color-mix(in srgb,var(--accent) 10%,transparent);mix-blend-mode:normal;box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 7%,transparent)}
+.moon-cursor-orbit[data-kind="read"]:before {opacity:1}
+.moon-cursor-orbit[data-kind="read"]:after {opacity:0}
+.moon-text-hot {transition:color .22s ease,text-shadow .22s ease,transform .22s ease}
+h1.moon-text-hot,h2.moon-text-hot,h3.moon-text-hot,.eyebrow.moon-text-hot,.quote-block p.moon-text-hot,.moon-menu-brand strong.moon-text-hot {color:var(--accent);text-shadow:0 0 26px color-mix(in srgb,var(--accent) 13%,transparent)}
+p.moon-text-hot,li.moon-text-hot,blockquote.moon-text-hot,.detail-row strong.moon-text-hot {text-shadow:0 3px 18px color-mix(in srgb,var(--accent) 13%,transparent)}
+.moon-menu-paper .moon-text-hot {color:var(--accent)}
+.moon-palette-dialog .moon-text-hot {color:var(--accent)}
+@media(hover:none),(pointer:coarse) {
+  .moon-text-hot {color:inherit!important;text-shadow:none!important}
+}
+
+/* Admin sign-in: make it feel like a deliberate, secure workspace rather than a generic login. */
+.login-screen {min-height:100svh;grid-template-columns:minmax(0,1.08fr) minmax(420px,.92fr);background:var(--paper)}
+.login-visual {position:relative;isolation:isolate;overflow:hidden;min-height:100svh;padding:clamp(30px,5vw,76px);background:linear-gradient(145deg,rgba(18,17,14,.72),rgba(18,17,14,.34)),url('https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1500&q=85') center/cover}
+.login-visual:before {content:"";position:absolute;z-index:-1;width:clamp(280px,44vw,610px);aspect-ratio:1;right:-22%;bottom:-24%;border:1px solid rgba(231,198,165,.42);border-radius:50%;box-shadow:0 0 0 24px rgba(231,198,165,.035),0 0 0 62px rgba(231,198,165,.025),0 0 0 108px rgba(231,198,165,.018)}
+.login-visual:after {content:"M / 01";position:absolute;right:32px;top:47%;transform:rotate(90deg);transform-origin:right top;color:rgba(255,246,235,.65);font-size:8px;letter-spacing:.25em}
+.login-visual h1 {max-width:600px;font-size:clamp(48px,5.7vw,84px);letter-spacing:-.065em;line-height:.92;margin:22px 0}
+.login-visual p {font-size:13px;max-width:390px;line-height:2}
+.login-form-wrap {position:relative;display:flex;align-items:center;justify-content:center;padding:clamp(24px,5vw,76px);background:var(--paper)}
+.login-form-card {width:min(100%,430px);padding:clamp(26px,3vw,42px);background:var(--white);border:1px solid var(--line);box-shadow:0 25px 80px rgba(50,35,20,.065);border-radius:3px}
+.login-form-card>.eyebrow {font-size:9px;letter-spacing:.22em}
+.login-form-card h2 {font-size:clamp(36px,4vw,48px);line-height:.98;margin:20px 0 12px}
+.login-form-card>p {font-size:12px;line-height:1.9;margin-bottom:25px}
+.login-form-card .field {gap:8px;margin-bottom:17px}
+.login-form-card .field label {font-size:8px;letter-spacing:.15em}
+.login-form-card .field input {min-height:48px;padding:13px 14px;background:var(--paper);border:1px solid var(--line);border-radius:2px;color:var(--ink)}
+.login-form-card .field input:focus {border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent);outline:0}
+.login-form-card .form-actions {margin-top:20px}
+.login-form-card .form-actions .button {width:100%;min-height:50px}
+.login-note {font-size:10px;line-height:1.85;border-top:1px solid var(--line);margin-top:23px;padding-top:17px;color:var(--muted)}
+.login-note strong {color:var(--ink)}
+.admin-page-loading {min-height:100svh;display:grid;place-content:center;background:var(--paper);font-size:12px;letter-spacing:.08em}
+@media(max-width:760px) {
+  .login-screen {grid-template-columns:1fr;min-height:100svh}
+  .login-visual {min-height:290px;padding:24px;background-position:center 54%}
+  .login-visual h1 {font-size:clamp(42px,10vw,58px);margin:20px 0 12px}
+  .login-visual p {font-size:11px;margin:0}
+  .login-visual:after {display:none}
+  .login-form-wrap {padding:22px 16px 35px}
+  .login-form-card {padding:24px 20px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .moon-text-hot {transition:none}
+}
