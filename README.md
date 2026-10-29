@@ -84,3 +84,11 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 - Palette and day/night selections are saved per visitor/browser; they do not publish a global brand palette.
 - The customer menu is styled like a printed paper sheet and includes a print action for a clean café menu printout.
 - See [the expanded MOON 2.0 blueprint](./REDESIGN_PLAN.md) for shipped items, roadmap, visual rules and release gates.
+
+
+## Usability rebuild update
+
+- The repeating announcement strip is retired and its brand-settings input removed.
+- The menu page now opens directly into the printed-paper menu; its separate hero is removed, while search, category filtering and product detail interactions remain.
+- The custom cursor has a READ state for ordinary text as well as contextual interaction states.
+- Admin sign-in styling is being refined without changing the Supabase authentication requirement. There are no default owner credentials; create the owner account privately in Supabase Auth and assign the MOON role.
