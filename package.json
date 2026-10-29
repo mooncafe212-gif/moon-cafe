@@ -1,0 +1,9 @@
+{
+  "name": "moon-cafe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "check": "node --check app.js && node scripts/check-project.mjs"
+  }
+}

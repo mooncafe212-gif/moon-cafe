@@ -1,0 +1,484 @@
+const CONFIG = window.MOON_CONFIG || { supabaseUrl: '', supabaseAnonKey: '' };
+const hasSupabaseConfig = Boolean(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
+// Load Supabase only when configured, so an unconfigured preview remains usable offline from the backend.
+const createClient = hasSupabaseConfig
+  ? (await import('https://esm.sh/@supabase/supabase-js@2')).createClient
+  : null;
+const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+}) : null;
+
+const DEFAULT_SETTINGS = {
+  brandName: 'MOON', tagline: 'CAFÉ · COFFEE · SLOW MOMENTS', currency: 'EGP', locale: 'en-EG',
+  accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed', announcement: 'A little moment of MOON. Your everyday coffee, made thoughtful.',
+  heroTitle: 'A little slower. A little better.', heroDescription: 'Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.',
+  heroImage: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=88',
+  aboutTitle: 'Good coffee. Good company. A moment to yourself.',
+  aboutText: 'MOON is a place for little rituals — carefully made drinks, thoughtful details, and time that feels like your own.',
+  address: '', phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
+};
+
+const DEFAULT_CATEGORIES = [
+  { id: 'cat-coffee', name: 'Coffee', slug: 'coffee', description: 'Espresso classics and familiar favourites.', sort_order: 1, is_published: true },
+  { id: 'cat-iced', name: 'Iced drinks', slug: 'iced-drinks', description: 'Cold, bright, and made for slow afternoons.', sort_order: 2, is_published: true },
+  { id: 'cat-tea', name: 'Tea & more', slug: 'tea-more', description: 'Gentle sips and something different.', sort_order: 3, is_published: true },
+  { id: 'cat-sweet', name: 'Something sweet', slug: 'something-sweet', description: 'A little treat for the table.', sort_order: 4, is_published: true }
+];
+const DEFAULT_ITEMS = [
+  { id:'sample-1',category_id:'cat-coffee',category_slug:'coffee',name:'Flat White',slug:'flat-white',description:'Velvety milk, a double shot, a beautifully balanced cup.',image_url:'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=85',base_price:105,currency:'EGP',tags:['bestseller'],is_available:true,is_featured:true,is_published:true,sort_order:1,variants:[] },
+  { id:'sample-2',category_id:'cat-iced',category_slug:'iced-drinks',name:'Iced Spanish Latte',slug:'iced-spanish-latte',description:'Espresso, chilled milk, and a softly sweet finish.',image_url:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=85',base_price:135,currency:'EGP',tags:['popular','iced'],is_available:true,is_featured:true,is_published:true,sort_order:2,variants:[] },
+  { id:'sample-3',category_id:'cat-coffee',category_slug:'coffee',name:'Pistachio Latte',slug:'pistachio-latte',description:'A nutty, silky latte with a little extra indulgence.',image_url:'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=800&q=85',base_price:150,currency:'EGP',tags:['signature'],is_available:true,is_featured:true,is_published:true,sort_order:3,variants:[] },
+  { id:'sample-4',category_id:'cat-sweet',category_slug:'something-sweet',name:'Butter Croissant',slug:'butter-croissant',description:'Flaky layers, golden edges, baked for the morning.',image_url:'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=85',base_price:85,currency:'EGP',tags:['fresh'],is_available:true,is_featured:false,is_published:true,sort_order:4,variants:[] },
+  { id:'sample-5',category_id:'cat-iced',category_slug:'iced-drinks',name:'Iced Matcha',slug:'iced-matcha',description:'Smooth matcha over ice with your choice of milk.',image_url:'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=800&q=85',base_price:145,currency:'EGP',tags:['iced','matcha'],is_available:true,is_featured:false,is_published:true,sort_order:5,variants:[] },
+  { id:'sample-6',category_id:'cat-tea',category_slug:'tea-more',name:'Peach Iced Tea',slug:'peach-iced-tea',description:'Black tea, a little peach, and a bright finish.',image_url:'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=85',base_price:110,currency:'EGP',tags:['refreshing'],is_available:true,is_featured:false,is_published:true,sort_order:6,variants:[] },
+  { id:'sample-7',category_id:'cat-coffee',category_slug:'coffee',name:'Cortado',slug:'cortado',description:'Rich espresso softened with just the right amount of milk.',image_url:'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=85',base_price:95,currency:'EGP',tags:['classic'],is_available:true,is_featured:false,is_published:true,sort_order:7,variants:[] },
+  { id:'sample-8',category_id:'cat-sweet',category_slug:'something-sweet',name:'Basque Cheesecake',slug:'basque-cheesecake',description:'Creamy in the middle, caramelised on top.',image_url:'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=85',base_price:155,currency:'EGP',tags:['dessert'],is_available:true,is_featured:false,is_published:true,sort_order:8,variants:[] }
+];
+const DEFAULT_OFFERS = [
+  { id:'sample-offer-1',title:'The slow morning',slug:'slow-morning',description:'Your coffee and a freshly baked croissant, made for unhurried starts.',offer_type:'bundle',offer_price:169,discount_amount:null,image_url:'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1000&q=85',terms:'Illustrative sample offer — confirm price, eligible items, dates and terms before launch.',status:'active',is_published:true,starts_at:null,ends_at:null },
+  { id:'sample-offer-2',title:'An afternoon pause',slug:'afternoon-pause',description:'A chilled signature drink and a little something sweet.',offer_type:'bundle',offer_price:199,discount_amount:null,image_url:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85',terms:'Illustrative sample offer — confirm price, eligible items, dates and terms before launch.',status:'active',is_published:true,starts_at:null,ends_at:null }
+];
+const DEFAULT_TOUR = [
+  { id:'tour-welcome',step_key:'welcome',title:'Welcome to MOON',body:'A little introduction to our menu, current offers, and the small details that make a visit easy.',icon:'◐',sort_order:1,is_published:true },
+  { id:'tour-menu',step_key:'menu',title:'Explore the menu',body:'Browse categories, search your favourites, and see prices before you visit.',icon:'☕',sort_order:2,is_published:true },
+  { id:'tour-offers',step_key:'offers',title:'Find something special',body:'Keep an eye on seasonal treats and limited-time combinations.',icon:'✦',sort_order:3,is_published:true },
+  { id:'tour-visit',step_key:'visit',title:'Come say hello',body:'Find the café details and opening hours before you make your way over.',icon:'⌁',sort_order:4,is_published:true }
+];
+
+const state = {
+  route: normalizePath(location.pathname), settings: { ...DEFAULT_SETTINGS }, draftSettings: { ...DEFAULT_SETTINGS },
+  categories: DEFAULT_CATEGORIES.map(x => ({...x})), items: DEFAULT_ITEMS.map(x => ({...x})), offers: DEFAULT_OFFERS.map(x => ({...x})),
+  tourSteps: DEFAULT_TOUR.map(x => ({...x})), sampleMode: !hasSupabaseConfig, connected: false, session: null, profile: null,
+  adminSection: 'overview', activeCategory: 'all', menuSearch: '', modal: null, tourIndex: 0, tourVisible: false, toastTimer: null,
+  publicSettingsLoaded: false, adminLoading: false, saving: false
+};
+
+const $ = (selector, root=document) => root.querySelector(selector);
+const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const slugify = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || `moon-${Date.now()}`;
+const money = (value, currency=state.settings.currency || 'EGP') => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return 'Price on request';
+  try { return new Intl.NumberFormat(state.settings.locale || 'en-EG', { style:'currency', currency, maximumFractionDigits:2, minimumFractionDigits:0 }).format(amount); }
+  catch { return `${currency} ${amount.toFixed(2)}`; }
+};
+const safeImage = (url, fallback='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=80') => {
+  try { const parsed = new URL(url, location.origin); return ['https:','http:'].includes(parsed.protocol) ? parsed.href : fallback; } catch { return fallback; }
+};
+const currentRoute = () => normalizePath(location.pathname);
+function normalizePath(path) {
+  const clean = (path || '/').replace(/\/+$/,'') || '/';
+  return clean;
+}
+function pathFor(route) { return route.startsWith('/') ? route : `/${route}`; }
+function configMissing() { return !hasSupabaseConfig; }
+function applyBranding() {
+  const s = state.settings || DEFAULT_SETTINGS;
+  document.documentElement.style.setProperty('--accent', validColor(s.accent, DEFAULT_SETTINGS.accent));
+  document.documentElement.style.setProperty('--ink', validColor(s.ink, DEFAULT_SETTINGS.ink));
+  document.documentElement.style.setProperty('--paper', validColor(s.paper, DEFAULT_SETTINGS.paper));
+  document.documentElement.style.setProperty('--accent-soft', `${validColor(s.accent, DEFAULT_SETTINGS.accent)}33`);
+  document.title = `${s.brandName || 'MOON'} Café — ${s.heroTitle || s.tagline || 'A little slower. A little better.'}`;
+  const description = $('meta[name="description"]'); if (description) description.content = s.heroDescription || DEFAULT_SETTINGS.heroDescription;
+  const theme = $('meta[name="theme-color"]'); if (theme) theme.content = s.paper || DEFAULT_SETTINGS.paper;
+  let robots = $('meta[name="robots"]');
+  if (!robots) { robots=document.createElement('meta'); robots.name='robots'; document.head.append(robots); }
+  robots.content = state.route.startsWith('/moon-control') ? 'noindex, nofollow, noarchive' : 'index, follow';
+  if (s.faviconUrl) { let icon = $('link[rel="icon"]'); if (!icon) { icon=document.createElement('link'); icon.rel='icon'; document.head.append(icon); } icon.href=safeImage(s.faviconUrl); }
+}
+function validColor(value, fallback) { return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : fallback; }
+function brandMark() { const s=state.settings; return s.logoUrl ? `<img src="${esc(safeImage(s.logoUrl))}" alt="${esc(s.brandName)} logo" style="width:36px;height:36px;object-fit:contain;border-radius:50%">` : '<span class="brand-symbol" aria-hidden="true">◐</span>'; }
+function brandBlock(extraClass='') { return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(state.settings.brandName)} homepage">${brandMark()}<span><span class="brand-name">${esc(state.settings.brandName || 'MOON')}</span><span class="brand-sub">${esc(state.settings.tagline || 'CAFÉ · COFFEE · SLOW MOMENTS')}</span></span></a>`; }
+function toast(message, tone='success') {
+  let el=$('.toast'); if (!el) { el=document.createElement('div'); el.className='toast'; document.body.append(el); }
+  el.textContent=message; el.dataset.tone=tone; el.classList.add('show'); clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
+}
+function setRoute(route, options={}) {
+  const target=pathFor(route); if (target!==location.pathname) history.pushState({},'',target);
+  state.route=normalizePath(target); state.modal=null; state.tourVisible=false; render(); window.scrollTo({top:0,behavior:options.instant?'auto':'smooth'});
+}
+async function audit(action, entityType, entityId='', summary='') {
+  if (!client || !state.session?.user?.id) return;
+  try { await client.from('audit_logs').insert({ actor_id:state.session.user.id, action, entity_type:entityType, entity_id:String(entityId||''), summary:String(summary||'').slice(0,500) }); } catch (err) { console.warn('Audit write failed',err); }
+}
+
+async function loadContent() {
+  state.sampleMode = !hasSupabaseConfig;
+  if (!client) { applyBranding(); return; }
+  try {
+    const [settingsRes, categoryRes, itemRes, offerRes, tourRes] = await Promise.all([
+      client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
+      client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
+      client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
+      client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
+      client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+    ]);
+    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes].find(r=>r.error)?.error;
+    if (firstError) throw firstError;
+    if (settingsRes.data?.config) state.settings={...DEFAULT_SETTINGS,...settingsRes.data.config};
+    else state.settings={...DEFAULT_SETTINGS};
+    state.publicSettingsLoaded=Boolean(settingsRes.data?.config);
+    state.categories=categoryRes.data?.length ? categoryRes.data : [];
+    const dbItems=itemRes.data || [];
+    const variantsRes = dbItems.length ? await client.from('menu_variants').select('*').in('menu_item_id',dbItems.map(i=>i.id)).eq('is_available',true).order('sort_order') : {data:[],error:null};
+    if (variantsRes.error) throw variantsRes.error;
+    const variantMap=new Map(); (variantsRes.data||[]).forEach(v=>{ if(!variantMap.has(v.menu_item_id)) variantMap.set(v.menu_item_id,[]); variantMap.get(v.menu_item_id).push(v); });
+    state.items=dbItems.map(i=>({...i,variants:variantMap.get(i.id)||[],category_slug:state.categories.find(c=>c.id===i.category_id)?.slug||''}));
+    state.offers=offerRes.data||[];
+    state.tourSteps=tourRes.data?.length ? tourRes.data : DEFAULT_TOUR.map(s=>({...s}));
+    state.sampleMode=false; state.connected=true;
+  } catch (error) {
+    console.error('Could not load MOON content:',error);
+    state.sampleMode=true; state.connected=false;
+    state.settings={...DEFAULT_SETTINGS}; state.categories=DEFAULT_CATEGORIES.map(x=>({...x})); state.items=DEFAULT_ITEMS.map(x=>({...x})); state.offers=DEFAULT_OFFERS.map(x=>({...x})); state.tourSteps=DEFAULT_TOUR.map(x=>({...x}));
+    if (!sessionStorage.getItem('moon-load-error-shown')) { sessionStorage.setItem('moon-load-error-shown','1'); console.warn('MOON is showing sample content because the database could not be read. Check the migration and Supabase public key.'); }
+  }
+  applyBranding();
+}
+
+function announcementBar() {
+  return state.settings.announcement ? `<div class="announcement-bar"><span>✦</span><span>${esc(state.settings.announcement)}</span><button type="button" aria-label="Dismiss announcement" data-action="dismiss-announcement">×</button></div>` : '';
+}
+function header(active='') {
+  return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
+    <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/about" data-link class="${active==='about'?'active':''}">Our story</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a><button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>`;
+}
+function footer() {
+  const s=state.settings;
+  return `<footer class="site-footer"><div class="footer-main"><div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p></div><div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/about" data-link>Our story</a><a href="/visit" data-link>Visit MOON</a></div><div class="footer-col"><h4>FIND US</h4>${s.address?`<p>${esc(s.address)}</p>`:'<p>Visit details coming soon.</p>'}${s.phone?`<a href="tel:${esc(s.phone.replace(/[^+\d]/g,''))}">${esc(s.phone)}</a>`:''}${s.instagram?`<a href="${esc(safeExternal(s.instagram))}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>`:''}${s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>COFFEE · COMPANY · SLOW MOMENTS</span></div></footer>`;
+}
+function safeExternal(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)?u.href:'#'; } catch { return '#'; } }
+function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
+function sampleNotice() { return state.sampleMode ? `<div class="preview-ribbon"><span class="preview-dot"></span><span>Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.</span></div>` : ''; }
+function productTag(item) { const tags=item.tags||[]; const t=tags.find(x=>['bestseller','popular','signature','new','seasonal','fresh'].includes(String(x).toLowerCase())); return item.is_featured ? `<span class="product-tag">${esc(t||'MOON favourite')}</span>` : (t?`<span class="product-tag">${esc(t)}</span>`:''); }
+function productCard(item) {
+  const price = item.variants?.length ? `From ${money(Math.min(...item.variants.map(v=>Number(v.price))))}` : money(item.base_price,item.currency||state.settings.currency);
+  return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-label="View ${esc(item.name)} details"><div class="product-image"><img loading="lazy" src="${esc(safeImage(item.image_url))}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80'">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</div><div class="product-info"><div class="product-top"><h3>${esc(item.name)}</h3><span class="product-price">${esc(price)}</span></div><p>${esc(item.description)}</p><span class="product-open">Explore details <span>↗</span></span></div></button>`;
+}
+function productGrid(items, emptyText='No menu items to show yet.') { return items.length ? `<div class="product-grid">${items.map(productCard).join('')}</div>` : `<div class="empty-state"><span>◐</span><h3>Nothing here just yet</h3><p>${esc(emptyText)}</p></div>`; }
+function liveOffers() { const now=Date.now(); return state.offers.filter(o=>o.is_published!==false && o.status!=='paused' && (!o.starts_at || Date.parse(o.starts_at)<=now) && (!o.ends_at || Date.parse(o.ends_at)>=now)); }
+function offerCard(offer) {
+  const price=offer.offer_price!=null?money(offer.offer_price):offer.discount_amount!=null?`${Number(offer.discount_amount)}${offer.offer_type==='percentage'?'% off':' off'}`:'Special offer';
+  const dates=[offer.starts_at?`From ${formatDate(offer.starts_at)}`:'',offer.ends_at?`Until ${formatDate(offer.ends_at)}`:''].filter(Boolean).join(' · ');
+  return `<article class="offer-card"><img loading="lazy" src="${esc(safeImage(offer.image_url))}" alt="${esc(offer.title)}"><div class="offer-card-copy"><span class="eyebrow">${offer.status==='active'?'A LITTLE SOMETHING SPECIAL':'COMING SOON'}</span><h2 class="serif">${esc(offer.title)}</h2><p>${esc(offer.description)}</p><div class="offer-price">${esc(price)}</div>${dates?`<p class="offer-dates">${esc(dates)}</p>`:''}${offer.terms?`<small>${esc(offer.terms)}</small>`:''}</div></article>`;
+}
+function formatDate(value) { try { return new Intl.DateTimeFormat(state.settings.locale||'en-EG',{day:'numeric',month:'short'}).format(new Date(value)); } catch { return ''; } }
+function categoryPills() {
+  return `<div class="category-pills"><button class="${state.activeCategory==='all'?'active':''}" data-action="category-filter" data-category="all">All menu</button>${state.categories.map(c=>`<button class="${state.activeCategory===c.slug?'active':''}" data-action="category-filter" data-category="${esc(c.slug)}">${esc(c.name)}</button>`).join('')}</div>`;
+}
+function homePage() {
+  const s=state.settings; const featured=state.items.filter(i=>i.is_featured && i.is_available!==false).slice(0,4); const picks=featured.length?featured:state.items.filter(i=>i.is_available!==false).slice(0,4); const offers=liveOffers(); const firstOffer=offers[0];
+  return `${header('home')}${sampleNotice()}<main><section class="home-hero"><div class="hero-copy"><div class="eyebrow">${esc(s.tagline || DEFAULT_SETTINGS.tagline)}</div><h1 class="serif">${esc(s.heroTitle||DEFAULT_SETTINGS.heroTitle).replace(/\s+/, ' ')}</h1><p>${esc(s.heroDescription||DEFAULT_SETTINGS.heroDescription)}</p><div class="hero-actions"><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a><a class="button secondary" href="/offers" data-link>SEE THE OFFERS</a></div><div class="hero-note"><span class="tiny-dots"><i></i><i></i><i></i></span><span>GOOD COFFEE. A LITTLE MORE ROOM TO BREATHE.</span></div></div><div class="hero-visual"><div class="hero-photo" style="background-image:url('${esc(safeImage(s.heroImage))}')"></div><div class="hero-orbit"></div><div class="hero-caption"><strong>Stay for the moment.</strong><small>MADE THOUGHTFULLY, ALWAYS</small></div><div class="floating-stamp">A LITTLE<br>MORE <span>◐</span><br>MOON</div></div></section><div class="intro-strip"><div><span class="symbol">◐</span><span>Good coffee, without the rush</span></div><div><span class="symbol">✳</span><span>Little rituals, thoughtfully made</span></div><div><span class="symbol">⌁</span><span>Your everyday pause</span></div></div>
+  <section class="section"><div class="section-head"><div><div class="eyebrow">THE MENU, AT A GLANCE</div><h2 class="serif">A few good reasons<br>to take a pause.</h2></div><div><p>From the first sip to the last little bite, find something that feels like your kind of moment.</p><a class="text-link" href="/menu" data-link style="margin-top:20px">VIEW THE FULL MENU <span>↗</span></a></div></div>${productGrid(picks,'Add published menu items from the admin dashboard to feature them here.')}</section>
+  ${firstOffer?`<section class="offer-band"><div class="offer-band-image" style="background-image:url('${esc(safeImage(firstOffer.image_url))}')"></div><div class="offer-band-copy"><div class="eyebrow">A LITTLE SOMETHING EXTRA</div><h2 class="serif">${esc(firstOffer.title)}</h2><p>${esc(firstOffer.description)}</p><div class="offer-code">${esc(firstOffer.offer_price!=null?money(firstOffer.offer_price):'MADE FOR YOUR NEXT PAUSE')}</div><a class="button" href="/offers" data-link>DISCOVER THE OFFER <span>↗</span></a></div></section>`:`<section class="offer-band"><div class="offer-band-image"></div><div class="offer-band-copy"><div class="eyebrow">THE GOOD THINGS</div><h2 class="serif">Something special<br>is always brewing.</h2><p>Check back for seasonal favourites and thoughtful little combinations from MOON.</p><a class="button" href="/offers" data-link>EXPLORE OFFERS <span>↗</span></a></div></section>`}
+  <section class="section"><div class="story-grid"><div class="story-image" role="img" aria-label="A warm, welcoming café interior"></div><div class="story-copy"><div class="eyebrow">A PLACE TO JUST BE</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p><a class="button secondary" href="/about" data-link>GET TO KNOW MOON <span>↗</span></a><div class="quote-block"><p>“Make room for the little things that make a day feel good.”</p></div></div></div></section>
+  <section class="visit-band"><div class="visit-copy"><div class="eyebrow">YOUR NEXT PAUSE</div><h2 class="serif">Make a little<br>room for MOON.</h2><div class="visit-meta"><div><b>FIND US</b><span>${esc(s.address||'Our address will be added soon.')}</span></div><div><b>HOURS</b><span>${esc(s.openingHours||'Opening hours will be added soon.')}</span></div></div><a class="button" href="/visit" data-link>PLAN YOUR VISIT <span>↗</span></a></div><div class="visit-image" role="img" aria-label="Coffee and café atmosphere"></div></section></main>${footer()}`;
+}
+function menuPage() {
+  const visible=state.items.filter(item=>item.is_available!==false && (state.activeCategory==='all' || item.category_slug===state.activeCategory) && (!state.menuSearch || `${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));
+  return `${header('menu')}${sampleNotice()}<main><section class="page-hero"><div class="eyebrow">MADE FOR YOUR KIND OF MOMENT</div><h1 class="serif">The menu<span>.</span></h1><p>Good things, made thoughtfully. Explore the menu, take your time, and find your usual — or your new favourite.</p><div class="menu-result-count">${visible.length} ${visible.length===1?'item':'items'} to explore</div></section><section class="section menu-section"><div class="menu-tools"><div class="search-wrap"><span>⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="Find a drink, a treat, a favourite…" aria-label="Search the menu"><kbd>SEARCH</kbd></div><div class="menu-tools-note">ALL PRICES IN ${esc(state.settings.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results">${productGrid(visible,'Try another search or select a different category.')}</div></section></main>${footer()}`;
+}
+function offersPage() {
+  const offers=liveOffers(); return `${header('offers')}${sampleNotice()}<main><section class="page-hero"><div class="eyebrow">GOOD THINGS, FROM TIME TO TIME</div><h1 class="serif">A little extra<span>.</span></h1><p>Seasonal combinations, small treats, and thoughtful offers to make your next visit feel even better.</p></section><section class="section offer-list-section">${offers.length?`<div class="offer-grid">${offers.map(offerCard).join('')}</div>`:`<div class="empty-state"><span>✳</span><h3>Nothing to announce just yet</h3><p>When there's a new MOON offer, you'll find it here. For now, take a look at the menu.</p><a href="/menu" data-link class="button secondary">EXPLORE MENU <span>↗</span></a></div>`}</section></main>${footer()}`;
+}
+function aboutPage() { const s=state.settings; return `${header('about')}${sampleNotice()}<main><section class="page-hero"><div class="eyebrow">A NOTE FROM MOON</div><h1 class="serif">A good thing<br>to come back to<span>.</span></h1><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p></section><section class="section"><div class="page-split"><div class="page-photo" style="background-image:url('https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85')"></div><div class="page-copy"><div class="eyebrow">OUR LITTLE PHILOSOPHY</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>We believe a café can be more than a quick stop. It can be a familiar corner, a thoughtful cup, a conversation that runs a little long, or a quiet moment between everything else.</p><p>At ${esc(s.brandName||'MOON')}, we keep the details considered and the experience easy — so you can enjoy the good things, at your own pace.</p><a class="button" href="/menu" data-link>FIND YOUR FAVOURITE <span>↗</span></a></div></div></section><section class="section"><div class="quote-block"><p>“The small moments are the ones that make a day.”</p></div></section></main>${footer()}`; }
+function visitPage() { const s=state.settings; const canMap=Boolean(s.address && !s.address.toLowerCase().includes('add the café address')); return `${header('visit')}${sampleNotice()}<main><section class="page-hero"><div class="eyebrow">WE'LL SAVE YOU A SPOT</div><h1 class="serif">Come find us<span>.</span></h1><p>Whether it's your first visit or part of your routine, here's what you need to make your way to MOON.</p></section><section class="section"><div class="page-split"><div class="page-copy"><div class="eyebrow">THE PRACTICAL DETAILS</div><h2 class="serif">Your next pause<br>starts here.</h2><div class="detail-list"><div class="detail-row"><span>ADDRESS</span><strong>${esc(s.address||'Address to be confirmed')}</strong></div><div class="detail-row"><span>OPENING HOURS</span><strong>${esc(s.openingHours||'Hours to be confirmed')}</strong></div>${s.phone?`<div class="detail-row"><span>PHONE</span><strong><a href="tel:${esc(s.phone.replace(/[^+\d]/g,''))}">${esc(s.phone)}</a></strong></div>`:''}${s.contactEmail?`<div class="detail-row"><span>EMAIL</span><strong><a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a></strong></div>`:''}</div><div class="hero-actions">${canMap?`<a class="button" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}">GET DIRECTIONS ↗</a>`:''}${s.whatsapp?`<a class="button secondary" target="_blank" rel="noopener noreferrer" href="${esc(whatsappUrl(s.whatsapp))}">MESSAGE US ↗</a>`:''}</div></div><div class="page-photo visit-photo"></div></div></section></main>${footer()}`; }
+function notFoundPage() { return `${header()}<main><section class="page-hero not-found"><div class="eyebrow">A LITTLE OFF COURSE</div><h1 class="serif">Lost in the<br>moonlight<span>.</span></h1><p>We couldn't find that page. Let's get you back to the good stuff.</p><a class="button" href="/" data-link>BACK TO MOON <span>↗</span></a></section></main>${footer()}`; }
+
+function renderPublic() {
+  switch(state.route) {
+    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage();
+    default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
+  }
+}
+function render() {
+  applyBranding();
+  const app=$('#app');
+  if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
+  else app.innerHTML=renderPublic();
+  if (state.modal) renderModal();
+  if (state.tourVisible) renderTour();
+  if (!state.route.startsWith('/moon-control')) maybeStartTour();
+}
+
+function adminPath(section) { return section==='overview'?'/moon-control':`/moon-control/${section}`; }
+const ADMIN_SECTIONS = [
+  {id:'overview',label:'Overview',icon:'⌂',desc:'A quick look at MOON today.'},
+  {id:'menu',label:'Menu management',icon:'☕',desc:'Products, prices, sizes and availability.'},
+  {id:'offers',label:'Offers & promotions',icon:'✳',desc:'Deals, bundles and publication windows.'},
+  {id:'branding',label:'Brand & appearance',icon:'◐',desc:'Logo, palette and global identity.'},
+  {id:'content',label:'Pages & content',icon:'✎',desc:'Homepage copy, café details and footer information.'},
+  {id:'tour',label:'First-visit tour',icon:'⌁',desc:'Edit the introductory tour.'},
+  {id:'access',label:'Access & activity',icon:'♙',desc:'Administrator roles and change history.'}
+];
+function renderAdmin() {
+  if (!client) return renderAdminLogin('Supabase is not configured yet. Add the project URL and public anon key in config.js, then deploy again. The dashboard never uses a fake login.');
+  if (state.adminLoading) return '<div class="admin-page-loading">Checking your secure session…</div>';
+  if (!state.session || !state.profile) return renderAdminLogin();
+  state.adminSection=sectionFromPath(state.route);
+  const section=ADMIN_SECTIONS.find(s=>s.id===state.adminSection)||ADMIN_SECTIONS[0];
+  return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${ADMIN_SECTIONS.map(s=>`<button type="button" data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}"><span class="nav-icon">${s.icon}</span>${esc(s.label)}</button>`).join('')}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Content management workspace<br><span style="opacity:.65">Public site stays separate.</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user"><span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role||'editor')}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><nav class="mobile-admin-head">${ADMIN_SECTIONS.map(s=>`<button data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}">${esc(s.label)}</button>`).join('')}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
+}
+function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
+function renderAdminLogin(message='') {
+  return `<main class="login-screen"><section class="login-visual"><a href="/" data-link class="login-brand">${brandBlock()}</a><div><div class="eyebrow" style="color:#d8b79b">PRIVATE MANAGEMENT</div><h1 class="serif">A little space<br>to manage it all.</h1><p>Your café, your menu, your rhythm. Keep MOON up to date from one quiet, simple workspace.</p></div><div style="font-size:10px;color:#d6cfc4;letter-spacing:.1em">MOON CAFÉ · ADMINISTRATION</div></section><section class="login-form-wrap"><div class="login-form-card"><div class="eyebrow">WELCOME BACK</div><h2>Sign in to MOON.</h2><p>This area is only for authorized MOON administrators. Customers never need an account to browse the menu.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="admin-login-form"><div class="field"><label for="admin-email">ADMIN EMAIL</label><input id="admin-email" name="email" type="email" autocomplete="username" placeholder="you@yourcafe.com" required></div><div class="field"><label for="admin-password">PASSWORD</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Your secure password" required></div><div class="form-actions"><button class="button full" type="submit">SIGN IN SECURELY <span>↗</span></button></div><p id="login-error" class="error-text" role="alert"></p></form><div class="login-note">No public registration. Administrator accounts are created privately, and access is checked against the MOON profile and database policies.</div><a class="back-home" href="/" data-link>← Back to the public website</a></div></section></main>`;
+}
+function adminOverview() {
+  const activeOffers=liveOffers().length;
+  return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Important before launch</h2><p>These starter values are not verified details about the real café.</p></div></div><div class="notice">Review every menu item, price, contact detail, opening hour, image and offer before publishing publicly. The database seed content is illustrative until MOON confirms it.</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">REVIEW CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
+}
+function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
+function adminMenu() {
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>Keep every item, price and detail accurate across MOON.</p></div><button class="button" data-action="new-item">+ ADD MENU ITEM</button></div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published products loaded. To add a new category, use the category manager below.</p></div><button class="button ghost small" data-action="add-category">+ CATEGORY</button></div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(i=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(i.image_url))}" alt="" loading="lazy"><span><strong>${esc(i.name)}</strong><small>${esc(i.slug)}</small></span></div></td><td>${esc(state.categories.find(c=>c.id===i.category_id)?.name||state.categories.find(c=>c.slug===i.category_slug)?.name||'Uncategorised')}</td><td>${esc(i.variants?.length?`From ${money(Math.min(...i.variants.map(v=>Number(v.price))))}`:money(i.base_price,i.currency))}</td><td>${statusLabel(i.is_published,i.is_available)}</td><td><button class="button ghost small" data-action="edit-item" data-id="${esc(i.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(i.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="5">No products yet. Add your first menu item.</td></tr>'}</tbody></table></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(c=>`<div class="admin-list-row"><div><h3>${esc(c.name)}</h3><p>/${esc(c.slug)} · ${esc(c.description||'No description')} · ${state.items.filter(i=>i.category_id===c.id||i.category_slug===c.slug).length} items</p></div><span class="status ${c.is_published?'':'draft'}">${c.is_published?'Visible':'Hidden'}</span></div>`).join('')||'<p>No categories yet.</p>'}</div></section>`;
+}
+function adminOffers() {
+  const offers=state.offers;
+  return `<div class="admin-welcome"><div><h1>Offers & promotions</h1><p>Create, schedule, and publish promotions without editing code.</p></div><button class="button" data-action="new-offer">+ CREATE OFFER</button></div><section class="admin-card"><div class="admin-card-head"><div><h2>Promotions</h2><p>Only published, active offers in their schedule appear on the public site.</p></div></div><div class="admin-list">${offers.map(o=>`<div class="admin-list-row"><img src="${esc(safeImage(o.image_url))}" alt="" class="table-thumb"><div style="flex:1"><h3>${esc(o.title)}</h3><p>${esc(o.description)} · ${o.offer_price!=null?esc(money(o.offer_price)):esc(o.offer_type)}</p><div style="margin-top:8px">${o.is_published&&o.status==='active'?'<span class="status">Published</span>':'<span class="status draft">Draft / paused</span>'}</div></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-offer" data-id="${esc(o.id)}">EDIT</button><button class="confirm-delete" data-action="delete-offer" data-id="${esc(o.id)}">DELETE</button></div></div>`).join('')||'<p>No promotions found. Create an offer to get started.</p>'}</div></section><section class="admin-card"><h2>Publishing rules</h2><p style="font-size:11px;color:#85847b;line-height:1.8">A promotion appears publicly only when it is published, its status is active, and the current time falls between its start and end timestamps. All dates use the selected café timezone for display and scheduling.</p></section>`;
+}
+function settingsFields(settings, group) {
+  const input=(name,label,placeholder='',type='text',hint='',cls='')=>`<div class="field ${cls}"><label for="setting-${name}">${label}</label><input id="setting-${name}" name="${name}" type="${type}" value="${esc(settings[name]??'')}" placeholder="${esc(placeholder)}">${hint?`<small>${esc(hint)}</small>`:''}</div>`;
+  const area=(name,label,placeholder='',cls='full')=>`<div class="field ${cls}"><label for="setting-${name}">${label}</label><textarea id="setting-${name}" name="${name}" placeholder="${esc(placeholder)}">${esc(settings[name]??'')}</textarea></div>`;
+  if (group==='branding') return `<div class="form-grid">${input('brandName','CAFÉ NAME','MOON')}${input('tagline','SHORT BRAND LINE','CAFÉ · COFFEE · SLOW MOMENTS')}${input('logoUrl','LOGO IMAGE URL','https://…','url','Use a transparent PNG or SVG hosted at a public HTTPS URL.')}${input('faviconUrl','FAVICON URL','https://…','url')}${input('accent','ACCENT COLOR','#9b6a46','color')}${input('ink','PRIMARY TEXT COLOR','#20211f','color')}${input('paper','PAGE BACKGROUND','#f6f3ed','color')}${input('currency','CURRENCY CODE','EGP','text','Use a valid three-letter currency code.')}${input('locale','NUMBER / DATE LOCALE','en-EG','text','Examples: en-EG or ar-EG')}${input('announcement','SITE-WIDE ANNOUNCEMENT','A little moment of MOON.','text','Leave blank to hide the announcement bar.','full')}</div><div class="settings-preview"><span class="preview-dot"></span><div><strong>${esc(settings.brandName||'MOON')}</strong><div style="font-size:10px;color:#77766d">Live preview uses these shared design tokens.</div></div></div>`;
+  return `<div class="form-grid">${input('heroTitle','HOMEPAGE HEADLINE','A little slower. A little better.','text','','full')}${area('heroDescription','HOMEPAGE INTRODUCTION','Thoughtful coffee, made with care.')}${input('heroImage','HERO IMAGE URL','https://…','url','Use a public HTTPS image URL.','full')}${area('aboutTitle','ABOUT HEADING','Good coffee. Good company.')}${area('aboutText','ABOUT THE CAFÉ','Tell visitors what makes MOON special.')}${input('address','CAFÉ ADDRESS','Street, area, city')}${input('openingHours','OPENING HOURS','Daily, 9 AM – 11 PM')}${input('phone','PHONE NUMBER','+20…','tel')}${input('whatsapp','WHATSAPP NUMBER','International digits, no spaces')}${input('instagram','INSTAGRAM URL','https://instagram.com/…','url')}${input('contactEmail','CONTACT EMAIL','hello@…','email')}${input('tourVersion','TOUR VERSION','1','number','Increase this number to invite visitors to take the tour again.')}</div>`;
+}
+function adminSettings(group='branding') {
+  const settings=state.draftSettings||state.settings; const branding=group==='branding';
+  return `<div class="admin-welcome"><div><h1>${branding?'Brand & appearance':'Pages & content'}</h1><p>${branding?'Make your brand consistent across every public page.':'Edit the homepage, café story, and contact details in one place.'}</p></div><a class="button secondary" href="${branding?'/':'/about'}" data-link target="_blank" rel="noopener noreferrer">PREVIEW SITE ↗</a></div><section class="admin-card"><div class="admin-card-head"><div><h2>${branding?'Global brand settings':'Public content and café details'}</h2><p>Save a draft for review, then publish to update the public website globally.</p></div><span class="status draft">Draft editor</span></div><form id="settings-form">${settingsFields(settings,group)}<div class="form-actions"><button type="submit" class="button secondary" name="intent" value="draft">SAVE DRAFT</button><button type="submit" class="button" name="intent" value="publish">SAVE & PUBLISH <span>↗</span></button></div><p class="error-text" id="settings-feedback" role="status"></p></form></section><section class="admin-card"><h2>How publishing works</h2><p style="font-size:11px;color:#85847b;line-height:1.8">Draft values stay private in the admin. Publishing replaces the shared public settings record and refreshes the public pages. No redeployment is needed for content changes.</p></section>`;
+}
+function adminTour() {
+  return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
+}
+function adminAccess() {
+  const owner=state.profile.role==='owner';
+  return `<div class="admin-welcome"><div><h1>Access & activity</h1><p>Protect the workspace and keep a record of important changes.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Administrator roles</h2><p>Owner-level controls are required to change roles.</p></div></div>${!owner?'<div class="notice">Your role can edit content, but only the MOON owner can change administrator permissions.</div>':''}<div id="profiles-list"><div class="admin-page-loading">Loading authorized profiles…</div></div><div class="notice">Invite a new staff member privately through Supabase Authentication first, then assign their access role here. Public registration must remain disabled.</div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Records of important changes made in the admin.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
+}
+function renderAdminSection(section) {
+  switch(section) {
+    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); default: return adminOverview();
+  }
+}
+
+function renderModal() {
+  let html='';
+  if (state.modal.type==='product') {
+    const item=state.items.find(i=>i.id===state.modal.id); if(!item)return;
+    html=`<div class="modal-backdrop" data-action="close-modal"><section class="product-modal" role="dialog" aria-modal="true" aria-label="${esc(item.name)} details" data-stop-close><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><img src="${esc(safeImage(item.image_url))}" alt="${esc(item.name)}"><div class="product-modal-copy"><div class="eyebrow">${esc(state.categories.find(c=>c.id===item.category_id)?.name||state.categories.find(c=>c.slug===item.category_slug)?.name||'FROM THE MENU')}</div><h2 class="serif">${esc(item.name)}</h2><p>${esc(item.description)}</p><div class="modal-price">${item.variants?.length?esc(money(item.variants[0].price)):esc(money(item.base_price,item.currency))}</div>${item.variants?.length?`<div class="variant-list"><strong>Choose a size</strong>${item.variants.map(v=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${v===item.variants[0]?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}${item.allergens?.length?`<p class="modal-allergens"><strong>Allergen information:</strong> ${esc(item.allergens.join(', '))}</p>`:''}<small class="modal-note">Available at the café. Online ordering is not enabled on this website.</small></div></section></div>`;
+  } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
+  else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
+  else if (state.modal.type==='tour') html=renderTourMarkup();
+  else return;
+  let root=$('.modal-root'); if(!root){root=document.createElement('div');root.className='modal-root';document.body.append(root);} root.innerHTML=html;
+}
+function renderItemForm(item) {
+  const editing=Boolean(item); const i=item||{name:'',description:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:false,variants:[],currency:state.settings.currency};
+  const variants=(i.variants||[]).map(v=>`${v.name}:${v.price}`).join(', ');
+  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Add'} menu item" data-stop-close><div class="modal-heading"><div><div class="eyebrow">MENU MANAGEMENT</div><h2 class="serif">${editing?'Edit menu item':'Add menu item'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="item-form" data-id="${esc(i.id||'')}"><div class="form-grid"><div class="field"><label>PRODUCT NAME</label><input name="name" required value="${esc(i.name)}"></div><div class="field"><label>CATEGORY</label><select name="category_id" required>${state.categories.map(c=>`<option value="${esc(c.id)}" ${(c.id===i.category_id||c.slug===i.category_slug)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(i.description)}</textarea></div><div class="field"><label>BASE PRICE (${esc(state.settings.currency)})</label><input name="base_price" type="number" min="0" step="0.01" required value="${esc(i.base_price)}"></div><div class="field"><label>CURRENCY</label><input name="currency" value="${esc(i.currency||state.settings.currency)}" maxlength="3" required></div><div class="field full"><label>IMAGE URL</label><input name="image_url" type="url" value="${esc(i.image_url)}" placeholder="https://…"><small>Use a public HTTPS image URL; avoid temporary or expiring links.</small></div><div class="field full"><label>SIZES & VARIANT PRICES</label><input name="variants" value="${esc(variants)}" placeholder="Small:95, Medium:115, Large:135"><small>Optional. Separate each size and price with commas.</small></div><div class="field"><label>TAGS</label><input name="tags" value="${esc((i.tags||[]).join(', '))}" placeholder="popular, iced"></div><div class="field"><label>ALLERGENS</label><input name="allergens" value="${esc((i.allergens||[]).join(', '))}" placeholder="milk, nuts"></div></div><div class="form-checks"><label><input type="checkbox" name="is_available" ${i.is_available!==false?'checked':''}> Available</label><label><input type="checkbox" name="is_featured" ${i.is_featured?'checked':''}> Feature on homepage</label><label><input type="checkbox" name="is_published" ${i.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE ITEM':'CREATE ITEM'} ↗</button></div><p class="error-text" id="item-form-error" role="status"></p></form></section></div>`;
+}
+function renderOfferForm(offer) {
+  const editing=Boolean(offer); const o=offer||{title:'',description:'',offer_type:'bundle',offer_price:'',discount_amount:'',image_url:'',terms:'',status:'paused',is_published:false,starts_at:'',ends_at:'',timezone:'Africa/Cairo'};
+  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Create'} offer" data-stop-close><div class="modal-heading"><div><div class="eyebrow">OFFERS & PROMOTIONS</div><h2 class="serif">${editing?'Edit offer':'Create an offer'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="offer-form" data-id="${esc(o.id||'')}"><div class="form-grid"><div class="field"><label>OFFER TITLE</label><input name="title" required value="${esc(o.title)}"></div><div class="field"><label>OFFER TYPE</label><select name="offer_type">${[['bundle','Bundle'],['fixed_price','Fixed bundle price'],['percentage','Percentage discount'],['fixed_discount','Fixed amount off']].map(([v,l])=>`<option value="${v}" ${v===o.offer_type?'selected':''}>${l}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(o.description)}</textarea></div><div class="field"><label>OFFER PRICE (OPTIONAL)</label><input name="offer_price" type="number" min="0" step="0.01" value="${esc(o.offer_price??'')}"></div><div class="field"><label>DISCOUNT AMOUNT (OPTIONAL)</label><input name="discount_amount" type="number" min="0" step="0.01" value="${esc(o.discount_amount??'')}"></div><div class="field full"><label>IMAGE URL</label><input name="image_url" type="url" value="${esc(o.image_url)}" placeholder="https://…"></div><div class="field"><label>STARTS AT</label><input name="starts_at" type="datetime-local" value="${esc(toLocalDateTime(o.starts_at))}"></div><div class="field"><label>ENDS AT</label><input name="ends_at" type="datetime-local" value="${esc(toLocalDateTime(o.ends_at))}"></div><div class="field"><label>CAFE TIMEZONE</label><input name="timezone" value="${esc(o.timezone||'Africa/Cairo')}" required></div><div class="field"><label>STATUS</label><select name="status"><option value="active" ${o.status==='active'?'selected':''}>Active</option><option value="paused" ${o.status==='paused'?'selected':''}>Paused</option><option value="draft" ${o.status==='draft'?'selected':''}>Draft</option></select></div><div class="field full"><label>TERMS & CONDITIONS</label><textarea name="terms">${esc(o.terms||'')}</textarea></div></div><div class="form-checks"><label><input type="checkbox" name="is_published" ${o.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE OFFER':'CREATE OFFER'} ↗</button></div><p class="error-text" id="offer-form-error" role="status"></p></form></section></div>`;
+}
+function toLocalDateTime(value) { if(!value)return ''; const d=new Date(value); if(Number.isNaN(d.getTime()))return ''; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+
+function maybeStartTour() {
+  if(state.route!=='/' || !state.settings.tourEnabled || state.tourVisible || state.modal || sessionStorage.getItem('moon-tour-session-skip')) return;
+  const key=`moon-tour-v${state.settings.tourVersion||1}-done`;
+  if(localStorage.getItem(key)) return;
+  window.clearTimeout(maybeStartTour.timer); maybeStartTour.timer=window.setTimeout(()=>{
+    if(state.route==='/' && !state.tourVisible && !sessionStorage.getItem('moon-tour-session-skip')) { state.tourIndex=0; state.tourVisible=true; renderTour(); }
+  },1400);
+}
+function renderTourMarkup() {
+  const steps=state.tourSteps.filter(s=>s.is_published!==false); if(!steps.length)return '';
+  const step=steps[Math.max(0,Math.min(state.tourIndex,steps.length-1))];
+  return `<div class="tour-backdrop"><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"><div class="tour-top"><span class="tour-step">STEP ${state.tourIndex+1} OF ${steps.length}</span><button class="tour-close" data-action="tour-skip" aria-label="Close tour">×</button></div><div class="tour-orbit">${esc(step.icon||'◐')}</div><div class="tour-progress">${steps.map((s,i)=>`<span class="${i<=state.tourIndex?'active':''}"></span>`).join('')}</div><h2 id="tour-title" class="serif">${esc(step.title)}</h2><p>${esc(step.body)}</p><div class="tour-actions"><button class="button secondary" data-action="tour-back" ${state.tourIndex===0?'disabled':''}>BACK</button><button class="button" data-action="tour-next">${state.tourIndex===steps.length-1?'LET’S EXPLORE':'NEXT'} <span>↗</span></button></div><button class="tour-skip" data-action="tour-skip">Skip introduction</button></section></div>`;
+}
+function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);} root.innerHTML=renderTourMarkup(); }
+function completeTour() { localStorage.setItem(`moon-tour-v${state.settings.tourVersion||1}-done`,'1'); state.tourVisible=false; $('.tour-root')?.remove(); }
+
+async function ensureAdminSession() {
+  if(!client || !state.route.startsWith('/moon-control')) return;
+  state.adminLoading=true; $('#app').innerHTML='<div class="admin-page-loading">Checking your secure session…</div>';
+  try {
+    const {data:{session},error}=await client.auth.getSession(); if(error)throw error;
+    state.session=session;
+    if(session?.user) {
+      const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role').eq('id',session.user.id).maybeSingle();
+      if(profileError)throw profileError;
+      if(!profile || !['owner','admin','editor'].includes(profile.role)) { await client.auth.signOut(); state.session=null; state.profile=null; state.adminLoginMessage='This account is not authorized to access MOON Control. Ask the owner to create your profile and assign a role.'; }
+      else state.profile=profile;
+    } else state.profile=null;
+  } catch(error) { console.error('Admin session check failed',error); state.session=null; state.profile=null; state.adminLoginMessage='Unable to verify the admin session. Check the Supabase configuration and database migration.'; }
+  state.adminLoading=false;
+  render();
+  if(state.session && state.profile) await loadAdminData();
+}
+async function loadAdminData() {
+  if(!client || !state.session) return;
+  try {
+    const [settingsPub,settingsDraft,categories,items,offers,tour] = await Promise.all([
+      client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
+      client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle(),
+      client.from('menu_categories').select('*').order('sort_order'),
+      client.from('menu_items').select('*').order('sort_order'),
+      client.from('offers').select('*').order('sort_order'),
+      client.from('tour_steps').select('*').order('sort_order')
+    ]);
+    const err=[settingsPub,settingsDraft,categories,items,offers,tour].find(r=>r.error)?.error; if(err)throw err;
+    state.settings={...DEFAULT_SETTINGS,...(settingsPub.data?.config||{})}; state.draftSettings={...state.settings,...(settingsDraft.data?.config||{})};
+    state.categories=categories.data||[]; const dbItems=items.data||[];
+    const variantsRes=dbItems.length?await client.from('menu_variants').select('*').in('menu_item_id',dbItems.map(i=>i.id)).order('sort_order'):{data:[],error:null}; if(variantsRes.error)throw variantsRes.error;
+    const vmap=new Map(); (variantsRes.data||[]).forEach(v=>{if(!vmap.has(v.menu_item_id))vmap.set(v.menu_item_id,[]);vmap.get(v.menu_item_id).push(v);});
+    state.items=dbItems.map(i=>({...i,variants:vmap.get(i.id)||[],category_slug:state.categories.find(c=>c.id===i.category_id)?.slug||''})); state.offers=offers.data||[]; state.tourSteps=tour.data||[]; state.sampleMode=false; state.connected=true;
+  } catch(error) { console.error('Admin data load failed',error); toast('Some admin data could not be loaded. Check table permissions.','error'); }
+  applyBranding(); render();
+  if(state.adminSection==='access') { loadProfiles(); loadAudit(); }
+}
+
+async function signIn(form) {
+  const fd=new FormData(form); const email=String(fd.get('email')||'').trim(); const password=String(fd.get('password')||''); const errorEl=$('#login-error');
+  const button=$('button[type="submit"]',form); button.disabled=true; button.textContent='VERIFYING…'; if(errorEl)errorEl.textContent='';
+  try {
+    const {data,error}=await client.auth.signInWithPassword({email,password}); if(error)throw error;
+    const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role').eq('id',data.user.id).maybeSingle();
+    if(profileError)throw profileError;
+    if(!profile || !['owner','admin','editor'].includes(profile.role)) { await client.auth.signOut(); throw new Error('This account is not authorized for MOON Control. Ask the owner to assign a profile role.'); }
+    state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview'; await loadAdminData(); toast('Signed in securely.');
+  } catch(error) { if(errorEl)errorEl.textContent=error.message==='Invalid login credentials'?'Email or password was not recognized.':error.message||'Unable to sign in. Please try again.'; button.disabled=false; button.innerHTML='SIGN IN SECURELY <span>↗</span>'; }
+}
+async function signOut() { if(client) await client.auth.signOut(); state.session=null;state.profile=null;state.route='/moon-control';history.pushState({},'','/moon-control');render();toast('You have signed out.'); }
+
+function parseList(value) { return String(value||'').split(',').map(x=>x.trim()).filter(Boolean); }
+function parseVariants(value) { return String(value||'').split(',').map(part=>{const idx=part.lastIndexOf(':'); if(idx<1)return null; const name=part.slice(0,idx).trim(); const price=Number(part.slice(idx+1).trim()); return name && Number.isFinite(price)&&price>=0?{name,price}:null;}).filter(Boolean); }
+function checked(form,name) { return Boolean(form.elements[name]?.checked); }
+function fieldVal(form,name) { return String(new FormData(form).get(name)||'').trim(); }
+async function saveItem(form) {
+  const id=form.dataset.id; const name=fieldVal(form,'name'); const category_id=fieldVal(form,'category_id'); const base_price=Number(fieldVal(form,'base_price'));
+  if(!name || !category_id || !Number.isFinite(base_price)||base_price<0) throw new Error('Enter a product name, category, and valid non-negative price.');
+  const category=state.categories.find(c=>c.id===category_id); const slug=slugify(name);
+  const payload={name,slug,category_id,description:fieldVal(form,'description'),image_url:fieldVal(form,'image_url'),base_price,currency:fieldVal(form,'currency').toUpperCase()||state.settings.currency||'EGP',tags:parseList(fieldVal(form,'tags')),allergens:parseList(fieldVal(form,'allergens')),is_available:checked(form,'is_available'),is_featured:checked(form,'is_featured'),is_published:checked(form,'is_published'),sort_order:id?(state.items.find(x=>x.id===id)?.sort_order||state.items.length+1):state.items.length+1};
+  const query=id?client.from('menu_items').update(payload).eq('id',id).select().single():client.from('menu_items').insert(payload).select().single(); const {data,error}=await query; if(error)throw error;
+  const variants=parseVariants(fieldVal(form,'variants'));
+  const clear=await client.from('menu_variants').delete().eq('menu_item_id',data.id); if(clear.error)throw clear.error;
+  if(variants.length) { const inserted=await client.from('menu_variants').insert(variants.map((v,i)=>({...v,menu_item_id:data.id,sort_order:i+1,is_available:true}))); if(inserted.error)throw inserted.error; }
+  await audit(id?'update':'create','menu_item',data.id,`${id?'Updated':'Created'} menu item: ${name}`); state.modal=null; toast('Menu item saved.'); await loadAdminData();
+}
+async function deleteItem(id) { if(!confirm('Delete this menu item? This cannot be undone.'))return; const {error}=await client.from('menu_items').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','menu_item',id,'Deleted menu item'); toast('Menu item deleted.'); await loadAdminData(); }
+async function addCategory() {
+  const name=prompt('New category name'); if(!name?.trim())return; const slug=slugify(name); const {error}=await client.from('menu_categories').insert({name:name.trim(),slug,description:'',sort_order:state.categories.length+1,is_published:true}); if(error){toast(error.message,'error');return;} await audit('create','menu_category',slug,`Created category ${name}`); toast('Category created.'); await loadAdminData();
+}
+async function saveOffer(form) {
+  const id=form.dataset.id; const title=fieldVal(form,'title'); if(!title)throw new Error('Add an offer title.');
+  const toIso=name=>{const value=fieldVal(form,name);return value?new Date(value).toISOString():null;};
+  const payload={title,slug:slugify(title),description:fieldVal(form,'description'),offer_type:fieldVal(form,'offer_type'),offer_price:fieldVal(form,'offer_price')===''?null:Number(fieldVal(form,'offer_price')),discount_amount:fieldVal(form,'discount_amount')===''?null:Number(fieldVal(form,'discount_amount')),image_url:fieldVal(form,'image_url'),starts_at:toIso('starts_at'),ends_at:toIso('ends_at'),timezone:fieldVal(form,'timezone')||'Africa/Cairo',terms:fieldVal(form,'terms'),status:fieldVal(form,'status'),is_published:checked(form,'is_published'),sort_order:id?(state.offers.find(x=>x.id===id)?.sort_order||state.offers.length+1):state.offers.length+1};
+  if(payload.starts_at&&payload.ends_at&&Date.parse(payload.starts_at)>Date.parse(payload.ends_at))throw new Error('Offer end time must be after its start time.');
+  const query=id?client.from('offers').update(payload).eq('id',id).select().single():client.from('offers').insert(payload).select().single(); const {data,error}=await query; if(error)throw error;
+  await audit(id?'update':'create','offer',data.id,`${id?'Updated':'Created'} offer: ${title}`); state.modal=null; toast('Offer saved.'); await loadAdminData();
+}
+async function deleteOffer(id) { if(!confirm('Delete this offer? This cannot be undone.'))return; const {error}=await client.from('offers').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','offer',id,'Deleted offer');toast('Offer deleted.');await loadAdminData(); }
+function readSettingsForm(form) {
+  const fd=new FormData(form); const next={...state.draftSettings};
+  for(const [key,value] of fd.entries()) if(key!=='intent') next[key]=String(value).trim();
+  next.brandName=next.brandName||'MOON'; next.currency=(next.currency||'EGP').toUpperCase(); next.tourVersion=Math.max(1,Number(next.tourVersion)||1); return next;
+}
+async function saveSettings(form,intent) {
+  const next=readSettingsForm(form); if(!/^[A-Z]{3}$/.test(next.currency))throw new Error('Currency must be a three-letter code, such as EGP or USD.');
+  state.draftSettings=next;
+  const {error:draftError}=await client.from('site_settings_drafts').upsert({id:'main',config:next,updated_by:state.session.user.id,updated_at:new Date().toISOString()}); if(draftError)throw draftError;
+  await audit('save_draft','site_settings','main','Saved global settings draft');
+  if(intent==='publish') {
+    const {error:publishError}=await client.from('site_settings_public').upsert({id:'main',config:next,updated_at:new Date().toISOString()}); if(publishError)throw publishError;
+    state.settings={...DEFAULT_SETTINGS,...next}; await audit('publish','site_settings','main','Published global settings'); applyBranding(); await loadContent();
+    toast('Settings published across the public website.');
+  } else toast('Draft saved. The public site is unchanged.');
+  render();
+}
+async function saveTourStep(form) {
+  const id=form.closest('[data-step-id]').dataset.stepId; const title=fieldVal(form,'title');const body=fieldVal(form,'body'); const icon=fieldVal(form,'icon')||'✦';
+  const {error}=await client.from('tour_steps').update({title,body,icon,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); toast('Tour step saved.'); await loadAdminData();
+}
+async function saveTourSettings(form) {
+  const fd=new FormData(form); state.draftSettings={...state.draftSettings,tourEnabled:checked(form,'tourEnabled'),tourVersion:Math.max(1,Number(fd.get('tourVersion'))||1)};
+  const {error:draftError}=await client.from('site_settings_drafts').upsert({id:'main',config:state.draftSettings,updated_by:state.session.user.id,updated_at:new Date().toISOString()}); if(draftError)throw draftError;
+  const {error:pubError}=await client.from('site_settings_public').upsert({id:'main',config:state.draftSettings,updated_at:new Date().toISOString()});if(pubError)throw pubError;
+  state.settings={...state.settings,...state.draftSettings};await audit('publish','tour_settings','main','Updated tour settings');toast('Tour settings published.');await loadContent();await loadAdminData();
+}
+async function loadProfiles() {
+  const root=$('#profiles-list'); if(!root||!client)return;
+  const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at').order('created_at');
+  if(error){root.innerHTML=`<div class="notice">Unable to load profile list: ${esc(error.message)}</div>`;return;}
+  root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Team member</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td><strong>${esc(p.display_name||'MOON Team')}</strong><br><small>${esc(p.email||p.id)}</small></td><td>${state.profile.role==='owner'?`<select data-action="role-select" data-id="${esc(p.id)}" class="role-select" ${p.role==='owner'?'disabled':''}>${['admin','editor'].map(r=>`<option value="${r}" ${r===p.role?'selected':''}>${r}</option>`).join('')}</select>`:esc(p.role)}</td><td>${p.role==='owner'?'<span class="status">Owner</span>':'<span class="status">Authorized</span>'}</td></tr>`).join('')||'<tr><td colspan="3">No profiles found.</td></tr>'}</tbody></table></div>`;
+}
+async function updateProfileRole(id,role) { if(state.profile.role!=='owner')throw new Error('Only the owner can change roles.'); if(!['admin','editor'].includes(role))throw new Error('Unsupported role.'); const {error}=await client.from('profiles').update({role,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await audit('update','profile',id,`Changed profile role to ${role}`);toast('Role updated.');await loadProfiles(); }
+async function loadAudit() {
+  const root=$('#audit-list');if(!root||!client)return;const {data,error}=await client.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at',{ascending:false}).limit(20);
+  if(error){root.innerHTML=`<div class="notice">Unable to load activity: ${esc(error.message)}</div>`;return;}
+  root.innerHTML=(data||[]).length?`<div class="admin-list">${data.map(log=>`<div class="admin-list-row"><div><h3>${esc(log.summary||`${log.action} · ${log.entity_type}`)}</h3><p>${esc(log.action)} · ${esc(log.entity_type)} · ${esc(new Date(log.created_at).toLocaleString())}</p></div><span class="status">Recorded</span></div>`).join('')}</div>`:'<p style="font-size:11px;color:#85847b">No activity has been recorded yet.</p>';
+}
+
+// Central, delegated event handling keeps the app small and works for dynamically rendered content.
+document.addEventListener('click', async event => {
+  const stop=event.target.closest('[data-stop-close]'); if(stop) event.stopPropagation();
+  const link=event.target.closest('a[data-link]');
+  if(link && !event.metaKey && !event.ctrlKey && !event.shiftKey && link.target!=='_blank') { event.preventDefault(); setRoute(link.getAttribute('href')); return; }
+  const button=event.target.closest('[data-action]'); if(!button)return;
+  const action=button.dataset.action;
+  try {
+    if(action==='mobile-nav') { const nav=$('#main-nav');const open=nav.classList.toggle('open');button.setAttribute('aria-expanded',String(open));button.textContent=open?'×':'☰'; }
+    else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
+    else if(action==='category-filter') { state.activeCategory=button.dataset.category; const search=state.menuSearch; const root=$('#app');root.innerHTML=menuPage();const input=$('#menu-search');if(input){input.value=search;} }
+    else if(action==='product-detail') { state.modal={type:'product',id:button.dataset.id};renderModal();$('.modal-close')?.focus(); }
+    else if(action==='close-modal') { if(button.closest('[data-stop-close]') && !button.classList.contains('modal-close'))return; state.modal=null;$('.modal-root')?.remove(); }
+    else if(action==='new-item') { state.modal={type:'item-form',item:null};renderModal(); }
+    else if(action==='edit-item') { state.modal={type:'item-form',item:state.items.find(i=>i.id===button.dataset.id)};renderModal(); }
+    else if(action==='delete-item') await deleteItem(button.dataset.id);
+    else if(action==='add-category') await addCategory();
+    else if(action==='new-offer') { state.modal={type:'offer-form',offer:null};renderModal(); }
+    else if(action==='edit-offer') { state.modal={type:'offer-form',offer:state.offers.find(o=>o.id===button.dataset.id)};renderModal(); }
+    else if(action==='delete-offer') await deleteOffer(button.dataset.id);
+    else if(action==='admin-nav') { state.adminSection=button.dataset.section;setRoute(adminPath(state.adminSection)); if(state.adminSection==='access'){await loadProfiles();await loadAudit();} }
+    else if(action==='sign-out') await signOut();
+    else if(action==='tour-next') { const steps=state.tourSteps.filter(s=>s.is_published!==false);if(state.tourIndex>=steps.length-1)completeTour();else{state.tourIndex++;renderTour();} }
+    else if(action==='tour-back') { state.tourIndex=Math.max(0,state.tourIndex-1);renderTour(); }
+    else if(action==='tour-skip') { sessionStorage.setItem('moon-tour-session-skip','1');completeTour(); }
+    else if(action==='reload-audit') await loadAudit();
+    else if(action==='admin-menu-filter') { $$('.admin-tab').forEach(el=>el.classList.toggle('active',el===button)); const filter=button.dataset.filter; $$('.admin-table tbody tr').forEach(row=>{ if(filter==='all')row.hidden=false;else{const status=row.querySelector('.status'); row.hidden=filter==='published'?!status||!status.classList.contains('status')||status.classList.contains('draft')||status.classList.contains('off'):!status?.classList.contains('off');}}); }
+  } catch(error) { console.error(error); toast(error.message||'Something went wrong. Please try again.','error'); }
+});
+
+document.addEventListener('input', event => {
+  if(event.target.id==='menu-search') { state.menuSearch=event.target.value;const visible=state.items.filter(item=>item.is_available!==false&&(state.activeCategory==='all'||item.category_slug===state.activeCategory)&&(!state.menuSearch||`${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));const results=$('#menu-results');if(results)results.innerHTML=productGrid(visible,'Try another search or select a different category.');const count=$('.menu-result-count');if(count)count.textContent=`${visible.length} ${visible.length===1?'item':'items'} to explore`; }
+  if(event.target.name==='product-variant') { const price=event.target.dataset.variantPrice;const modal=$('.product-modal-copy .modal-price');if(modal)modal.textContent=money(price); }
+  if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
+});
+
+document.addEventListener('submit', async event => {
+  const form=event.target;
+  if(form.id==='admin-login-form') {event.preventDefault();if(client)await signIn(form);return;}
+  if(form.id==='item-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#item-form-error');try{await saveItem(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save menu item.';submit.disabled=false;}return;}
+  if(form.id==='offer-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#offer-form-error');try{await saveOffer(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save offer.';submit.disabled=false;}return;}
+  if(form.id==='settings-form') {event.preventDefault();const submitter=event.submitter;const intent=submitter?.value||'draft';const msg=$('#settings-feedback');try{if(msg)msg.textContent='Saving…';await saveSettings(form,intent);if(msg)msg.textContent=intent==='publish'?'Published successfully.':'Draft saved. Not visible publicly yet.';}catch(error){console.error(error);if(msg)msg.textContent=error.message||'Unable to save settings.';toast(error.message||'Unable to save settings.','error');}return;}
+  if(form.id==='tour-settings-form') {event.preventDefault();try{await saveTourSettings(form);}catch(error){toast(error.message||'Unable to save tour settings.','error');}return;}
+  if(form.classList.contains('tour-step-form')) {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;try{await saveTourStep(form);}catch(error){toast(error.message||'Unable to save tour step.','error');submit.disabled=false;}return;}
+});
+
+document.addEventListener('change', async event => {
+  const target=event.target;
+  if(target.matches('[data-action="role-select"]')) {try{await updateProfileRole(target.dataset.id,target.value);}catch(error){toast(error.message||'Unable to update role.','error');await loadProfiles();}}
+});
+window.addEventListener('popstate', async () => {state.route=currentRoute();state.modal=null;state.tourVisible=false;render();if(state.route.startsWith('/moon-control')){if(client)await ensureAdminSession();}else await loadContent();});
+
+async function boot() {
+  state.route=currentRoute();
+  await loadContent();
+  if(state.route.startsWith('/moon-control')) await ensureAdminSession();
+  else render();
+  if(client) client.auth.onAuthStateChange((_event,session)=>{
+    // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
+    if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;if(state.route.startsWith('/moon-control'))render();}
+    if(_event==='SIGNED_IN' && state.route.startsWith('/moon-control')) {state.session=session;ensureAdminSession();}
+  });
+}
+boot();
