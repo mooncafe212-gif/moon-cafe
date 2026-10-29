@@ -26,6 +26,7 @@
   let paletteStudioOpen = false;
   let activePalette = "moon";
   let paletteTransitioning = false;
+  let activeTextTarget = null;
   const PALETTE_KEY = "moon-palette";
   const PALETTES = [
     { id: "moon", name: "Moonlight", note: "Linen · copper · warm ivory" },
@@ -638,15 +639,23 @@
 
     const viewTarget = event.target.closest(".product-card,.offer-card,.promo-code-card,.hero-visual");
     const themeTarget = event.target.closest("[data-moon-theme-toggle],[data-moon-open-palettes]");
-    const hot = event.target.closest("a,button,.product-card,.offer-card,.promo-code-card,input,select,textarea");
-    body.classList.toggle("moon-cursor-hot", Boolean(hot));
+    const hot = event.target.closest("a,button,input,select,textarea,[role='button']");
+    const textTarget = hot ? null : event.target.closest("h1,h2,h3,p,.eyebrow,.hero-note,.quote-block p,.visit-meta span,.detail-row strong,.footer-col p,.footer-bottom span,.moon-menu-paper-intro span,.moon-menu-edition,.moon-menu-brand strong,.moon-menu-paper-footer span,li,label,blockquote");
+    if (activeTextTarget && activeTextTarget !== textTarget) activeTextTarget.classList.remove("moon-text-hot");
+    activeTextTarget = textTarget;
+    if (activeTextTarget) activeTextTarget.classList.add("moon-text-hot");
+    body.classList.toggle("moon-text-cursor", Boolean(textTarget));
+    body.classList.toggle("moon-cursor-hot", Boolean(hot || textTarget));
     if (cursorRing) {
-      if (viewTarget) {
-        cursorRing.dataset.kind = "view";
-        cursorRing.dataset.label = "VIEW";
-      } else if (themeTarget) {
+      if (themeTarget) {
         cursorRing.dataset.kind = "theme";
         cursorRing.dataset.label = "THEME";
+      } else if (textTarget) {
+        cursorRing.dataset.kind = "read";
+        cursorRing.dataset.label = "READ";
+      } else if (viewTarget) {
+        cursorRing.dataset.kind = "view";
+        cursorRing.dataset.label = "VIEW";
       } else if (hot) {
         cursorRing.dataset.kind = "interactive";
         cursorRing.dataset.label = event.target.closest("a") ? "OPEN" : "TAP";
@@ -678,7 +687,15 @@
   }, { passive: true });
 
   document.addEventListener("pointerout", (event) => {
-    if (!event.relatedTarget) body.classList.remove("moon-cursor-hot");
+    if (!event.relatedTarget) {
+      body.classList.remove("moon-cursor-hot", "moon-text-cursor");
+      if (activeTextTarget) activeTextTarget.classList.remove("moon-text-hot");
+      activeTextTarget = null;
+    } else if (activeTextTarget && !activeTextTarget.contains(event.relatedTarget)) {
+      activeTextTarget.classList.remove("moon-text-hot");
+      activeTextTarget = null;
+      body.classList.remove("moon-text-cursor");
+    }
     const previous = event.target.closest(".moon-magnetic,.moon-tilt");
     if (!previous || previous.contains(event.relatedTarget)) return;
     previous.style.removeProperty("--moon-mx");
