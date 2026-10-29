@@ -10,7 +10,7 @@ const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supab
 
 const DEFAULT_SETTINGS = {
   brandName: 'MOON', tagline: 'CAFÉ · COFFEE · SLOW MOMENTS', currency: 'EGP', locale: 'en-EG',
-  accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed', announcement: 'A little moment of MOON. Your everyday coffee, made thoughtful.',
+  accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed',
   heroTitle: 'A little slower. A little better.', heroDescription: 'Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.',
   heroImage: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=88',
   aboutTitle: 'Good coffee. Good company. A moment to yourself.',
@@ -139,7 +139,8 @@ async function loadContent() {
 }
 
 function announcementBar() {
-  return state.settings.announcement ? `<div class="announcement-bar"><span>✦</span><span>${esc(state.settings.announcement)}</span><button type="button" aria-label="Dismiss announcement" data-action="dismiss-announcement">×</button></div>` : '';
+  // The global announcement strip is intentionally retired; never reinsert it on route changes.
+  return '';
 }
 function header(active='') {
   return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
@@ -180,7 +181,8 @@ function homePage() {
 function menuPage() {
   const s=state.settings;
   const visible=state.items.filter(item=>item.is_available!==false && (state.activeCategory==='all' || item.category_slug===state.activeCategory) && (!state.menuSearch || `${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));
-  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="page-hero menu-page-hero"><div class="eyebrow">${esc(s.menuPageEyebrow||DEFAULT_SETTINGS.menuPageEyebrow)}</div><h1 class="serif">${esc(s.menuPageTitle||DEFAULT_SETTINGS.menuPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.menuPageIntro||DEFAULT_SETTINGS.menuPageIntro)}</p><div class="menu-result-count">${visible.length} ${visible.length===1?'item':'items'} to explore</div></section><section class="section menu-section"><div class="moon-menu-paper"><div class="moon-menu-paper-head"><span class="moon-menu-brand"><span class="moon-menu-mark" aria-hidden="true">◐</span><span><strong>${esc(s.brandName||'MOON')}</strong><small>COFFEE · KITCHEN · SLOW MOMENTS</small></span></span><span class="moon-menu-edition">THE MENU <i>NO. ${String(new Date().getFullYear()).slice(-2)}</i></span><button type="button" class="moon-menu-print" data-moon-print-menu>PRINT MENU ↗</button></div><div class="moon-menu-ornament" aria-hidden="true"><span>✳</span></div><div class="moon-menu-paper-intro"><span>MADE WITH CARE</span><span>TAKE YOUR TIME</span></div><div class="menu-tools"><div class="search-wrap"><span>⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="Find a drink, a treat, a favourite…" aria-label="Search the menu"><kbd>SEARCH</kbd></div><div class="menu-tools-note">ALL PRICES IN ${esc(state.settings.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results">${productGrid(visible,'Try another search or select a different category.')}</div><div class="moon-menu-paper-footer"><span>GOOD COFFEE. UNHURRIED MOMENTS.</span><span>${esc(s.brandName||'MOON')} CAFÉ · ${new Date().getFullYear()}</span></div></div></section></main>${footer()}`;
+  const year=new Date().getFullYear();
+  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section"><div class="moon-menu-paper"><div class="moon-menu-paper-head"><span class="moon-menu-brand"><span class="moon-menu-mark" aria-hidden="true">◐</span><span><strong>${esc(s.brandName||'MOON')}</strong><small>COFFEE · KITCHEN · SLOW MOMENTS</small></span></span><span class="moon-menu-edition">THE MENU <i>NO. ${String(year).slice(-2)}</i></span><button type="button" class="moon-menu-print" data-moon-print-menu>PRINT MENU ↗</button></div><div class="moon-menu-ornament" aria-hidden="true"><span>✳</span></div><div class="moon-menu-paper-intro"><span>MADE WITH CARE</span><span class="menu-result-count">${visible.length} ${visible.length===1?'item':'items'} TO EXPLORE</span><span>TAKE YOUR TIME</span></div><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="Find a drink, a treat, a favourite…" aria-label="Search the menu"><kbd>SEARCH</kbd></div><div class="menu-tools-note">PRICES IN ${esc(s.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results" aria-live="polite">${productGrid(visible,'Try another search or select a different category.')}</div><div class="moon-menu-paper-footer"><span>GOOD COFFEE. UNHURRIED MOMENTS.</span><span>${esc(s.brandName||'MOON')} CAFÉ · ${year}</span></div></div></section></main>${footer()}`;
 }
 function offersPage() {
   const s=state.settings;
