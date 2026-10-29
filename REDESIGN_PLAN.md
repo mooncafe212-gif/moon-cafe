@@ -246,3 +246,22 @@ This roadmap separates code shipped in the current visual rebuild from future it
 ## Research-backed V2 blueprint
 
 This file records earlier redesign milestones. The broader next-generation plan, including cursor-driven wave typography across all text categories and the complete V2 page, theme, admin, performance and accessibility design, is now in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md).
+
+
+## Bilingual Arabic support and drink-motion update — October 30, 2026
+
+### Shipped in this pass
+- Added a persistent English / Arabic language switch in the public header and admin/sign-in surfaces.
+- Switching language sets document lang and dir, and applies an RTL layout across navigation, hero content, paper menu, product entries, offers, footer, theme studio, admin pages, modals and sign-in.
+- Added an Arabic UI phrase dictionary for the main public pages, common sample items, admin workflows and status labels.
+- Added explicit Arabic content fields for editable page copy plus product names/descriptions, category names/descriptions, offer title/description/terms, and promo-code title/description/terms.
+- Updated public product, category, offer and promo-code rendering to prefer the actual saved Arabic content when Arabic is selected. English fallback remains if the corresponding Arabic field is empty.
+- Applied database migration 20261030020000_add_arabic_content_fields.sql to add optional Arabic content columns to menu items, categories, offers and promo codes.
+- Enhanced theme and palette transitions with a liquid coffee wash and a capped set of 30 travelling droplets. Language switching uses a shorter drink-like splash (26 droplets on desktop, 12 on touch-first devices).
+- Added transition locks so palette, Day/Night and language effects do not overlap; reduced-motion changes are handled while the page is open.
+- Added source-level checks for Arabic direction, content columns, content-saving paths, transitions and RTL styling.
+
+### Arabic launch guidance
+- The switch and RTL framework are implemented, but MOON's real custom page copy and menu items still require Arabic text to be filled into the new optional Arabic fields in MOON Control. Known standard interface labels and demonstration copy have built-in Arabic strings; arbitrary owner-entered text is not automatically translated or guessed.
+- Use Arabic typography from local/system font stacks for a non-blocking initial render; no external font request or paid service was added.
+- Review Arabic numeral/currency presentation, mixed Arabic/Latin product names, punctuation and menu price alignment in a real browser before launch.
