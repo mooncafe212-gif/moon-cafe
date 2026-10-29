@@ -16,6 +16,13 @@
   let cursorDot = null;
   let lastDrop = { x: 0, y: 0, time: 0 };
   let scrollTicking = false;
+  let themeTransitioning = false;
+  let cursorTargetX = 0;
+  let cursorTargetY = 0;
+  let cursorX = 0;
+  let cursorY = 0;
+  let cursorFrame = null;
+  let cursorHasMoved = false;
 
   function currentTheme() {
     return body.classList.contains("moon-dark");
@@ -83,6 +90,8 @@
     if (!finePointer || reducedMotion || document.querySelector(".moon-cursor-orbit")) return;
     cursorRing = document.createElement("span");
     cursorRing.className = "moon-cursor-orbit";
+    cursorRing.dataset.kind = "default";
+    cursorRing.dataset.label = "";
     cursorRing.setAttribute("aria-hidden", "true");
     cursorDot = document.createElement("span");
     cursorDot.className = "moon-cursor-dot";
@@ -182,6 +191,7 @@
   }
 
   function spillThemeTransition(button, x, y) {
+    if (themeTransitioning) return;
     const targetDark = !currentTheme();
     if (reducedMotion) {
       applyTheme(targetDark, true);
@@ -195,16 +205,27 @@
     overlay.setAttribute("aria-hidden", "true");
     overlay.style.setProperty("--spill-x", originX + "px");
     overlay.style.setProperty("--spill-y", originY + "px");
-    for (let i = 0; i < 7; i++) {
+
+    const ripple = document.createElement("span");
+    ripple.className = "moon-spill-ripple";
+    overlay.appendChild(ripple);
+    for (let i = 0; i < 10; i++) {
       const drop = document.createElement("i");
       drop.className = "moon-spill-drop drop-" + (i + 1);
       overlay.appendChild(drop);
     }
+
+    themeTransitioning = true;
+    root.classList.add("moon-theme-changing");
     body.appendChild(overlay);
     window.requestAnimationFrame(() => overlay.classList.add("is-spilling"));
-    window.setTimeout(() => applyTheme(targetDark, true), 360);
-    window.setTimeout(() => overlay.classList.add("is-fading"), 620);
-    window.setTimeout(() => overlay.remove(), 1120);
+    window.setTimeout(() => applyTheme(targetDark, true), 500);
+    window.setTimeout(() => overlay.classList.add("is-fading"), 860);
+    window.setTimeout(() => {
+      overlay.remove();
+      root.classList.remove("moon-theme-changing");
+      themeTransitioning = false;
+    }, 1280);
   }
 
   function createCommandPalette() {
@@ -380,14 +401,73 @@
     }
   });
 
+  function animateCursorRing() {
+    cursorFrame = null;
+    if (!cursorRing || !cursorHasMoved) return;
+    cursorX += (cursorTargetX - cursorX) * 0.17;
+    cursorY += (cursorTargetY - cursorY) * 0.17;
+    const dx = cursorTargetX - cursorX;
+    const dy = cursorTargetY - cursorY;
+    if (Math.abs(dx) + Math.abs(dy) < 0.55) {
+      cursorX = cursorTargetX;
+      cursorY = cursorTargetY;
+    }
+    cursorRing.style.transform = "translate3d(" + cursorX + "px," + cursorY + "px,0)";
+    if (Math.abs(cursorTargetX - cursorX) + Math.abs(cursorTargetY - cursorY) >= 0.55) {
+      cursorFrame = window.requestAnimationFrame(animateCursorRing);
+    }
+  }
+
+  function spawnCursorRipple(x, y) {
+    const ripple = document.createElement("span");
+    ripple.className = "moon-cursor-ripple";
+    ripple.setAttribute("aria-hidden", "true");
+    ripple.style.left = x + "px";
+    ripple.style.top = y + "px";
+    body.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 560);
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!finePointer || reducedMotion || event.pointerType === "touch") return;
+    spawnCursorRipple(event.clientX, event.clientY);
+  }, { passive: true });
+
   document.addEventListener("pointermove", (event) => {
     if (!finePointer || reducedMotion || event.pointerType === "touch") return;
-    if (cursorRing) cursorRing.style.transform = "translate3d(" + event.clientX + "px," + event.clientY + "px,0)";
+    if (cursorRing) {
+      if (!cursorHasMoved) {
+        cursorX = cursorTargetX = event.clientX;
+        cursorY = cursorTargetY = event.clientY;
+        cursorHasMoved = true;
+        cursorRing.style.transform = "translate3d(" + cursorX + "px," + cursorY + "px,0)";
+      } else {
+        cursorTargetX = event.clientX;
+        cursorTargetY = event.clientY;
+        if (!cursorFrame) cursorFrame = window.requestAnimationFrame(animateCursorRing);
+      }
+    }
     if (cursorDot) cursorDot.style.transform = "translate3d(" + event.clientX + "px," + event.clientY + "px,0)";
+
+    const viewTarget = event.target.closest(".product-card,.offer-card,.promo-code-card,.hero-visual");
+    const themeTarget = event.target.closest("[data-moon-theme-toggle]");
     const hot = event.target.closest("a,button,.product-card,.offer-card,.promo-code-card,input,select,textarea");
     body.classList.toggle("moon-cursor-hot", Boolean(hot));
-    if (hot && cursorRing) cursorRing.dataset.kind = "interactive";
-    else if (cursorRing) cursorRing.dataset.kind = "default";
+    if (cursorRing) {
+      if (viewTarget) {
+        cursorRing.dataset.kind = "view";
+        cursorRing.dataset.label = "VIEW";
+      } else if (themeTarget) {
+        cursorRing.dataset.kind = "theme";
+        cursorRing.dataset.label = "THEME";
+      } else if (hot) {
+        cursorRing.dataset.kind = "interactive";
+        cursorRing.dataset.label = event.target.closest("a") ? "OPEN" : "TAP";
+      } else {
+        cursorRing.dataset.kind = "default";
+        cursorRing.dataset.label = "";
+      }
+    }
     spawnCursorDrop(event.clientX, event.clientY);
 
     const magnetic = event.target.closest(".moon-magnetic");
@@ -411,6 +491,7 @@
   }, { passive: true });
 
   document.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget) body.classList.remove("moon-cursor-hot");
     const previous = event.target.closest(".moon-magnetic,.moon-tilt");
     if (!previous || previous.contains(event.relatedTarget)) return;
     previous.style.removeProperty("--moon-mx");
@@ -422,6 +503,7 @@
 
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
+  window.addEventListener("blur", () => body.classList.remove("moon-cursor-hot"));
   if (app && "MutationObserver" in window) {
     const observer = new MutationObserver(() => window.requestAnimationFrame(syncEnhancements));
     observer.observe(app, { childList: true, subtree: true });
