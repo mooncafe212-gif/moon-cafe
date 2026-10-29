@@ -910,8 +910,9 @@ function promoCodeCard(c) {
 }
 function adminPromoCodes() {
   const rows=(state.promoCodes||[]).map(c=>{
-    const linked=c.offer_id?(state.offers.find(o=>o.id===c.offer_id)?.title||"selected offer"):"standalone";
-    return "<div class=\"admin-list-row\"><div style=\"flex:1\"><h3>"+esc(c.title||c.code)+" <code class=\"admin-code\">"+esc(c.code)+"</code></h3><p>"+esc(c.description||"No description")+" · "+esc(promoDiscountLabel(c))+" · "+esc(linked)+"</p>"+
+    const linkedOffer=state.offers.find(o=>o.id===c.offer_id);
+    const linked=c.offer_id?(state.language==="ar"?(linkedOffer?.title_ar||linkedOffer?.title||"عرض محدد"):(linkedOffer?.title||"selected offer")):(state.language==="ar"?"كود مستقل":"standalone");
+    return "<div class=\"admin-list-row\"><div style=\"flex:1\"><h3>"+esc(state.language==="ar" ? (c.title_ar||c.title||c.code) : (c.title||c.code))+" <code class=\"admin-code\">"+esc(c.code)+"</code></h3><p>"+esc(state.language==="ar" ? (c.description_ar||c.description||"لا يوجد وصف") : (c.description||"No description"))+" · "+esc(promoDiscountLabel(c))+" · "+esc(linked)+"</p>"+
       "<div style=\"margin-top:8px\">"+(c.is_published&&c.is_active?"<span class=\"status\">Published / active</span>":"<span class=\"status draft\">Draft / inactive</span>")+
       (c.starts_at?" <small>From "+esc(formatDate(c.starts_at))+"</small>":"")+(c.ends_at?" <small> · Until "+esc(formatDate(c.ends_at))+"</small>":"")+"</div></div>"+
       "<div class=\"form-actions\" style=\"margin:0\"><button class=\"button ghost small\" data-action=\"edit-promo-code\" data-id=\""+esc(c.id)+"\">EDIT</button> <button class=\"confirm-delete\" data-action=\"delete-promo-code\" data-id=\""+esc(c.id)+"\">DELETE</button></div></div>";
