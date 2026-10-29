@@ -1,0 +1,434 @@
+/* MOON premium interaction layer — progressive enhancement, no extra libraries. */
+(() => {
+  const root = document.documentElement;
+  const body = document.body;
+  const app = document.getElementById("app");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  const THEME_KEY = "moon-theme";
+  const safeStore = {
+    get(key) { try { return window.localStorage.getItem(key); } catch (_) { return null; } },
+    set(key, value) { try { window.localStorage.setItem(key, value); } catch (_) {} }
+  };
+  let commandOpen = false;
+  let revealObserver = null;
+  let cursorRing = null;
+  let cursorDot = null;
+  let lastDrop = { x: 0, y: 0, time: 0 };
+  let scrollTicking = false;
+
+  function currentTheme() {
+    return body.classList.contains("moon-dark");
+  }
+
+  function applyTheme(isDark, persist) {
+    body.classList.toggle("moon-dark", Boolean(isDark));
+    root.dataset.moonTheme = isDark ? "dark" : "light";
+    document.querySelectorAll("[data-moon-theme-toggle]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(Boolean(isDark)));
+      button.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+      const icon = button.querySelector(".moon-theme-icon");
+      const label = button.querySelector(".moon-theme-label");
+      if (icon) icon.textContent = isDark ? "☼" : "☾";
+      if (label) label.textContent = isDark ? "DAY MODE" : "NIGHT MODE";
+    });
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", isDark ? "#171a17" : "#f6f3ed");
+    if (persist) safeStore.set(THEME_KEY, isDark ? "dark" : "light");
+  }
+
+  function createThemeToggle() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "moon-theme-toggle";
+    button.setAttribute("data-moon-theme-toggle", "");
+    button.setAttribute("aria-pressed", String(currentTheme()));
+    button.innerHTML = '<span class="moon-theme-icon" aria-hidden="true">☾</span><span class="moon-theme-label">NIGHT MODE</span>';
+    return button;
+  }
+
+  function addThemeControls() {
+    const publicHeader = document.querySelector(".header-right");
+    if (publicHeader && !publicHeader.querySelector("[data-moon-theme-toggle]")) {
+      const toggle = createThemeToggle();
+      const mobile = publicHeader.querySelector(".mobile-toggle");
+      if (mobile) publicHeader.insertBefore(toggle, mobile);
+      else publicHeader.appendChild(toggle);
+    }
+
+    const adminUser = document.querySelector(".admin-user");
+    if (adminUser && !adminUser.querySelector("[data-moon-theme-toggle]")) {
+      const toggle = createThemeToggle();
+      const signOut = adminUser.querySelector('[data-action="sign-out"]');
+      if (signOut) adminUser.insertBefore(toggle, signOut);
+      else adminUser.appendChild(toggle);
+    }
+
+    const loginCard = document.querySelector(".login-form-card");
+    if (loginCard && !loginCard.querySelector("[data-moon-theme-toggle]")) {
+      loginCard.insertBefore(createThemeToggle(), loginCard.firstChild);
+    }
+  }
+
+  function addProgressBar() {
+    if (document.querySelector(".moon-reading-progress")) return;
+    const track = document.createElement("div");
+    track.className = "moon-reading-progress";
+    track.setAttribute("aria-hidden", "true");
+    track.innerHTML = '<span class="moon-reading-progress-fill"></span>';
+    body.appendChild(track);
+  }
+
+  function addCursor() {
+    if (!finePointer || reducedMotion || document.querySelector(".moon-cursor-orbit")) return;
+    cursorRing = document.createElement("span");
+    cursorRing.className = "moon-cursor-orbit";
+    cursorRing.setAttribute("aria-hidden", "true");
+    cursorDot = document.createElement("span");
+    cursorDot.className = "moon-cursor-dot";
+    cursorDot.setAttribute("aria-hidden", "true");
+    body.append(cursorRing, cursorDot);
+    body.classList.add("moon-fine-pointer");
+  }
+
+  function addBackToTop() {
+    if (document.querySelector(".moon-back-top")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "moon-back-top";
+    button.setAttribute("aria-label", "Back to top");
+    button.title = "Back to top";
+    button.innerHTML = '<span aria-hidden="true">↑</span>';
+    button.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" }));
+    body.appendChild(button);
+  }
+
+  function addAdminUtility() {
+    const content = document.querySelector(".admin-content");
+    if (!content || content.querySelector(".moon-admin-utility")) return;
+    const utility = document.createElement("div");
+    utility.className = "moon-admin-utility";
+    utility.innerHTML = '<div class="moon-admin-status"><span class="moon-live-dot"></span><span>MOON CONTROL</span><i></i><span>Content workspace</span></div><button type="button" data-moon-open-command class="moon-shortcut">⌘ K <span>Quick jump</span></button>';
+    content.insertBefore(utility, content.firstChild);
+
+    const quick = document.createElement("div");
+    quick.className = "moon-admin-quick-actions";
+    quick.innerHTML = '<span class="moon-quick-label">QUICK CREATE</span><button type="button" data-action="new-item">＋ Menu item</button><button type="button" data-action="new-offer">＋ Offer</button><button type="button" data-action="new-promo-code">＋ Discount code</button><a href="/" target="_blank" rel="noopener noreferrer">View public site ↗</a>';
+    utility.insertAdjacentElement("afterend", quick);
+  }
+
+  function setupRevealObserver() {
+    if (!("IntersectionObserver" in window)) return;
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("moon-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+    }
+    const selectors = ".page-hero,.section-head,.product-card,.offer-card,.promo-code-card,.story-grid,.visit-band,.admin-card,.metric-card,.admin-welcome,.login-form-card,.empty-state";
+    document.querySelectorAll(selectors).forEach((element, index) => {
+      if (element.dataset.moonReveal) return;
+      element.dataset.moonReveal = "1";
+      element.classList.add("moon-reveal");
+      const parent = element.parentElement;
+      if (parent && (parent.classList.contains("product-grid") || parent.classList.contains("offer-grid") || parent.classList.contains("admin-metrics"))) {
+        element.style.setProperty("--moon-reveal-delay", ((index % 5) * 55) + "ms");
+      }
+      if (reducedMotion) element.classList.add("moon-revealed");
+      else revealObserver.observe(element);
+    });
+  }
+
+  function setupInteractionTargets() {
+    document.querySelectorAll(".button,.header-cta,.admin-nav button,.mobile-admin-head button").forEach((element) => {
+      element.classList.add("moon-magnetic");
+    });
+    document.querySelectorAll(".product-card,.offer-card,.promo-code-card,.metric-card,.hero-visual").forEach((element) => {
+      element.classList.add("moon-tilt");
+    });
+    document.querySelectorAll(".site-header,.admin-topbar").forEach((element) => element.classList.add("moon-glass"));
+  }
+
+  function syncEnhancements() {
+    addThemeControls();
+    addProgressBar();
+    addBackToTop();
+    addCursor();
+    addAdminUtility();
+    setupRevealObserver();
+    setupInteractionTargets();
+    applyTheme(currentTheme(), false);
+    updateScrollUI();
+  }
+
+  function updateScrollUI() {
+    const documentHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = Math.min(1, Math.max(0, window.scrollY / documentHeight));
+    const fill = document.querySelector(".moon-reading-progress-fill");
+    if (fill) fill.style.transform = "scaleX(" + progress + ")";
+    const backTop = document.querySelector(".moon-back-top");
+    if (backTop) backTop.classList.toggle("is-visible", window.scrollY > 550);
+    scrollTicking = false;
+  }
+
+  function onScroll() {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(updateScrollUI);
+  }
+
+  function spillThemeTransition(button, x, y) {
+    const targetDark = !currentTheme();
+    if (reducedMotion) {
+      applyTheme(targetDark, true);
+      return;
+    }
+    const rect = button ? button.getBoundingClientRect() : { left: x, top: y, width: 0, height: 0 };
+    const originX = Number.isFinite(x) ? x : rect.left + rect.width / 2;
+    const originY = Number.isFinite(y) ? y : rect.top + rect.height / 2;
+    const overlay = document.createElement("div");
+    overlay.className = "moon-coffee-spill " + (targetDark ? "to-dark" : "to-light");
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.setProperty("--spill-x", originX + "px");
+    overlay.style.setProperty("--spill-y", originY + "px");
+    for (let i = 0; i < 7; i++) {
+      const drop = document.createElement("i");
+      drop.className = "moon-spill-drop drop-" + (i + 1);
+      overlay.appendChild(drop);
+    }
+    body.appendChild(overlay);
+    window.requestAnimationFrame(() => overlay.classList.add("is-spilling"));
+    window.setTimeout(() => applyTheme(targetDark, true), 360);
+    window.setTimeout(() => overlay.classList.add("is-fading"), 620);
+    window.setTimeout(() => overlay.remove(), 1120);
+  }
+
+  function createCommandPalette() {
+    if (document.querySelector(".moon-command-overlay")) return;
+    const overlay = document.createElement("div");
+    overlay.className = "moon-command-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.innerHTML = '<section class="moon-command-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-command-title" tabindex="-1"><div class="moon-command-heading"><div><span class="eyebrow">QUICK NAVIGATION</span><h2 id="moon-command-title">Where to, <em>moonlighter?</em></h2></div><button type="button" class="moon-command-close" aria-label="Close shortcuts">×</button></div><label class="moon-command-search"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off" placeholder="Search pages or admin tools…" aria-label="Search navigation"><kbd>ESC</kbd></label><div class="moon-command-results" role="listbox" aria-label="Navigation results"></div><div class="moon-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> Browse</span><span><kbd>ENTER</kbd> Open destination</span><span>MOON CONTROL + PUBLIC SITE</span></div></section>';
+    body.appendChild(overlay);
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay || event.target.closest(".moon-command-close")) closeCommandPalette();
+    });
+    overlay.querySelector("input").addEventListener("input", renderCommandOptions);
+    overlay.querySelector("input").addEventListener("keydown", onCommandKeydown);
+  }
+
+  function commandItems() {
+    const publicItems = [
+      ["Home", "Homepage", "/", "⌂"],
+      ["Menu", "Coffee, drinks and food", "/menu", "☕"],
+      ["Offers", "Seasonal promotions and codes", "/offers", "✳"],
+      ["Our story", "About MOON Café", "/about", "◐"],
+      ["Visit", "Location, opening hours and contact", "/visit", "↗"],
+      ["MOON Control", "Private staff sign-in", "/moon-control", "⌘"]
+    ];
+    const adminItems = [
+      ["Overview", "Control centre", "/moon-control", "⌂"],
+      ["Menu management", "Items, prices, sizes and categories", "/moon-control/menu", "☕"],
+      ["Offers & promotions", "Publish and schedule offers", "/moon-control/offers", "✳"],
+      ["Discount codes", "Create and manage codes", "/moon-control/codes", "%"],
+      ["Brand & appearance", "Logo, colour palette and identity", "/moon-control/branding", "◐"],
+      ["Pages & content", "Homepage, café details and copy", "/moon-control/content", "✎"],
+      ["First-visit tour", "Edit the introduction", "/moon-control/tour", "⌁"],
+      ["Access & activity", "Staff roles and audit history", "/moon-control/access", "♙"],
+      ["Public website", "Open the customer-facing site", "/", "↗"]
+    ];
+    return document.querySelector(".admin-shell") ? adminItems : publicItems;
+  }
+
+  function renderCommandOptions() {
+    const overlay = document.querySelector(".moon-command-overlay");
+    if (!overlay) return;
+    const input = overlay.querySelector("input");
+    const list = overlay.querySelector(".moon-command-results");
+    const query = (input.value || "").trim().toLowerCase();
+    const items = commandItems().filter((item) => item[0].toLowerCase().includes(query) || item[1].toLowerCase().includes(query) || item[2].toLowerCase().includes(query));
+    list.innerHTML = "";
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "moon-command-empty";
+      empty.textContent = "No matches. Try another word.";
+      list.appendChild(empty);
+      return;
+    }
+    items.forEach((item, index) => {
+      const link = document.createElement("a");
+      link.href = item[2];
+      link.className = "moon-command-option" + (index === 0 ? " is-active" : "");
+      link.setAttribute("role", "option");
+      link.setAttribute("aria-selected", String(index === 0));
+      link.dataset.commandIndex = String(index);
+      const icon = document.createElement("span");
+      icon.className = "moon-command-icon";
+      icon.textContent = item[3];
+      const copy = document.createElement("span");
+      copy.className = "moon-command-copy";
+      const title = document.createElement("strong");
+      title.textContent = item[0];
+      const detail = document.createElement("small");
+      detail.textContent = item[1];
+      copy.append(title, detail);
+      const arrow = document.createElement("span");
+      arrow.className = "moon-command-arrow";
+      arrow.textContent = "↗";
+      link.append(icon, copy, arrow);
+      list.appendChild(link);
+    });
+    list.querySelector(".moon-command-option")?.scrollIntoView({ block: "nearest" });
+  }
+
+  function openCommandPalette() {
+    createCommandPalette();
+    const overlay = document.querySelector(".moon-command-overlay");
+    if (!overlay) return;
+    commandOpen = true;
+    overlay.classList.add("is-open");
+    overlay.setAttribute("aria-hidden", "false");
+    const input = overlay.querySelector("input");
+    input.value = "";
+    renderCommandOptions();
+    window.requestAnimationFrame(() => input.focus());
+  }
+
+  function closeCommandPalette() {
+    const overlay = document.querySelector(".moon-command-overlay");
+    if (!overlay) return;
+    commandOpen = false;
+    overlay.classList.remove("is-open");
+    overlay.setAttribute("aria-hidden", "true");
+  }
+
+  function onCommandKeydown(event) {
+    const list = document.querySelector(".moon-command-results");
+    const options = list ? Array.from(list.querySelectorAll(".moon-command-option")) : [];
+    const activeIndex = options.findIndex((item) => item.classList.contains("is-active"));
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!options.length) return;
+      const next = event.key === "ArrowDown" ? (activeIndex + 1) % options.length : (activeIndex - 1 + options.length) % options.length;
+      options.forEach((item, index) => {
+        item.classList.toggle("is-active", index === next);
+        item.setAttribute("aria-selected", String(index === next));
+      });
+      options[next].scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && options.length) {
+      event.preventDefault();
+      options[Math.max(0, activeIndex)].click();
+    } else if (event.key === "Escape") {
+      closeCommandPalette();
+    }
+  }
+
+  function spawnCursorDrop(x, y) {
+    const now = Date.now();
+    const dx = x - lastDrop.x;
+    const dy = y - lastDrop.y;
+    if (now - lastDrop.time < 55 || Math.hypot(dx, dy) < 66) return;
+    lastDrop = { x: x, y: y, time: now };
+    const drop = document.createElement("span");
+    drop.className = "moon-cursor-drop";
+    drop.style.left = x + "px";
+    drop.style.top = y + "px";
+    body.appendChild(drop);
+    window.setTimeout(() => drop.remove(), 650);
+  }
+
+  function addKeyboardHints() {
+    document.querySelectorAll(".header-cta:not([data-moon-hinted]),.admin-nav button:not([data-moon-hinted])").forEach((element) => {
+      element.dataset.moonHinted = "1";
+      element.setAttribute("data-moon-interactive", "");
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const themeButton = event.target.closest("[data-moon-theme-toggle]");
+    if (themeButton) {
+      event.preventDefault();
+      const rect = themeButton.getBoundingClientRect();
+      spillThemeTransition(themeButton, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return;
+    }
+    if (event.target.closest("[data-moon-open-command]")) {
+      event.preventDefault();
+      openCommandPalette();
+      return;
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (commandOpen && event.target.closest(".moon-command-option")) closeCommandPalette();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (commandOpen) closeCommandPalette();
+      else openCommandPalette();
+    } else if (event.key === "Escape" && commandOpen) {
+      closeCommandPalette();
+    } else if (event.key === "/" && !commandOpen && !/input|textarea|select/i.test(event.target.tagName) && !event.target.isContentEditable) {
+      event.preventDefault();
+      openCommandPalette();
+    }
+  });
+
+  document.addEventListener("pointermove", (event) => {
+    if (!finePointer || reducedMotion || event.pointerType === "touch") return;
+    if (cursorRing) cursorRing.style.transform = "translate3d(" + event.clientX + "px," + event.clientY + "px,0)";
+    if (cursorDot) cursorDot.style.transform = "translate3d(" + event.clientX + "px," + event.clientY + "px,0)";
+    const hot = event.target.closest("a,button,.product-card,.offer-card,.promo-code-card,input,select,textarea");
+    body.classList.toggle("moon-cursor-hot", Boolean(hot));
+    if (hot && cursorRing) cursorRing.dataset.kind = "interactive";
+    else if (cursorRing) cursorRing.dataset.kind = "default";
+    spawnCursorDrop(event.clientX, event.clientY);
+
+    const magnetic = event.target.closest(".moon-magnetic");
+    if (magnetic) {
+      const rect = magnetic.getBoundingClientRect();
+      const x = (event.clientX - rect.left - rect.width / 2) / Math.max(1, rect.width / 2);
+      const y = (event.clientY - rect.top - rect.height / 2) / Math.max(1, rect.height / 2);
+      magnetic.style.setProperty("--moon-mx", (x * 4.5).toFixed(2) + "px");
+      magnetic.style.setProperty("--moon-my", (y * 4.5).toFixed(2) + "px");
+    }
+
+    const tilt = event.target.closest(".moon-tilt");
+    if (tilt) {
+      const rect = tilt.getBoundingClientRect();
+      const rx = ((event.clientY - rect.top) / Math.max(1, rect.height) - .5) * -3;
+      const ry = ((event.clientX - rect.left) / Math.max(1, rect.width) - .5) * 3.5;
+      tilt.style.setProperty("--moon-rx", rx.toFixed(2) + "deg");
+      tilt.style.setProperty("--moon-ry", ry.toFixed(2) + "deg");
+      tilt.classList.add("moon-tilt-active");
+    }
+  }, { passive: true });
+
+  document.addEventListener("pointerout", (event) => {
+    const previous = event.target.closest(".moon-magnetic,.moon-tilt");
+    if (!previous || previous.contains(event.relatedTarget)) return;
+    previous.style.removeProperty("--moon-mx");
+    previous.style.removeProperty("--moon-my");
+    previous.style.removeProperty("--moon-rx");
+    previous.style.removeProperty("--moon-ry");
+    previous.classList.remove("moon-tilt-active");
+  });
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  if (app && "MutationObserver" in window) {
+    const observer = new MutationObserver(() => window.requestAnimationFrame(syncEnhancements));
+    observer.observe(app, { childList: true, subtree: true });
+  }
+
+  const savedTheme = safeStore.get(THEME_KEY);
+  applyTheme(savedTheme === "dark", false);
+  createCommandPalette();
+  syncEnhancements();
+})();
