@@ -3,7 +3,8 @@
   const root = document.documentElement;
   const body = document.body;
   const app = document.getElementById("app");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = reducedMotionQuery.matches;
   const finePointer = window.matchMedia("(pointer: fine)").matches;
   const THEME_KEY = "moon-theme";
   const safeStore = {
@@ -26,7 +27,18 @@
   let paletteStudioOpen = false;
   let activePalette = "moon";
   let paletteTransitioning = false;
+  let languageTransitioning = false;
   let activeTextTarget = null;
+
+  reducedMotionQuery.addEventListener?.("change", (event) => {
+    reducedMotion = event.matches;
+    if (!reducedMotion) return;
+    document.querySelectorAll(".moon-coffee-spill").forEach((overlay) => overlay.remove());
+    root.classList.remove("moon-theme-changing", "moon-language-changing");
+    themeTransitioning = false;
+    paletteTransitioning = false;
+    languageTransitioning = false;
+  });
   const PALETTE_KEY = "moon-palette";
   const PALETTES = [
     { id: "moon", name: "Moonlight", note: "Linen · copper · warm ivory" },
@@ -227,7 +239,7 @@
   }
 
   function spillThemeTransition(button, x, y) {
-    if (themeTransitioning || paletteTransitioning) return;
+    if (themeTransitioning || paletteTransitioning || languageTransitioning) return;
     const targetDark = !currentTheme();
     if (reducedMotion) {
       applyTheme(targetDark, true);
@@ -259,8 +271,8 @@
   }
 
   function drinkLanguageTransition(button, onReveal, kind = "language") {
-    if (typeof onReveal !== "function") return;
-    if (reducedMotion || !finePointer) {
+    if (typeof onReveal !== "function" || languageTransitioning || themeTransitioning || paletteTransitioning) return;
+    if (reducedMotion) {
       onReveal();
       return;
     }
@@ -276,7 +288,8 @@
     const ripple = document.createElement("span");
     ripple.className = "moon-spill-ripple";
     overlay.appendChild(ripple);
-    addDrinkScatter(overlay, x, y, 26);
+    addDrinkScatter(overlay, x, y, finePointer ? 26 : 12);
+    languageTransitioning = true;
     root.classList.add("moon-language-changing");
     body.appendChild(overlay);
     window.requestAnimationFrame(() => overlay.classList.add("is-spilling"));
@@ -288,6 +301,7 @@
     window.setTimeout(() => {
       overlay.remove();
       root.classList.remove("moon-language-changing");
+      languageTransitioning = false;
     }, 1080);
   }
   window.MOON_DRINK_TRANSITION = drinkLanguageTransition;
@@ -410,7 +424,7 @@
   }
 
   function paletteTransition(palette, button) {
-    if (themeTransitioning || paletteTransitioning || !PALETTES.some((item) => item.id === palette)) return;
+    if (themeTransitioning || paletteTransitioning || languageTransitioning || !PALETTES.some((item) => item.id === palette)) return;
     if (palette === activePalette) {
       applyPalette(palette, true);
       return;
