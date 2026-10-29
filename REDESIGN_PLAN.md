@@ -221,3 +221,23 @@ This roadmap separates code shipped in the current visual rebuild from future it
 **Phase 5 — Privacy-conscious insights:** aggregate page/menu/offer views without introducing unnecessary customer accounts or collecting sensitive data.
 
 **Phase 6 — Optional ordering project:** only if requested, scope checkout, payment provider, order status, promo-code validation, redemption tracking, customer privacy and operational processes as a dedicated backend project.
+
+
+## Focused usability rebuild — October 30, 2026
+
+### Completed in this pass
+- Retired the recurring top announcement in the public header renderer so it does not reappear across navigation or refreshes; removed its field from MOON Control branding settings.
+- Rebuilt the menu page as paper-first. The oversized menu hero/intro panel is gone, and the dynamic item count now lives inside the paper masthead/intro. Search, category filters, live product data, item details, and Print Menu remain in place.
+- Made the homepage's desktop hero more art-directed with a clearer type hierarchy, image-first composition, and more deliberate section rhythm; added stronger responsive overrides for story, offer, and visit sections.
+- Added a READ cursor state for normal headings, paragraphs, labels and other readable copy. Text can respond to the pointer with a subtle theme-accent highlight rather than relying only on button/card cursor states. Interactive controls keep their OPEN/TAP/THEME states.
+- Refined the admin sign-in layout with a more deliberate photo panel, stronger type, higher-contrast fields, visible focus states, and better mobile stacking.
+- The login screen now explicitly tells administrators that no default username/password exists; use the privately created Supabase Auth account and assigned MOON role. Public registration must remain disabled as a setup step.
+- Added source checks for the announcement removal, paper-first menu, text cursor state, homepage hierarchy, admin focus treatment, and setup guidance.
+
+### Acceptance criteria for this pass
+- The public header contains no announcement strip on any route or after reload.
+- The /menu page shows the navigation followed by the printed menu; it must not render a second menu hero section.
+- A plain heading or paragraph can trigger READ cursor behaviour on desktop, while links/buttons keep their distinct states.
+- Mobile and reduced-motion visitors keep readable type and standard pointer/touch controls.
+- Admin sign-in remains Supabase-backed; no default credential is invented and no authorization bypass is introduced.
+- Vercel deployment status is READY and project quality checks remain green; real-browser visual QA still must be done on actual desktop/mobile displays.
