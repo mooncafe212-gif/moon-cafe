@@ -921,6 +921,7 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
     state.adminLoadBusy=false;
     if(success&&renderAfter&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
       state.realtimePending=false;applyBranding();render();
+      if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
     const queued=state.adminLoadQueued;
