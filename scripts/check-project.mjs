@@ -94,7 +94,7 @@ assert.match(app, /functions\.invoke\('manage-staff'/, 'Privileged staff operati
 assert.match(app, /function setItemAvailability\(/, 'Workers must have a controlled availability action.');
 assert.match(app, /data-action="staff-role"/, 'Owner role controls must be present in the team manager.');
 assert.match(app, /function removeStaffMember\(/, 'Authorized staff removal must be available.');
-assert.match(app, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
+assert.match(premium, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
 assert.match(premium, /data-brew-cup/, 'The cup loader must respond to a real pointer/tap interaction.');
 assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
 assert.match(styles, /@keyframes moon-cup-steam/, 'The coffee cup loader must animate rising steam.');
