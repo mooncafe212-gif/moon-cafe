@@ -11,7 +11,9 @@ const requiredFiles = [
   'supabase/migrations/20261030030000_add_arabic_tour_step_content.sql',
   'supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql',
   'supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql',
-  'supabase/functions/manage-staff/index.ts'
+  'supabase/functions/manage-staff/index.ts',
+  'supabase/migrations/20261030060000_add_public_live_content_version_signal.sql',
+  'supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -29,6 +31,8 @@ const tourArabicSql = await readFile(new URL('../supabase/migrations/20261030030
 const indexSql = await readFile(new URL('../supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql', import.meta.url), 'utf8');
 const staffSql = await readFile(new URL('../supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql', import.meta.url), 'utf8');
 const staffFunction = await readFile(new URL('../supabase/functions/manage-staff/index.ts', import.meta.url), 'utf8');
+const liveSignalSql = await readFile(new URL('../supabase/migrations/20261030060000_add_public_live_content_version_signal.sql', import.meta.url), 'utf8');
+const staffSignalSql = await readFile(new URL('../supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -104,6 +108,18 @@ assert.match(staffFunction, /auth\.admin\.inviteUserByEmail/, 'Email invitations
 assert.match(staffFunction, /actor\.role === "manager" && requestedRole !== "worker"/, 'Managers must not be able to invite other managers.');
 assert.match(staffFunction, /actor\.role !== "owner"/, 'Only owners can change staff ranks.');
 assert.match(staffFunction, /action === "set_availability"/, 'The staff endpoint must expose the limited availability action.');
+assert.match(liveSignalSql, /create table if not exists public\.site_live_version/i, 'Public content changes need a safe version signal.');
+assert.match(liveSignalSql, /private\.bump_site_live_version/, 'Public content tables must bump the version signal through triggers.');
+assert.match(liveSignalSql, /public\.site_live_version[\s\S]*to anon, authenticated/i, 'Only the public version signal may be read by visitors.');
+assert.match(staffSignalSql, /create table if not exists public\.staff_access_version/i, 'Staff permissions need a separate private version signal.');
+assert.match(staffSignalSql, /private\.current_moon_role\(\) is not null/i, 'Only MOON staff may read access-version signals.');
+assert.match(staffSignalSql, /update of role, email, display_name on public\.profiles/i, 'Last-seen touches must not generate access-change broadcasts.');
+assert.match(app, /table:'site_live_version'/, 'Public live refresh must listen for content version events.');
+assert.match(app, /table:'staff_access_version'/, 'Staff sessions must revalidate when roles or memberships change.');
+assert.match(app, /form\[data-moon-saving="true"\]/, 'Live updates must not replace in-flight saves.');
+assert.match(app, /Quick shift actions/, 'Workers must have their own restricted operations dashboard.');
+assert.match(premium, /function setupInteractiveCopy\(/, 'Sentence-level pointer interactions must be installed.');
+assert.match(styles, /\.moon-cup-steam/, 'The initial loading state must show coffee steam.');
 assert.doesNotMatch(staffFunction, /return response\(\{[^}]*serviceKey/, 'Server credentials must never be returned to callers.');
 
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
