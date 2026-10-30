@@ -131,6 +131,13 @@ assert.match(premium, /let copyPointerFrame = null/, 'Sentence hover motion must
 assert.match(premium, /pendingSelectors/, 'Interactive text decoration must skip already-processed nodes.');
 assert.match(premium, /data-brew-cup/, 'The cup loader must be interactive.');
 assert.match(styles, /@keyframes moon-cup-ripple/, 'Stirring the coffee must animate the liquid surface.');
+assert.match(app, /if\(state\.language==='ar'\)applyLanguageToDOM\(document\.body\)/, 'The first-paint loader must apply a saved Arabic preference immediately.');
+assert.match(app, /function renderPreservingViewport\(/, 'Background refreshes must preserve the current screen position.');
+assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'The owner/manager/worker rank order must be explicit.');
+assert.match(staffFunction, /actor\.role === "manager" && target\.role !== "worker"/, 'Managers must only pause and restore workers.');
+assert.match(premium, /let cursorInteractionFrame = null/, 'Magnetic and tilt pointer calculations must be coalesced to an animation frame.');
+assert.match(premium, /function processCursorPointerMove\(event\)/, 'The coalesced cursor frame must process current pointer state.');
+
 assert.match(liveSignalSql, /create table if not exists public\.site_live_version/i, 'Public content changes need a safe version signal.');
 assert.match(liveSignalSql, /private\.bump_site_live_version/, 'Public content tables must bump the version signal through triggers.');
 assert.match(liveSignalSql, /public\.site_live_version[\s\S]*to anon, authenticated/i, 'Only the public version signal may be read by visitors.');
