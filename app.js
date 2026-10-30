@@ -710,6 +710,32 @@ function render() {
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
   applyLanguageToDOM(document.body);
 }
+function renderPreservingViewport() {
+  const scrollTop=window.scrollY;
+  const active=document.activeElement;
+  const activeId=active?.id||'';
+  const activeAction=active?.getAttribute?.('data-action')||'';
+  const activeDataId=active?.getAttribute?.('data-id')||'';
+  const activeName=active?.getAttribute?.('name')||'';
+  const activeSection=active?.getAttribute?.('data-section')||'';
+  render();
+  window.requestAnimationFrame(()=>{
+    const root=document.documentElement;
+    const previous=root.style.scrollBehavior;
+    root.style.scrollBehavior='auto';
+    window.scrollTo(0,scrollTop);
+    root.style.scrollBehavior=previous;
+    let next=activeId?document.getElementById(activeId):null;
+    if(!next&&activeAction)next=[...document.querySelectorAll('[data-action]')].find(node=>
+      node.getAttribute('data-action')===activeAction &&
+      (!activeDataId||node.getAttribute('data-id')===activeDataId) &&
+      (!activeSection||node.getAttribute('data-section')===activeSection));
+    if(!next&&activeName)next=[...document.querySelectorAll('[name]')].find(node=>node.getAttribute('name')===activeName);
+    if(next&&active&&active!==document.body&&active!==document.documentElement){
+      try{next.focus({preventScroll:true});}catch{next.focus();}
+    }
+  });
+}
 
 function adminPath(section) { return section==='overview'?'/moon-control':`/moon-control/${section}`; }
 const ADMIN_SECTIONS = [
@@ -744,7 +770,7 @@ function canAccessAdminSection(section,role=state.profile?.role){return sections
 function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"],#app form[data-moon-saving="true"],.modal-root form[data-moon-saving="true"]'));}
 function updateLiveStatusUI(){
   const target=document.querySelector('[data-moon-live-status]');
-  if(target){target.textContent=state.realtimeStatus==='SUBSCRIBED'?'LIVE · SYNCED':state.realtimeStatus==='CHANNEL_ERROR'?'RECONNECTING':'CONNECTING';target.dataset.status=state.realtimeStatus==='SUBSCRIBED'?'live':'pending';}
+  if(target){const connected=state.realtimeStatus==='SUBSCRIBED';const retrying=['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state.realtimeStatus);target.textContent=connected?'LIVE · SYNCED':retrying?'RECONNECTING':'CONNECTING';target.dataset.status=connected?'live':'pending';}
   const pending=document.querySelector('[data-moon-live-pending]');
   if(pending)pending.hidden=!state.realtimePending;
 }
@@ -759,7 +785,7 @@ function queueLiveRefresh(){
       await loadAdminData({silent:true,renderAfter:true});
     }else{
       await loadContent({silent:true});
-      if(!state.route.startsWith('/moon-control'))render();
+      if(!state.route.startsWith('/moon-control'))renderPreservingViewport();
     }
   },180);
 }
@@ -777,13 +803,14 @@ function subscribeToLiveUpdates(){
     channel=channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'staff_access_version'},async()=>{
       if(!state.session?.user?.id)return;
       if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
-      const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',state.session.user.id).maybeSingle();
+      const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at,is_active').eq('id',state.session.user.id).maybeSingle();
       if(error){console.warn('Live staff profile refresh failed:',error.message);return;}
-      if(!data){
+      if(!data||data.is_active===false){
         await client.auth.signOut();
         state.session=null;state.profile=null;state.realtimePending=false;
-        toast('Your MOON access has been revoked.','error');
+        toast('Your MOON access has been paused or revoked.','error');
         render();
+        subscribeToLiveUpdates();
         return;
       }
       const priorRole=state.profile?.role;
@@ -930,11 +957,11 @@ async function ensureAdminSession() {
     if(error)throw error;
     state.session=session;
     if(session?.user){
-      const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',session.user.id).maybeSingle();
+      const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,last_seen_at,is_active').eq('id',session.user.id).maybeSingle();
       if(profileError)throw profileError;
-      if(!profile||!['owner','manager','worker'].includes(profile.role)){
+      if(!profile||profile.is_active===false||!['owner','manager','worker'].includes(profile.role)){
         await client.auth.signOut();state.session=null;state.profile=null;
-        state.adminLoginMessage='This account is not authorized to access MOON Control. Ask the owner to invite your email.';
+        state.adminLoginMessage=profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized to access MOON Control. Ask the owner to invite your email.';
       }else{
         state.profile=profile;
         const {data,error:touchError}=await client.functions.invoke('manage-staff',{body:{action:'touch'}});
@@ -1003,7 +1030,7 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
   }finally{
     state.adminLoadBusy=false;
     if(success&&renderAfter&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
-      state.realtimePending=false;applyBranding();render();
+      state.realtimePending=false;applyBranding();if(silent)renderPreservingViewport();else render();
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
@@ -1018,9 +1045,9 @@ async function signIn(form) {
   const button=$('button[type="submit"]',form); button.disabled=true; button.textContent='VERIFYING…'; if(errorEl)errorEl.textContent='';
   try {
     const {data,error}=await client.auth.signInWithPassword({email,password}); if(error)throw error;
-    const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role').eq('id',data.user.id).maybeSingle();
+    const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,is_active').eq('id',data.user.id).maybeSingle();
     if(profileError)throw profileError;
-    if(!profile || !['owner','manager','worker'].includes(profile.role)) { await client.auth.signOut(); throw new Error('This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
+    if(!profile || profile.is_active===false || !['owner','manager','worker'].includes(profile.role)) { await client.auth.signOut(); throw new Error(profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
     state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
     render();
     await markStaffPresence(); subscribeToLiveUpdates();
@@ -1076,15 +1103,17 @@ async function updateStaffRole(userId,role) {
   await loadProfiles();
   await loadAudit();
 }
-async function removeStaffMember(userId) {
+async function setStaffActive(userId,nextActive) {
   const member=state.teamProfiles?.find(profile=>profile.id===userId);
-  if(!member)return;
-  if(member.role==='owner'||member.id===state.session?.user?.id)throw new Error('The owner account cannot be removed here.');
-  if(!confirm('Remove '+(member.email||member.display_name)+' from MOON? Their access will be revoked.'))return;
-  await invokeStaffAction({action:'remove',user_id:userId});
-  toast('Team member removed.');
-  await loadProfiles();
-  await loadAudit();
+  if(!member)throw new Error('Team member not found. Refresh the team list.');
+  if(member.role==='owner'||member.id===state.session?.user?.id)throw new Error('The owner account cannot be paused or changed here.');
+  if(state.profile.role==='manager'&&member.role!=='worker')throw new Error('Managers can pause or restore workers only.');
+  const action=nextActive?'restore':'pause';
+  const verb=nextActive?'restore access for ':'pause access for ';
+  if(!confirm('Are you sure you want to '+verb+(member.email||member.display_name)+'?'))return;
+  await invokeStaffAction({action:'set_active',user_id:userId,is_active:nextActive});
+  toast(nextActive?'Team access restored.':'Team access paused.');
+  await Promise.all([loadProfiles(),loadAudit()]);
 }
 async function setItemAvailability(itemId,nextAvailable) {
   const item=state.items.find(entry=>entry.id===itemId);
@@ -1116,15 +1145,34 @@ function parseVariants(value) { return String(value||'').split(',').map(part=>{c
 function checked(form,name) { return Boolean(form.elements[name]?.checked); }
 function fieldVal(form,name) { return String(new FormData(form).get(name)||'').trim(); }
 async function saveItem(form) {
-  const id=form.dataset.id; const name=fieldVal(form,'name'); const category_id=fieldVal(form,'category_id'); const base_price=Number(fieldVal(form,'base_price'));
-  if(!name || !category_id || !Number.isFinite(base_price)||base_price<0) throw new Error('Enter a product name, category, and valid non-negative price.');
-  const category=state.categories.find(c=>c.id===category_id); const slug=slugify(name);
-  const payload={name,name_ar:fieldVal(form,'name_ar'),slug,category_id,description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),image_url:fieldVal(form,'image_url'),base_price,currency:fieldVal(form,'currency').toUpperCase()||state.settings.currency||'EGP',tags:parseList(fieldVal(form,'tags')),allergens:parseList(fieldVal(form,'allergens')),is_available:checked(form,'is_available'),is_featured:checked(form,'is_featured'),is_published:checked(form,'is_published'),sort_order:id?(state.items.find(x=>x.id===id)?.sort_order||state.items.length+1):state.items.length+1};
-  const query=id?client.from('menu_items').update(payload).eq('id',id).select().single():client.from('menu_items').insert(payload).select().single(); const {data,error}=await query; if(error)throw error;
+  const id=form.dataset.id||null;
+  const name=fieldVal(form,'name');
+  const category_id=fieldVal(form,'category_id');
+  const base_price=Number(fieldVal(form,'base_price'));
+  if(!name||!category_id||!Number.isFinite(base_price)||base_price<0)throw new Error('Enter a product name, category, and valid non-negative price.');
+  if(!state.categories.some(category=>category.id===category_id))throw new Error('That category is no longer available. Refresh the menu and try again.');
   const variants=parseVariants(fieldVal(form,'variants'));
-  const clear=await client.from('menu_variants').delete().eq('menu_item_id',data.id); if(clear.error)throw clear.error;
-  if(variants.length) { const inserted=await client.from('menu_variants').insert(variants.map((v,i)=>({...v,menu_item_id:data.id,sort_order:i+1,is_available:true}))); if(inserted.error)throw inserted.error; }
-  await audit(id?'update':'create','menu_item',data.id,`${id?'Updated':'Created'} menu item: ${name}`); state.modal=null; form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Menu item saved.'); await loadAdminData();
+  if(String(fieldVal(form,'variants')||'').trim()&&variants.length!==String(fieldVal(form,'variants')).split(',').filter(Boolean).length)throw new Error('Check the sizes field. Use a format such as Small:95, Medium:115.');
+  const payload={
+    name,name_ar:fieldVal(form,'name_ar'),slug:slugify(name),category_id,
+    description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),
+    image_url:fieldVal(form,'image_url'),base_price,
+    currency:fieldVal(form,'currency').toUpperCase()||state.settings.currency||'EGP',
+    tags:parseList(fieldVal(form,'tags')),allergens:parseList(fieldVal(form,'allergens')),
+    is_available:checked(form,'is_available'),is_featured:checked(form,'is_featured'),
+    is_published:checked(form,'is_published'),
+    sort_order:id?(state.items.find(item=>item.id===id)?.sort_order||state.items.length+1):state.items.length+1
+  };
+  const {data:itemId,error}=await client.rpc('moon_save_menu_item',{
+    p_item_id:id,p_item:payload,p_variants:variants
+  });
+  if(error)throw error;
+  await audit(id?'update':'create','menu_item',itemId,`${id?'Updated':'Created'} menu item: ${name}`);
+  state.modal=null;
+  form.dataset.moonSaving='false';
+  form.dataset.moonDirty='false';
+  toast('Menu item saved.');
+  await loadAdminData();
 }
 async function deleteItem(id) { if(!confirm('Delete this menu item? This cannot be undone.'))return; const {error}=await client.from('menu_items').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','menu_item',id,'Deleted menu item'); toast('Menu item deleted.'); await loadAdminData(); }
 function addCategory(){state.modal={type:"category-form",category:null};renderModal();}
@@ -1167,21 +1215,24 @@ async function saveTourSettings(form) {
 async function loadProfiles() {
   const root=$('#profiles-list');
   if(!root||!client||!canManageStaff())return;
-  const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at,last_seen_at').order('created_at');
+  const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at,last_seen_at,is_active').order('created_at');
   if(error){root.innerHTML=`<div class="notice">Unable to load team: ${esc(error.message)}</div>`;return;}
   state.teamProfiles=data||[];
   const owner=state.profile.role==='owner';
   root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>${state.teamProfiles.map(member=>{
     const isSelf=member.id===state.session?.user?.id;
     const isOwner=member.role==='owner';
-    const canRemove=!isSelf&&!isOwner&&(owner||member.role==='worker');
+    const canControl=!isSelf&&!isOwner&&(owner||member.role==='worker');
     const rankControl=owner&&!isSelf&&!isOwner
       ? `<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select"><option value="worker" ${member.role==='worker'?'selected':''}>Worker</option><option value="manager" ${member.role==='manager'?'selected':''}>Manager</option></select>`
       : `<span class="moon-rank-pill rank-${esc(member.role)}">${esc(member.role)}</span>`;
+    const active=member.is_active!==false;
+    const stateLabel=active?(member.last_seen_at?'Active':'Invited · awaiting sign-in'):'Access paused';
+    const stateClass=active?'status':'status off';
     const lastSeen=member.last_seen_at
       ? (state.language==='ar'?'آخر ظهور · ':'Last seen · ')+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
-      : (state.language==='ar'?'تمت الدعوة · بانتظار أول تسجيل دخول':'Invited · waiting for first sign-in');
-    return `<tr><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><small>${esc(lastSeen)}</small></td><td>${canRemove?`<button class="confirm-delete" data-action="remove-staff" data-id="${esc(member.id)}">REMOVE</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
+      : (state.language==='ar'?'بانتظار أول تسجيل دخول':'Awaiting first sign-in');
+    return `<tr class="${active?'':'moon-staff-paused'}"><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><span class="${stateClass}">${esc(stateLabel)}</span><br><small>${esc(lastSeen)}</small></td><td>${canControl?`<button class="button ghost small" data-action="toggle-staff-active" data-id="${esc(member.id)}" data-active="${active?'true':'false'}">${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
   }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
 }
 
@@ -1203,7 +1254,7 @@ document.addEventListener('click', async event => {
     else if(action==='refresh-live') { if(isDirtyAdminForm()){toast('Save or close your current edit before applying live changes.','error');return;} await loadAdminData({silent:false,renderAfter:true}); if(state.adminSection==='access'){await Promise.all([loadProfiles(),loadAudit()]);} }
     else if(action==='reload-team') { await Promise.all([loadProfiles(),loadAudit()]); }
     else if(action==='toggle-availability') { const nextAvailable=button.dataset.available!=='true';button.disabled=true;try{await setItemAvailability(button.dataset.id,nextAvailable);}finally{button.disabled=false;} }
-    else if(action==='remove-staff') await removeStaffMember(button.dataset.id);
+    else if(action==='toggle-staff-active') await setStaffActive(button.dataset.id,button.dataset.active!=='true');
     else if(action==='mobile-nav') { const nav=$('#main-nav');const open=nav.classList.toggle('open');button.setAttribute('aria-expanded',String(open));button.textContent=open?'×':'☰'; }
     else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
     else if(action==='category-filter') { state.activeCategory=button.dataset.category; const search=state.menuSearch; const root=$('#app');root.innerHTML=menuPage();const input=$('#menu-search');if(input){input.value=search;} }
@@ -1235,14 +1286,56 @@ document.addEventListener('input', event => {
 
 document.addEventListener('submit', async event => {
   const form=event.target;
-  if(form instanceof HTMLFormElement){form.dataset.moonDirty='false';form.dataset.moonSaving='true';}
-  if(form.id==='staff-invite-form'){event.preventDefault();try{await inviteStaff(form);}catch(error){toast(error.message||'Unable to send invitation.','error');}finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}return;}
-  if(form.id==='admin-login-form') {event.preventDefault();if(client)await signIn(form);return;}
-  if(form.id==='item-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#item-form-error');try{await saveItem(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save menu item.';submit.disabled=false;}return;}
-  if(form.id==='offer-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#offer-form-error');try{await saveOffer(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save offer.';submit.disabled=false;}return;}
-  if(form.id==='settings-form') {event.preventDefault();const submitter=event.submitter;const intent=submitter?.value||'draft';const msg=$('#settings-feedback');try{if(msg)msg.textContent='Saving…';await saveSettings(form,intent);if(msg)msg.textContent=intent==='publish'?'Published successfully.':'Draft saved. Not visible publicly yet.';}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';console.error(error);if(msg)msg.textContent=error.message||'Unable to save settings.';toast(error.message||'Unable to save settings.','error');}return;}
-  if(form.id==='tour-settings-form') {event.preventDefault();try{await saveTourSettings(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour settings.','error');}return;}
-  if(form.classList.contains('tour-step-form')) {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;try{await saveTourStep(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour step.','error');submit.disabled=false;}return;}
+  if(!(form instanceof HTMLFormElement))return;
+  if(form.id==='staff-invite-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{await inviteStaff(form);}
+    catch(error){toast(error.message||'Unable to send invitation.','error');}
+    finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}
+    return;
+  }
+  if(form.id==='admin-login-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{if(client)await signIn(form);}
+    finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}
+    return;
+  }
+  if(form.id==='item-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    const msg=$('#item-form-error');
+    try{await saveItem(form);}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save menu item.';if(submit)submit.disabled=false;}
+    return;
+  }
+  if(form.id==='offer-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    const msg=$('#offer-form-error');
+    try{await saveOffer(form);}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save offer.';if(submit)submit.disabled=false;}
+    return;
+  }
+  if(form.id==='settings-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    const submitter=event.submitter;const intent=submitter?.value||'draft';const msg=$('#settings-feedback');
+    try{if(msg)msg.textContent='Saving…';await saveSettings(form,intent);if(msg&&form.isConnected)msg.textContent=intent==='publish'?'Published successfully.':'Draft saved. Not visible publicly yet.';}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';console.error(error);if(msg)msg.textContent=error.message||'Unable to save settings.';toast(error.message||'Unable to save settings.','error');}
+    return;
+  }
+  if(form.id==='tour-settings-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{await saveTourSettings(form);}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour settings.','error');}
+    return;
+  }
+  if(form.classList.contains('tour-step-form')){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    try{await saveTourStep(form);}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour step.','error');if(submit)submit.disabled=false;}
+    return;
+  }
 });
 
 document.addEventListener('change', async event => {
@@ -1469,7 +1562,7 @@ document.addEventListener("change",async event=>{
 });
 document.addEventListener("submit",async event=>{
   const form=event.target;if(form.id!=="category-form"&&form.id!=="promo-code-form")return;
-  event.preventDefault();const submit=form.querySelector("button[type=\"submit\"]");if(submit)submit.disabled=true;const errorText=form.querySelector(".error-text");
+  event.preventDefault();form.dataset.moonDirty="false";form.dataset.moonSaving="true";const submit=form.querySelector("button[type=\"submit\"]");if(submit)submit.disabled=true;const errorText=form.querySelector(".error-text");
   try{if(form.id==="category-form")await saveCategory(form);else await savePromoCode(form);}
   catch(error){form.dataset.moonSaving="false";form.dataset.moonDirty="true";if(errorText)errorText.textContent=error.message||"Unable to save changes.";toast(error.message||"Unable to save changes.","error");if(submit)submit.disabled=false;}
 });
