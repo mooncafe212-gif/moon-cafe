@@ -622,6 +622,35 @@ function aboutPage() { const s=localizedSettings(state.settings); return `${head
 function visitPage() { const s=localizedSettings(state.settings); const canMap=Boolean(s.address && !s.address.toLowerCase().includes('add the café address')); return `${header('visit')}${sampleNotice()}<main class="moon-visit-page"><section class="page-hero"><div class="eyebrow">${esc(s.visitPageEyebrow||DEFAULT_SETTINGS.visitPageEyebrow)}</div><h1 class="serif">${esc(s.visitPageTitle||DEFAULT_SETTINGS.visitPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.visitPageIntro||DEFAULT_SETTINGS.visitPageIntro)}</p></section><section class="section"><div class="page-split"><div class="page-copy"><div class="eyebrow">THE PRACTICAL DETAILS</div><h2 class="serif">${esc(s.visitSectionTitle||DEFAULT_SETTINGS.visitSectionTitle).replace(/\n/g,'<br>')}</h2><div class="detail-list"><div class="detail-row"><span>ADDRESS</span><strong>${esc(s.address||'Address to be confirmed')}</strong></div><div class="detail-row"><span>OPENING HOURS</span><strong>${esc(s.openingHours||'Hours to be confirmed')}</strong></div>${s.phone?`<div class="detail-row"><span>PHONE</span><strong><a href="tel:${esc(s.phone.replace(/[^+\d]/g,''))}">${esc(s.phone)}</a></strong></div>`:''}${s.contactEmail?`<div class="detail-row"><span>EMAIL</span><strong><a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a></strong></div>`:''}</div><div class="hero-actions">${canMap?`<a class="button" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}">GET DIRECTIONS ↗</a>`:''}${s.whatsapp?`<a class="button secondary" target="_blank" rel="noopener noreferrer" href="${esc(whatsappUrl(s.whatsapp))}">MESSAGE US ↗</a>`:''}</div></div><div class="page-photo visit-photo" style="background-image:url(&quot;${esc(safeImage(s.visitPageImage))}&quot;)"></div></div></section></main>${footer()}`; }
 function notFoundPage() { return `${header()}<main><section class="page-hero not-found"><div class="eyebrow">A LITTLE OFF COURSE</div><h1 class="serif">Lost in the<br>moonlight<span>.</span></h1><p>We couldn't find that page. Let's get you back to the good stuff.</p><a class="button" href="/" data-link>BACK TO MOON <span>↗</span></a></section></main>${footer()}`; }
 
+
+function cupLoadingScreen(label='Brewing a little MOON magic…') {
+  return `<main class="moon-cup-loader boot-screen" aria-live="polite">
+    <div class="moon-cup-stage">
+      <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button type="button" class="moon-brew-cup" data-brew-cup aria-label="Tap the cup to stir your coffee" aria-pressed="false">
+        <svg viewBox="0 0 240 190" role="img" aria-label="A warm cup of coffee with steam">
+          <defs>
+            <linearGradient id="moonCupCeramic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e7d8c5"/><stop offset="1" stop-color="#bba58d"/></linearGradient>
+            <linearGradient id="moonCupCoffee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d6b46"/><stop offset="1" stop-color="#3b2419"/></linearGradient>
+            <linearGradient id="moonCupHandle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7eddf"/><stop offset="1" stop-color="#ad9479"/></linearGradient>
+          </defs>
+          <ellipse class="moon-cup-shadow" cx="112" cy="164" rx="78" ry="13" fill="#39291d" opacity=".15"/>
+          <path d="M172 74h18c23 0 28 17 20 35-6 13-19 19-39 17" fill="none" stroke="url(#moonCupHandle)" stroke-width="15" stroke-linecap="round"/>
+          <path d="M36 62h137l-12 75c-2 13-13 22-27 22H78c-14 0-25-9-27-22z" fill="url(#moonCupCeramic)" stroke="#a58b70" stroke-width="2"/>
+          <ellipse cx="104" cy="63" rx="69" ry="14" fill="#f8efe2" stroke="#a58b70" stroke-width="2"/>
+          <ellipse class="moon-cup-liquid" cx="104" cy="62" rx="58" ry="9" fill="url(#moonCupCoffee)"/>
+          <path class="moon-cup-swirl" d="M78 61c11-10 26-7 29 1 4 8-8 11-14 5-5-5 1-10 9-9 11 2 16 9 28 5" fill="none" stroke="#e4ba8e" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M54 129c18 9 75 12 109 1" fill="none" stroke="#fffaf1" stroke-width="3" opacity=".7" stroke-linecap="round"/>
+          <path d="M75 148h57" stroke="#a98c6f" stroke-width="2" opacity=".42" stroke-linecap="round"/>
+          <ellipse cx="105" cy="166" rx="78" ry="9" fill="none" stroke="#bca68e" stroke-width="4"/>
+        </svg>
+        <span class="moon-cup-tap">TAP TO STIR</span>
+      </button>
+    </div>
+    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>${esc(label)}</strong><small>GOOD THINGS TAKE A MOMENT</small></div>
+  </main>`;
+}
+
 function renderPublic() {
   switch(state.route) {
     case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage();
@@ -912,6 +941,86 @@ async function signIn(form) {
 }
 async function signOut() { if(client) await client.auth.signOut(); state.session=null;state.profile=null;state.route='/moon-control';history.pushState({},'','/moon-control');render();toast('You have signed out.'); }
 
+
+async function invokeStaffAction(payload) {
+  if(!client||!state.session)throw new Error('Sign in to MOON Control again.');
+  const {data,error}=await client.functions.invoke('manage-staff',{body:payload});
+  if(error){
+    let message=error.message||'Staff action failed.';
+    try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();if(body?.error)message=body.error;}}catch{}
+    throw new Error(message);
+  }
+  if(data?.error)throw new Error(data.error);
+  return data||{};
+}
+async function inviteStaff(form) {
+  const email=String(fieldVal(form,'email')||'').trim().toLowerCase();
+  const display_name=String(fieldVal(form,'display_name')||'').trim();
+  const role=fieldVal(form,'role')||'worker';
+  if(!email)throw new Error('Enter the team member email address.');
+  if(!['worker','manager'].includes(role))throw new Error('Choose a valid team rank.');
+  if(state.profile.role==='manager'&&role!=='worker')throw new Error('Managers can invite workers only.');
+  const submit=form.querySelector('button[type="submit"]');
+  const feedback=$('#staff-invite-feedback');
+  if(submit){submit.disabled=true;submit.textContent='SENDING INVITATION…';}
+  if(feedback)feedback.textContent='';
+  try{
+    const result=await invokeStaffAction({action:'invite',email,display_name,role});
+    form.reset();
+    if(feedback)feedback.textContent='Invitation sent to '+email+'. They will appear as invited until their first sign-in.';
+    toast('Invitation sent to '+email+'.');
+    await loadProfiles();
+    await loadAudit();
+    return result;
+  }catch(error){
+    if(feedback)feedback.textContent=error.message;
+    throw error;
+  }finally{
+    if(submit){submit.disabled=false;submit.textContent='SEND INVITATION ↗';}
+  }
+}
+async function updateStaffRole(userId,role) {
+  if(state.profile.role!=='owner')throw new Error('Only the owner can change team ranks.');
+  await invokeStaffAction({action:'update_role',user_id:userId,role});
+  toast('Team rank updated.');
+  await loadProfiles();
+  await loadAudit();
+}
+async function removeStaffMember(userId) {
+  const member=state.teamProfiles?.find(profile=>profile.id===userId);
+  if(!member)return;
+  if(member.role==='owner'||member.id===state.session?.user?.id)throw new Error('The owner account cannot be removed here.');
+  if(!confirm('Remove '+(member.email||member.display_name)+' from MOON? Their access will be revoked.'))return;
+  await invokeStaffAction({action:'remove',user_id:userId});
+  toast('Team member removed.');
+  await loadProfiles();
+  await loadAudit();
+}
+async function setItemAvailability(itemId,nextAvailable) {
+  const item=state.items.find(entry=>entry.id===itemId);
+  if(!item)throw new Error('Menu item not found.');
+  const previous=item.is_available!==false;
+  if(previous===nextAvailable)return;
+  item.is_available=nextAvailable;
+  render();
+  try{
+    await invokeStaffAction({action:'set_availability',item_id:itemId,is_available:nextAvailable});
+    toast((nextAvailable?'Marked available: ':'Marked unavailable: ')+item.name);
+  }catch(error){
+    item.is_available=previous;
+    render();
+    throw error;
+  }
+}
+async function markStaffPresence() {
+  if(!state.session||!client)return;
+  try{
+    const {data,error}=await client.functions.invoke('manage-staff',{body:{action:'touch'}});
+    if(error)console.warn('Staff presence update failed:',error.message);
+    else if(data?.last_seen_at&&state.profile)state.profile.last_seen_at=data.last_seen_at;
+  }catch(error){console.warn('Staff presence update failed:',error);}
+}
+
 function parseList(value) { return String(value||'').split(',').map(x=>x.trim()).filter(Boolean); }
 function parseVariants(value) { return String(value||'').split(',').map(part=>{const idx=part.lastIndexOf(':'); if(idx<1)return null; const name=part.slice(0,idx).trim(); const price=Number(part.slice(idx+1).trim()); return name && Number.isFinite(price)&&price>=0?{name,price}:null;}).filter(Boolean); }
 function checked(form,name) { return Boolean(form.elements[name]?.checked); }
@@ -966,12 +1075,26 @@ async function saveTourSettings(form) {
   state.settings={...state.settings,...state.draftSettings};await audit('publish','tour_settings','main','Updated tour settings');toast('Tour settings published.');await loadContent();await loadAdminData();
 }
 async function loadProfiles() {
-  const root=$('#profiles-list'); if(!root||!client)return;
-  const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at').order('created_at');
-  if(error){root.innerHTML=`<div class="notice">Unable to load profile list: ${esc(error.message)}</div>`;return;}
-  root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Team member</th><th>Role</th><th>Access</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td><strong>${esc(p.display_name||'MOON Team')}</strong><br><small>${esc(p.email||p.id)}</small></td><td>${state.profile.role==='owner'?`<select data-action="role-select" data-id="${esc(p.id)}" class="role-select" ${p.role==='owner'?'disabled':''}>${['admin','editor'].map(r=>`<option value="${r}" ${r===p.role?'selected':''}>${r}</option>`).join('')}</select>`:esc(p.role)}</td><td>${p.role==='owner'?'<span class="status">Owner</span>':'<span class="status">Authorized</span>'}</td></tr>`).join('')||'<tr><td colspan="3">No profiles found.</td></tr>'}</tbody></table></div>`;
+  const root=$('#profiles-list');
+  if(!root||!client||!canManageStaff())return;
+  const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at,last_seen_at').order('created_at');
+  if(error){root.innerHTML=`<div class="notice">Unable to load team: ${esc(error.message)}</div>`;return;}
+  state.teamProfiles=data||[];
+  const owner=state.profile.role==='owner';
+  root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>${state.teamProfiles.map(member=>{
+    const isSelf=member.id===state.session?.user?.id;
+    const isOwner=member.role==='owner';
+    const canRemove=!isSelf&&!isOwner&&(owner||member.role==='worker');
+    const rankControl=owner&&!isSelf&&!isOwner
+      ? `<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select"><option value="worker" ${member.role==='worker'?'selected':''}>Worker</option><option value="manager" ${member.role==='manager'?'selected':''}>Manager</option></select>`
+      : `<span class="moon-rank-pill rank-${esc(member.role)}">${esc(member.role)}</span>`;
+    const lastSeen=member.last_seen_at
+      ? 'Active · '+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
+      : 'Invited · waiting for first sign-in';
+    return `<tr><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><small>${esc(lastSeen)}</small></td><td>${canRemove?`<button class="confirm-delete" data-action="remove-staff" data-id="${esc(member.id)}">REMOVE</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
+  }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
 }
-async function updateProfileRole(id,role) { if(state.profile.role!=='owner')throw new Error('Only the owner can change roles.'); if(!['admin','editor'].includes(role))throw new Error('Unsupported role.'); const {error}=await client.from('profiles').update({role,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await audit('update','profile',id,`Changed profile role to ${role}`);toast('Role updated.');await loadProfiles(); }
+
 async function loadAudit() {
   const root=$('#audit-list');if(!root||!client)return;const {data,error}=await client.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at',{ascending:false}).limit(20);
   if(error){root.innerHTML=`<div class="notice">Unable to load activity: ${esc(error.message)}</div>`;return;}
