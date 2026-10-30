@@ -65,11 +65,11 @@ Deno.serve(async (req: Request) => {
     const actorId = authData.user.id;
     const { data: actor, error: actorError } = await admin
       .from("profiles")
-      .select("id,email,display_name,role")
+      .select("id,email,display_name,role,is_active")
       .eq("id", actorId)
       .maybeSingle();
     if (actorError) throw actorError;
-    if (!actor || !["owner", "manager", "worker"].includes(actor.role)) {
+    if (!actor || actor.is_active === false || !["owner", "manager", "worker"].includes(actor.role)) {
       return fail("This account is not authorized for MOON Control.", 403);
     }
 
@@ -129,6 +129,7 @@ Deno.serve(async (req: Request) => {
         email,
         display_name: displayName,
         role: requestedRole,
+        is_active: true,
         last_seen_at: null,
       });
       if (profileError) {
@@ -148,11 +149,11 @@ Deno.serve(async (req: Request) => {
       if (!["manager", "worker"].includes(requestedRole)) return fail("The owner rank is reserved and cannot be assigned.");
       const { data: target, error: targetError } = await admin
         .from("profiles")
-        .select("id,email,role")
+        .select("id,email,role,is_active")
         .eq("id", targetId)
         .maybeSingle();
       if (targetError) throw targetError;
-      if (!target || target.role === "owner") return fail("That team member cannot be changed.", 404);
+      if (!target || target.role === "owner" || target.is_active === false) return fail("That team member cannot be changed. Restore their access first.", 404);
       const { error } = await admin.from("profiles")
         .update({ role: requestedRole, updated_at: new Date().toISOString() })
         .eq("id", targetId);
@@ -161,24 +162,33 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, role: requestedRole });
     }
 
-    if (action === "remove") {
-      if (!["owner", "manager"].includes(actor.role)) return fail("Only an owner or manager can remove team members.", 403);
+    if (action === "set_active" || action === "remove") {
+      if (!["owner", "manager"].includes(actor.role)) return fail("Only an owner or manager can pause team access.", 403);
       const targetId = String(body?.user_id || "");
-      if (!targetId || targetId === actorId) return fail("You cannot remove your own account here.");
+      const nextActive = action === "remove" ? false : body?.is_active;
+      if (!targetId || targetId === actorId || typeof nextActive !== "boolean") {
+        return fail("Choose a team member and an access state.");
+      }
       const { data: target, error: targetError } = await admin
         .from("profiles")
-        .select("id,email,role")
+        .select("id,email,role,is_active")
         .eq("id", targetId)
         .maybeSingle();
       if (targetError) throw targetError;
-      if (!target || target.role === "owner") return fail("That team member cannot be removed.", 404);
+      if (!target || target.role === "owner") return fail("The owner account cannot be paused or restored.", 404);
       if (actor.role === "manager" && target.role !== "worker") {
-        return fail("Managers can remove workers only.", 403);
+        return fail("Managers can pause or restore workers only.", 403);
       }
-      const { error } = await admin.auth.admin.deleteUser(targetId);
+      if (target.is_active === nextActive) {
+        return response({ success: true, is_active: nextActive, unchanged: true });
+      }
+      const { error } = await admin.from("profiles")
+        .update({ is_active: nextActive, updated_at: new Date().toISOString() })
+        .eq("id", targetId);
       if (error) throw error;
-      await record("remove", targetId, "Removed " + target.email + " from MOON");
-      return response({ success: true });
+      await record(nextActive ? "restore_access" : "pause_access", targetId,
+        (nextActive ? "Restored access for " : "Paused access for ") + target.email);
+      return response({ success: true, is_active: nextActive });
     }
 
     if (action === "set_availability") {
