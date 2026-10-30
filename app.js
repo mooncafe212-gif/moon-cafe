@@ -803,7 +803,7 @@ function subscribeToLiveUpdates(){
   if(isStaff){
     channel=channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'staff_access_version'},async()=>{
       if(!state.session?.user?.id)return;
-      if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
+      // Always revalidate access immediately; dirty forms must never delay a pause/revocation.
       const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at,is_active').eq('id',state.session.user.id).maybeSingle();
       if(error){console.warn('Live staff profile refresh failed:',error.message);return;}
       if(!data||data.is_active===false){
@@ -820,8 +820,14 @@ function subscribeToLiveUpdates(){
         state.adminSection='overview';
         history.replaceState({},'','/moon-control');
       }
+      if(isDirtyAdminForm()&&priorRole===data.role){
+        state.realtimePending=true;
+        updateLiveStatusUI();
+        return;
+      }
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
-      render();
+      if(priorRole!==data.role)toast('Your MOON team rank was updated.');
+      renderPreservingViewport();
       updateLiveStatusUI();
     });
   }
@@ -895,7 +901,7 @@ function adminTour() {
 }
 function adminAccess() {
   const owner=state.profile.role==='owner';
-  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Invite your café team and give each person only the controls they need.</p></div><span class="status">Owner → Manager → Worker</span></div><section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>WORKER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role">${owner?'<option value="worker">Worker</option><option value="manager">Manager</option>':'<option value="worker">Worker</option>'}</select><small>${owner?'Managers can manage café content and invite workers.':'Managers can invite workers only.'}</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Owner: full control and staff ranks. Manager: café operations and worker invitations. Worker: published item availability only. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
+  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Invite your café team and give each person only the controls they need.</p></div><span class="status">Owner → Manager → Worker</span></div><section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>TEAM MEMBER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role">${owner?'<option value="worker">Worker</option><option value="manager">Manager</option>':'<option value="worker">Worker</option>'}</select><small>${owner?'Managers can manage café content and invite workers.':'Managers can invite workers only.'}</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Owner: full control and staff ranks. Manager: café operations and worker invitations. Worker: published item availability only. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
@@ -1223,11 +1229,11 @@ async function loadProfiles() {
   root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>${state.teamProfiles.map(member=>{
     const isSelf=member.id===state.session?.user?.id;
     const isOwner=member.role==='owner';
+    const active=member.is_active!==false;
     const canControl=!isSelf&&!isOwner&&(owner||member.role==='worker');
-    const rankControl=owner&&!isSelf&&!isOwner
+    const rankControl=owner&&active&&!isSelf&&!isOwner
       ? `<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select"><option value="worker" ${member.role==='worker'?'selected':''}>Worker</option><option value="manager" ${member.role==='manager'?'selected':''}>Manager</option></select>`
       : `<span class="moon-rank-pill rank-${esc(member.role)}">${esc(member.role)}</span>`;
-    const active=member.is_active!==false;
     const stateLabel=active?(member.last_seen_at?'Active':'Invited · awaiting sign-in'):'Access paused';
     const stateClass=active?'status':'status off';
     const lastSeen=!active
