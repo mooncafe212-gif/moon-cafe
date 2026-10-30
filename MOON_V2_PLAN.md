@@ -725,3 +725,37 @@ The unusual element should not be that every component has a different animation
 ### Tour copy
 - First-visit tour steps support optional Arabic titles and descriptions through MOON Control. The renderer selects the saved Arabic version when Arabic is active, with English fallback for empty Arabic fields.
 - The associated schema migration is supabase/migrations/20261030030000_add_arabic_tour_step_content.sql.
+
+
+## 19. Operations, live collaboration and stability pass
+
+### Loading and copy interactions
+- The logo/progress boot state is replaced by an interactive cup with looping steam, a gentle floating motion and a tap-to-stir liquid swirl.
+- The same cup is used while the admin session is verified.
+- Text elements receive a subtle pointer-positioned glow/underline. It works without inserting word spans, so text remains selectable, accessible and compatible with English/Arabic DOM translation.
+- Mobile touch does not get a fake desktop hover effect; all new motion follows reduced-motion preferences.
+
+### Staff roles and authorization
+- Role hierarchy: Owner, Manager, Worker.
+- Owner: all permissions, may invite Manager/Worker, promote/demote managers/workers, and remove non-owner accounts.
+- Manager: café content, promotions and team management for Workers; cannot assign ranks or remove/promote managers.
+- Worker: published menu visibility and item availability only.
+- Database RLS helpers enforce content writes for Owner/Manager. Role changes and invitations use a server-side Supabase Edge Function with JWT verification; no service key is exposed to the public app.
+- Email invitations call Supabase Auth Admin inviteUserByEmail; the edge function checks the caller profile/rank, prevents managers inviting/promoting managers, creates the role profile, and records staff actions.
+- Staff removal revokes the Auth identity and profile; staff-access version events prompt open sessions to revalidate and sign out if the profile has been removed.
+- The team directory shows rank and last active time. The invite record is visible with an "invited / waiting for first sign-in" state until the member logs in.
+
+### Live update architecture
+- Public content updates increment a public-safe singleton version row via database triggers. The row contains only a version and timestamp, not user/menu content.
+- Realtime sends this signal when menu items/categories/variants/offers/codes/settings/tour content are inserted, changed, unpublished or deleted.
+- A separate authenticated-only access version row is bumped on staff create/remove/rank/email/name changes; its read policy requires a MOON role.
+- Staff-only subscriptions include drafts, profiles and audit updates; anonymous subscriptions never subscribe to those private tables.
+- Updates are debounced and only trigger the relevant reload. Dirty/in-flight forms are not replaced; the user can apply a queued change after saving or closing the edit.
+- Requests are guarded against stale completion and overlapping admin fetches.
+
+### Invite configuration and release gates
+- Configure Supabase Auth email SMTP and allow the /moon-control invite redirect URL.
+- Set Edge Function secret MOON_INVITE_REDIRECT_URL to the deployed /moon-control URL.
+- Verify email delivery, open the invitation link, set a password, and sign into MOON Control using the invited account.
+- Test worker availability updates on two browsers/devices, unpublishing/deleting a product, manager invite/remove, owner promotion/demotion, and staff removal while the affected user is online.
+- Confirm no unsaved admin form is lost during a concurrent menu/settings update.
