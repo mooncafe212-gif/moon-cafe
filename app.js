@@ -667,11 +667,12 @@ function notFoundPage() { return `${header()}<main><section class="page-hero not
 
 
 function cupLoadingScreen(label='Brewing a little MOON magic…') {
+  const arabic=state.language==='ar';
   return `<main class="moon-cup-loader boot-screen" aria-live="polite">
     <div class="moon-cup-stage">
       <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
-      <button type="button" class="moon-brew-cup" data-brew-cup aria-label="Tap the cup to stir your coffee" aria-pressed="false">
-        <svg viewBox="0 0 240 190" role="img" aria-label="A warm cup of coffee with steam">
+      <button type="button" class="moon-brew-cup" data-brew-cup aria-label="${arabic?'اضغط على الفنجان لتحريك القهوة':'Tap the cup to stir your coffee'}" aria-pressed="false">
+        <svg viewBox="0 0 240 190" role="img" aria-label="${arabic?'فنجان قهوة دافئ يتصاعد منه البخار':'A warm cup of coffee with steam'}">
           <defs>
             <linearGradient id="moonCupCeramic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e7d8c5"/><stop offset="1" stop-color="#bba58d"/></linearGradient>
             <linearGradient id="moonCupCoffee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d6b46"/><stop offset="1" stop-color="#3b2419"/></linearGradient>
@@ -687,10 +688,10 @@ function cupLoadingScreen(label='Brewing a little MOON magic…') {
           <path d="M75 148h57" stroke="#a98c6f" stroke-width="2" opacity=".42" stroke-linecap="round"/>
           <ellipse cx="105" cy="166" rx="78" ry="9" fill="none" stroke="#bca68e" stroke-width="4"/>
         </svg>
-        <span class="moon-cup-tap">TAP TO STIR</span>
+        <span class="moon-cup-tap">${arabic?'حرّك قهوتك':'TAP TO STIR'}</span>
       </button>
     </div>
-    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>${esc(label)}</strong><small>GOOD THINGS TAKE A MOMENT</small></div>
+    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>${esc(translatedText(label))}</strong><small>${arabic?'الأشياء الجميلة تستحق لحظة':'GOOD THINGS TAKE A MOMENT'}</small></div>
   </main>`;
 }
 
@@ -894,7 +895,7 @@ function adminTour() {
 }
 function adminAccess() {
   const owner=state.profile.role==='owner';
-  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Invite your café team and give each person only the controls they need.</p></div><span class="status">Owner → Manager → Worker</span></div><section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>WORKER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role">${owner?'<option value="worker">Worker</option><option value="manager">Manager</option>':'<option value="worker">Worker</option>'}</select><small>${owner?'Managers can manage café content and invite workers.':'Managers can invite workers only.'}</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Owners have full control. Managers handle operations. Workers can update published item availability.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
+  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Invite your café team and give each person only the controls they need.</p></div><span class="status">Owner → Manager → Worker</span></div><section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>WORKER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role">${owner?'<option value="worker">Worker</option><option value="manager">Manager</option>':'<option value="worker">Worker</option>'}</select><small>${owner?'Managers can manage café content and invite workers.':'Managers can invite workers only.'}</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Owner: full control and staff ranks. Manager: café operations and worker invitations. Worker: published item availability only. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
@@ -1121,13 +1122,13 @@ async function setItemAvailability(itemId,nextAvailable) {
   const previous=item.is_available!==false;
   if(previous===nextAvailable)return;
   item.is_available=nextAvailable;
-  render();
+  renderPreservingViewport();
   try{
     await invokeStaffAction({action:'set_availability',item_id:itemId,is_available:nextAvailable});
     toast((nextAvailable?'Marked available: ':'Marked unavailable: ')+item.name);
   }catch(error){
     item.is_available=previous;
-    render();
+    renderPreservingViewport();
     throw error;
   }
 }
@@ -1229,9 +1230,11 @@ async function loadProfiles() {
     const active=member.is_active!==false;
     const stateLabel=active?(member.last_seen_at?'Active':'Invited · awaiting sign-in'):'Access paused';
     const stateClass=active?'status':'status off';
-    const lastSeen=member.last_seen_at
-      ? (state.language==='ar'?'آخر ظهور · ':'Last seen · ')+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
-      : (state.language==='ar'?'بانتظار أول تسجيل دخول':'Awaiting first sign-in');
+    const lastSeen=!active
+      ? (state.language==='ar'?'تم إيقاف الوصول بواسطة الإدارة':'Access paused by an administrator')
+      : member.last_seen_at
+        ? (state.language==='ar'?'آخر ظهور · ':'Last seen · ')+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
+        : (state.language==='ar'?'بانتظار أول تسجيل دخول':'Awaiting first sign-in');
     return `<tr class="${active?'':'moon-staff-paused'}"><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><span class="${stateClass}">${esc(stateLabel)}</span><br><small>${esc(lastSeen)}</small></td><td>${canControl?`<button class="button ghost small" data-action="toggle-staff-active" data-id="${esc(member.id)}" data-active="${active?'true':'false'}">${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
   }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
 }
