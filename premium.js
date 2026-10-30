@@ -191,7 +191,10 @@
 
   const INTERACTIVE_COPY = "h1,h2,h3,p,.eyebrow,.main-nav a,.header-cta,.text-link,.footer-col a,.admin-nav button,.admin-table td,.button,.moon-breadcrumb";
   function setupInteractiveCopy() {
-    document.querySelectorAll(INTERACTIVE_COPY).forEach((element) => {
+    const pendingSelectors = INTERACTIVE_COPY.split(",")
+      .map((selector) => selector.trim() + ":not(.moon-interactive-copy)")
+      .join(",");
+    document.querySelectorAll(pendingSelectors).forEach((element) => {
       if (element.closest(".moon-brew-cup,.moon-cup-loader,svg,code,pre,.product-card")) return;
       element.classList.add("moon-interactive-copy");
     });
@@ -661,12 +664,23 @@
     element.classList.remove("is-copy-active");
   }, { passive: true });
 
+  let copyPointerFrame = null;
+  let pendingCopyPointer = null;
   document.addEventListener("pointermove", (event) => {
+    if (!finePointer) return;
     const element = event.target.closest?.(".moon-interactive-copy");
-    if (!element || !finePointer) return;
-    const rect = element.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / Math.max(1, rect.width)) * 100));
-    element.style.setProperty("--moon-copy-x", x.toFixed(1) + "%");
+    if (!element) return;
+    pendingCopyPointer = { element, x: event.clientX, y: event.clientY };
+    if (copyPointerFrame !== null) return;
+    copyPointerFrame = window.requestAnimationFrame(() => {
+      copyPointerFrame = null;
+      const point = pendingCopyPointer;
+      pendingCopyPointer = null;
+      if (!point || !point.element.isConnected || !point.element.matches(":hover")) return;
+      const rect = point.element.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((point.x - rect.left) / Math.max(1, rect.width)) * 100));
+      point.element.style.setProperty("--moon-copy-x", x.toFixed(1) + "%");
+    });
   }, { passive: true });
 
   document.addEventListener("keydown", (event) => {
