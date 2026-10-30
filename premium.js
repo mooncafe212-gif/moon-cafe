@@ -730,7 +730,7 @@
     spawnCursorRipple(event.clientX, event.clientY);
   }, { passive: true });
 
-  document.addEventListener("pointermove", (event) => {
+  function processCursorPointerMove(event) {
     if (!finePointer || reducedMotion || event.pointerType === "touch") return;
     if (cursorRing) {
       if (!cursorHasMoved) {
@@ -793,6 +793,26 @@
       tilt.style.setProperty("--moon-ry", ry.toFixed(2) + "deg");
       tilt.classList.add("moon-tilt-active");
     }
+  }
+
+  let cursorInteractionFrame = null;
+  let pendingCursorInteraction = null;
+  document.addEventListener("pointermove", (event) => {
+    if (!finePointer || reducedMotion || event.pointerType === "touch") return;
+    pendingCursorInteraction = {
+      target: event.target,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      pointerType: event.pointerType
+    };
+    if (cursorInteractionFrame !== null) return;
+    cursorInteractionFrame = window.requestAnimationFrame(() => {
+      cursorInteractionFrame = null;
+      const point = pendingCursorInteraction;
+      pendingCursorInteraction = null;
+      if (!point || !point.target?.isConnected) return;
+      processCursorPointerMove(point);
+    });
   }, { passive: true });
 
   document.addEventListener("pointerout", (event) => {
