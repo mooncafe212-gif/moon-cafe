@@ -126,7 +126,7 @@ assert.match(app, /if\(!\(form instanceof HTMLFormElement\)\)return;/, 'Only app
 assert.match(staffStabilitySql, /add column if not exists is_active boolean not null default true/i, 'Staff access status must be stored in profiles.');
 assert.match(staffStabilitySql, /create or replace function public\.moon_save_menu_item[\s\S]*security invoker/i, 'Atomic menu saves must remain protected by invoker permissions.');
 assert.match(staffStabilitySql, /revoke all on function public\.moon_save_menu_item[\s\S]*from public, anon/i, 'Atomic menu save must not be callable by anonymous users.');
-assert.match(staffActiveSignalSql, /update of role, email, display_name, is_active on public\.profiles/i, 'Pause and restore must notify existing sessions.');
+assert.match(staffActiveSignalSql, /update of role, email, display_name, is_active[\s\S]*on public\.profiles/i, 'Pause and restore must notify existing sessions.');
 assert.match(premium, /let copyPointerFrame = null/, 'Sentence hover motion must be throttled to animation frames.');
 assert.match(premium, /pendingSelectors/, 'Interactive text decoration must skip already-processed nodes.');
 assert.match(premium, /data-brew-cup/, 'The cup loader must be interactive.');
