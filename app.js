@@ -344,6 +344,13 @@ Object.assign(AR_UI, {
   "Last seen ·":"آخر ظهور ·",
   "Save or close your current edit before applying live changes.":"احفظ التعديل الحالي أو أغلقه قبل تطبيق التحديثات المباشرة."
 });
+Object.assign(AR_UI, {
+  "TAP TO STIR":"اضغط لتحريك القهوة",
+  "GOOD THINGS TAKE A MOMENT":"الأشياء الجميلة تستحق لحظة",
+  "Tap the cup to stir your coffee":"اضغط على الفنجان لتحريك القهوة",
+  "A warm cup of coffee with steam":"فنجان قهوة دافئ يتصاعد منه البخار",
+  "Brewing a little MOON magic…":"نحضّر لك لحظة من MOON…"
+});
 const AR_LOOKUP = new Map(Object.entries(AR_UI).map(([en, ar]) => [en.trim().toLocaleLowerCase('en'), ar]));
 const AR_ATTRIBUTE_KEYS = ['placeholder','aria-label','title','alt'];
 const ORIGINAL_TEXT_NODES = new WeakMap();
@@ -1037,7 +1044,7 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
   }finally{
     state.adminLoadBusy=false;
     if(success&&renderAfter&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
-      state.realtimePending=false;applyBranding();if(silent)renderPreservingViewport();else render();
+      state.realtimePending=false;applyBranding();renderPreservingViewport();
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
@@ -1359,6 +1366,8 @@ window.addEventListener('popstate', async () => {
 });
 
 async function boot() {
+  // Translate the static cup loader immediately for returning Arabic visitors.
+  if(state.language==='ar')applyLanguageToDOM(document.body);
   state.route=currentRoute();
   if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
