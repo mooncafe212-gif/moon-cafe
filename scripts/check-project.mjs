@@ -9,7 +9,9 @@ const requiredFiles = [
   'REDESIGN_PLAN.md', 'MOON_V2_PLAN.md',
   'supabase/migrations/20261030020000_add_arabic_content_fields.sql',
   'supabase/migrations/20261030030000_add_arabic_tour_step_content.sql',
-  'supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql'
+  'supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql',
+  'supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql',
+  'supabase/functions/manage-staff/index.ts'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -25,6 +27,8 @@ const adminSql = await readFile(new URL('../supabase/migrations/20261029212308_a
 const arabicSql = await readFile(new URL('../supabase/migrations/20261030020000_add_arabic_content_fields.sql', import.meta.url), 'utf8');
 const tourArabicSql = await readFile(new URL('../supabase/migrations/20261030030000_add_arabic_tour_step_content.sql', import.meta.url), 'utf8');
 const indexSql = await readFile(new URL('../supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql', import.meta.url), 'utf8');
+const staffSql = await readFile(new URL('../supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql', import.meta.url), 'utf8');
+const staffFunction = await readFile(new URL('../supabase/functions/manage-staff/index.ts', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -72,6 +76,36 @@ assert.match(premium, /languageTransitioning/, 'Theme, palette and language tran
 assert.match(premium, /reducedMotionQuery\.addEventListener/, 'Motion preference changes must be respected at runtime.');
 assert.match(styles, /html\[dir="rtl"\]/, 'RTL layout rules must exist.');
 assert.match(styles, /@keyframes moon-drink-scatter/, 'Drink droplets must have a dedicated scatter animation.');
+assert.match(html, /data-brew-cup/, 'The first paint must show the interactive coffee cup.');
+assert.match(app, /function cupLoadingScreen\(/, 'Admin loading states must use the coffee cup loader.');
+assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'MOON must expose the owner/manager/worker hierarchy.');
+assert.match(app, /function sectionsForRole\(/, 'Admin navigation must be scoped to each worker rank.');
+assert.match(app, /function subscribeToLiveUpdates\(/, 'The site must subscribe to live database updates.');
+assert.match(app, /postgres_changes/, 'Admin and public screens must receive database change events.');
+assert.match(app, /moon-live-public-sync/, 'Public visitors must use the public-only realtime channel.');
+assert.match(app, /moon-live-staff-sync/, 'Signed-in staff must use the authenticated realtime channel.');
+assert.match(app, /function isDirtyAdminForm\(/, 'Live refresh must detect and preserve unsaved admin edits.');
+assert.match(app, /function inviteStaff\(/, 'MOON Control must support email-based invitations.');
+assert.match(app, /functions\.invoke\('manage-staff'/, 'Privileged staff operations must go through the server function.');
+assert.match(app, /function setItemAvailability\(/, 'Workers must have a controlled availability action.');
+assert.match(app, /data-action="staff-role"/, 'Owner role controls must be present in the team manager.');
+assert.match(app, /function removeStaffMember\(/, 'Authorized staff removal must be available.');
+assert.match(app, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
+assert.match(premium, /data-brew-cup/, 'The cup loader must respond to a real pointer/tap interaction.');
+assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
+assert.match(styles, /@keyframes moon-cup-steam/, 'The coffee cup loader must animate rising steam.');
+assert.match(styles, /\.moon-live-status/, 'The admin must show its live connection status.');
+assert.match(styles, /\.moon-rank-pill/, 'Team ranks must be visually distinct.');
+assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/, 'Cup and copy effects must respect reduced-motion users.');
+assert.match(staffSql, /role in \('owner','manager','worker'\)/i, 'Database must enforce exactly the three staff ranks.');
+assert.match(staffSql, /private\.moon_can_edit\(\)/, 'Content-write RLS helpers must be updated for managers.');
+assert.match(staffSql, /alter publication supabase_realtime add table/i, 'Realtime tables must be added to the publication.');
+assert.match(staffFunction, /auth\.admin\.inviteUserByEmail/, 'Email invitations must use the Supabase Auth Admin API.');
+assert.match(staffFunction, /actor\.role === "manager" && requestedRole !== "worker"/, 'Managers must not be able to invite other managers.');
+assert.match(staffFunction, /actor\.role !== "owner"/, 'Only owners can change staff ranks.');
+assert.match(staffFunction, /action === "set_availability"/, 'The staff endpoint must expose the limited availability action.');
+assert.doesNotMatch(staffFunction, /return response\(\{[^}]*serviceKey/, 'Server credentials must never be returned to callers.');
+
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
 assert.match(styles, /moon-admin-quick-actions/, 'Admin quick actions must be styled.');
 assert.match(styles, /@media \(min-width:1100px\)/, 'The desktop homepage must use the asymmetric editorial layout.');
