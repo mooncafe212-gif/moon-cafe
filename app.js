@@ -1260,8 +1260,10 @@ async function boot() {
   state.route=currentRoute();
   if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
-  if(state.route.startsWith('/moon-control')) await ensureAdminSession();
-  else render();
+  if(state.route.startsWith('/moon-control')) {
+    if(client)await ensureAdminSession();
+    else {state.adminLoading=false;render();}
+  } else render();
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
