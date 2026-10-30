@@ -301,6 +301,49 @@ Object.assign(AR_UI, {
   "LET’S EXPLORE":"لنستكشف","STEP":"الخطوة","OF":"من"
 });
 
+Object.assign(AR_UI, {
+  "Brewing a little MOON magic…":"جارٍ تحضير لحظة MOON الخاصة بك…",
+  "Checking your secure MOON session…":"جارٍ التحقق من جلسة MOON الآمنة…",
+  "A little swirl. Almost ready…":"تقليبة صغيرة… أوشكنا على الانتهاء…",
+  "TAP TO STIR":"اضغط لتحريك القهوة",
+  "GOOD THINGS TAKE A MOMENT":"الأشياء الجميلة تستحق لحظة",
+  "LIVE · SYNCED":"مباشر · متصل",
+  "RECONNECTING":"جارٍ إعادة الاتصال",
+  "CONNECTING":"جارٍ الاتصال",
+  "New café changes arrived while you were editing.":"وصلت تحديثات جديدة للمقهى أثناء التعديل.",
+  "APPLY UPDATES":"تطبيق التحديثات",
+  "Team & permissions":"الفريق والصلاحيات",
+  "Invite a team member":"دعوة عضو للفريق",
+  "WORKER EMAIL":"البريد الإلكتروني للموظف",
+  "DISPLAY NAME":"الاسم الظاهر",
+  "ACCESS RANK":"مستوى الصلاحية",
+  "SEND INVITATION ↗":"إرسال الدعوة ↗",
+  "SENDING INVITATION…":"جارٍ إرسال الدعوة…",
+  "REFRESH TEAM":"تحديث الفريق",
+  "MOON team":"فريق MOON",
+  "Last active":"آخر نشاط",
+  "Controls":"إجراءات التحكم",
+  "REMOVE":"إزالة",
+  "Worker":"موظف",
+  "Manager":"مدير",
+  "Owner":"مالك",
+  "Invited · waiting for first sign-in":"تمت الدعوة · بانتظار أول تسجيل دخول",
+  "Invitation sent to":"تم إرسال الدعوة إلى",
+  "Managers can manage café content and invite workers.":"يمكن للمدير إدارة محتوى المقهى ودعوة الموظفين.",
+  "Managers can invite workers only.":"يمكن للمدير دعوة الموظفين فقط.",
+  "Mark available":"تحديد كمتاح",
+  "Mark unavailable":"تحديد كغير متاح",
+  "MARK AVAILABLE":"تحديد كمتاح",
+  "MARK UNAVAILABLE":"تحديد كغير متاح",
+  "Owner → Manager → Worker":"مالك ← مدير ← موظف",
+  "Check published drinks and update availability for the team.":"راجع المشروبات المنشورة وحدّث توفرها للفريق.",
+  "Worker controls":"صلاحيات الموظف",
+  "Availability changes appear on the public menu live.":"تظهر تغييرات التوفر في قائمة الموقع مباشرة.",
+  "Only the owner can change team ranks.":"يمكن للمالك فقط تغيير رتب الفريق.",
+  "Your MOON access has been revoked.":"تم إلغاء صلاحية دخولك إلى MOON.",
+  "Last seen ·":"آخر ظهور ·",
+  "Save or close your current edit before applying live changes.":"احفظ التعديل الحالي أو أغلقه قبل تطبيق التحديثات المباشرة."
+});
 const AR_LOOKUP = new Map(Object.entries(AR_UI).map(([en, ar]) => [en.trim().toLocaleLowerCase('en'), ar]));
 const AR_ATTRIBUTE_KEYS = ['placeholder','aria-label','title','alt'];
 const ORIGINAL_TEXT_NODES = new WeakMap();
@@ -723,11 +766,44 @@ function queueLiveRefresh(){
 function subscribeToLiveUpdates(){
   if(!client)return;
   if(state.realtimeChannel){client.removeChannel(state.realtimeChannel);state.realtimeChannel=null;}
-  const tables=['menu_categories','menu_items','menu_variants','offers','offer_items','promo_codes','site_settings_public','site_settings_drafts','tour_steps','profiles','audit_logs'];
-  let channel=client.channel('moon-live-sync');
-  tables.forEach(table=>{channel=channel.on('postgres_changes',{event:'*',schema:'public',table},()=>queueLiveRefresh());});
+  const publicTables=['menu_categories','menu_items','menu_variants','offers','offer_items','promo_codes','site_settings_public','tour_steps'];
+  const staffTables=state.session&&state.profile
+    ? (canManageContent()?['site_settings_drafts','profiles','audit_logs']:['profiles'])
+    : [];
+  let channel=client.channel(state.session?'moon-live-staff-sync':'moon-live-public-sync');
+  publicTables.forEach(table=>channel=channel.on('postgres_changes',{event:'*',schema:'public',table},()=>queueLiveRefresh()));
+  if(staffTables.includes('site_settings_drafts'))channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'site_settings_drafts'},()=>queueLiveRefresh());
+  if(staffTables.includes('profiles'))channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{
+    if(!state.session?.user?.id)return;
+    if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
+    const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',state.session.user.id).maybeSingle();
+    if(error){console.warn('Live staff profile refresh failed:',error.message);return;}
+    if(!data){
+      await client.auth.signOut();
+      state.session=null;state.profile=null;state.realtimePending=false;
+      toast('Your MOON access has been revoked.','error');
+      render();
+      return;
+    }
+    const priorRole=state.profile?.role;
+    state.profile=data;
+    if(priorRole!==data.role&&!canAccessAdminSection(state.adminSection)){
+      state.adminSection='overview';
+      history.replaceState({},'','/moon-control');
+    }
+    if(state.adminSection==='access'&&canManageStaff())await loadProfiles();
+    render();
+    updateLiveStatusUI();
+  });
+  if(staffTables.includes('audit_logs'))channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'audit_logs'},()=>{
+    if(state.adminSection==='access'&&!isDirtyAdminForm())loadAudit();
+  });
   state.realtimeChannel=channel;
-  channel.subscribe(status=>{state.realtimeStatus=status;updateLiveStatusUI();if(status==='SUBSCRIBED'&&state.realtimePending&&!isDirtyAdminForm())queueLiveRefresh();});
+  channel.subscribe(status=>{
+    state.realtimeStatus=status;
+    updateLiveStatusUI();
+    if(status==='SUBSCRIBED'&&state.realtimePending&&!isDirtyAdminForm())queueLiveRefresh();
+  });
 }
 function renderAdminLogin(message='') {
   return `<main class="login-screen"><section class="login-visual"><a href="/" data-link class="login-brand">${brandBlock()}</a><div><div class="eyebrow" style="color:#d8b79b">PRIVATE MANAGEMENT</div><h1 class="serif">A little space<br>to manage it all.</h1><p>Your café, your menu, your rhythm. Keep MOON up to date from one quiet, simple workspace.</p></div><div style="font-size:10px;color:#d6cfc4;letter-spacing:.1em">MOON CAFÉ · ADMINISTRATION</div></section><section class="login-form-wrap"><div class="login-form-card"><div class="login-top-actions">${languageToggle()}<span class="eyebrow">WELCOME BACK</span></div><h2>Sign in to MOON.</h2><p>This area is only for authorized MOON administrators. Customers never need an account to browse the menu.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="admin-login-form"><div class="field"><label for="admin-email">ADMIN EMAIL</label><input id="admin-email" name="email" type="email" autocomplete="username" placeholder="you@yourcafe.com" required></div><div class="field"><label for="admin-password">PASSWORD</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Your secure password" required></div><div class="form-actions"><button class="button full" type="submit">SIGN IN SECURELY <span>↗</span></button></div><p id="login-error" class="error-text" role="alert"></p></form><div class="login-note">No default username or password exists. Use the owner email and password created in Supabase Auth. Accounts must be created privately and assigned a MOON role before sign-in; keep public registration disabled.</div><a class="back-home" href="/" data-link>← Back to the public website</a></div></section></main>`;
