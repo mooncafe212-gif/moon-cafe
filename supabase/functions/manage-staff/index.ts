@@ -115,8 +115,10 @@ Deno.serve(async (req: Request) => {
       if (existingError) throw existingError;
       if (existing) return fail("That email already has a MOON team profile.", 409);
 
+      const inviteRedirectTo = Deno.env.get("MOON_INVITE_REDIRECT_URL") || undefined;
       const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { display_name: displayName, full_name: displayName },
+        ...(inviteRedirectTo ? { redirectTo: inviteRedirectTo } : {}),
       });
       if (inviteError) return fail(inviteError.message, 409);
       const invitedUser = invitation.user;
