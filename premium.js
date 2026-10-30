@@ -189,6 +189,14 @@
     document.querySelectorAll(".site-header,.admin-topbar").forEach((element) => element.classList.add("moon-glass"));
   }
 
+  const INTERACTIVE_COPY = "h1,h2,h3,p,.eyebrow,.main-nav a,.header-cta,.text-link,.footer-col a,.admin-nav button,.admin-table td,.button,.moon-breadcrumb";
+  function setupInteractiveCopy() {
+    document.querySelectorAll(INTERACTIVE_COPY).forEach((element) => {
+      if (element.closest(".moon-brew-cup,.moon-cup-loader,svg,code,pre,.product-card")) return;
+      element.classList.add("moon-interactive-copy");
+    });
+  }
+
   function syncEnhancements() {
     addThemeControls();
     addProgressBar();
@@ -197,6 +205,7 @@
     addAdminUtility();
     setupRevealObserver();
     setupInteractionTargets();
+    setupInteractiveCopy();
     applyTheme(currentTheme(), false);
     if (typeof window.MOON_LOCALIZE === "function") window.MOON_LOCALIZE(document.body);
     updateScrollUI();
@@ -603,6 +612,15 @@
   }
 
   document.addEventListener("click", (event) => {
+    const cup = event.target.closest("[data-brew-cup]");
+    if (cup) {
+      event.preventDefault();
+      const active = cup.classList.toggle("is-brewing");
+      cup.setAttribute("aria-pressed", String(active));
+      const status = cup.closest(".moon-cup-loader")?.querySelector("[data-cup-status]");
+      if (status) status.textContent = active ? "A little swirl. Almost ready…" : "Brewing a little MOON magic…";
+      return;
+    }
     if (event.target.closest("[data-moon-print-menu]")) {
       event.preventDefault();
       window.print();
@@ -631,6 +649,25 @@
   document.addEventListener("click", (event) => {
     if (commandOpen && event.target.closest(".moon-command-option")) closeCommandPalette();
   });
+
+  document.addEventListener("pointerover", (event) => {
+    const element = event.target.closest?.(".moon-interactive-copy");
+    if (element) element.classList.add("is-copy-active");
+  }, { passive: true });
+
+  document.addEventListener("pointerout", (event) => {
+    const element = event.target.closest?.(".moon-interactive-copy");
+    if (!element || (event.relatedTarget && element.contains(event.relatedTarget))) return;
+    element.classList.remove("is-copy-active");
+  }, { passive: true });
+
+  document.addEventListener("pointermove", (event) => {
+    const element = event.target.closest?.(".moon-interactive-copy");
+    if (!element || !finePointer) return;
+    const rect = element.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+    element.style.setProperty("--moon-copy-x", x.toFixed(1) + "%");
+  }, { passive: true });
 
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
