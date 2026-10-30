@@ -105,6 +105,7 @@ assert.match(staffSql, /role in \('owner','manager','worker'\)/i, 'Database must
 assert.match(staffSql, /private\.moon_can_edit\(\)/, 'Content-write RLS helpers must be updated for managers.');
 assert.match(staffSql, /alter publication supabase_realtime add table/i, 'Realtime tables must be added to the publication.');
 assert.match(staffFunction, /auth\.admin\.inviteUserByEmail/, 'Email invitations must use the Supabase Auth Admin API.');
+assert.match(staffFunction, /MOON_INVITE_REDIRECT_URL/, 'Invite emails may direct the invited worker to MOON Control.');
 assert.match(staffFunction, /actor\.role === "manager" && requestedRole !== "worker"/, 'Managers must not be able to invite other managers.');
 assert.match(staffFunction, /actor\.role !== "owner"/, 'Only owners can change staff ranks.');
 assert.match(staffFunction, /action === "set_availability"/, 'The staff endpoint must expose the limited availability action.');
