@@ -953,8 +953,8 @@ async function ensureAdminSession() {
   if(state.session&&state.profile)await loadAdminData();
 }
 async function loadAdminData({silent=false,renderAfter=true}={}) {
-  if(!client||!state.session||!state.profile)return;
-  if(state.adminLoadBusy){state.adminLoadQueued=true;return;}
+  if(!client||!state.session||!state.profile)return false;
+  if(state.adminLoadBusy){state.adminLoadQueued=true;return false;}
   state.adminLoadBusy=true;
   let success=false;
   try{
@@ -1011,6 +1011,7 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
     state.adminLoadQueued=false;
     if(queued&&!isDirtyAdminForm())queueMicrotask(()=>loadAdminData({silent:true,renderAfter:true}));
   }
+  return success;
 }
 async function signIn(form) {
   const fd=new FormData(form); const email=String(fd.get('email')||'').trim(); const password=String(fd.get('password')||''); const errorEl=$('#login-error');
@@ -1021,7 +1022,11 @@ async function signIn(form) {
     if(profileError)throw profileError;
     if(!profile || !['owner','manager','worker'].includes(profile.role)) { await client.auth.signOut(); throw new Error('This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
     state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
-    await markStaffPresence(); subscribeToLiveUpdates(); await loadAdminData(); toast('Signed in securely.');
+    render();
+    await markStaffPresence(); subscribeToLiveUpdates();
+    const loaded=await loadAdminData();
+    if(loaded)toast('Signed in securely.');
+    else toast('You are signed in, but café data could not refresh. Use the live refresh control to retry.','error');
   } catch(error) { if(errorEl)errorEl.textContent=error.message==='Invalid login credentials'?'Email or password was not recognized.':error.message||'Unable to sign in. Please try again.'; button.disabled=false; button.innerHTML='SIGN IN SECURELY <span>↗</span>'; }
 }
 async function signOut() { if(client) await client.auth.signOut(); state.session=null;state.profile=null;state.route='/moon-control';history.pushState({},'','/moon-control');render();toast('You have signed out.'); }
@@ -1245,13 +1250,18 @@ document.addEventListener('change', async event => {
   if(target.matches('[data-action="staff-role"]')) {try{await updateStaffRole(target.dataset.id,target.value);}catch(error){toast(error.message||'Unable to update team rank.','error');await loadProfiles();}}
   if(target.matches('form input,form textarea,form select')){const form=target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
 });
-window.addEventListener('popstate', async () => {state.route=currentRoute();state.modal=null;state.tourVisible=false;render();if(state.route.startsWith('/moon-control')){if(client)await ensureAdminSession();}else await loadContent();});
+window.addEventListener('popstate', async () => {
+  state.route=currentRoute();state.modal=null;state.tourVisible=false;
+  if(state.route.startsWith('/moon-control')){render();if(client)await ensureAdminSession();}
+  else{subscribeToLiveUpdates();await loadContent({silent:true});render();}
+});
 
 async function boot() {
   state.route=currentRoute();
+  if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
   if(state.route.startsWith('/moon-control')) await ensureAdminSession();
-  else { render(); subscribeToLiveUpdates(); }
+  else render();
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
