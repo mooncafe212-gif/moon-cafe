@@ -741,7 +741,7 @@ function canManageContent(){return roleRank()>=ROLE_RANK.manager;}
 function canManageStaff(){return roleRank()>=ROLE_RANK.manager;}
 function sectionsForRole(role=state.profile?.role){return ADMIN_SECTIONS.filter(section=>role!=='worker'||['overview','menu'].includes(section.id));}
 function canAccessAdminSection(section,role=state.profile?.role){return sectionsForRole(role).some(item=>item.id===section);}
-function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"]'));}
+function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"],#app form[data-moon-saving="true"],.modal-root form[data-moon-saving="true"]'));}
 function updateLiveStatusUI(){
   const target=document.querySelector('[data-moon-live-status]');
   if(target){target.textContent=state.realtimeStatus==='SUBSCRIBED'?'LIVE · SYNCED':state.realtimeStatus==='CHANNEL_ERROR'?'RECONNECTING':'CONNECTING';target.dataset.status=state.realtimeStatus==='SUBSCRIBED'?'live':'pending';}
@@ -810,6 +810,9 @@ function renderAdminLogin(message='') {
 }
 function adminOverview() {
   const activeOffers=liveOffers().length;
+  if(state.profile?.role==='worker'){
+    return `<div class="admin-welcome"><div><h1>Welcome to MOON, ${esc((state.profile.display_name||'team').split(' ')[0])}.</h1><p>Your team workspace is ready. You can check the menu and update item availability.</p></div><span class="moon-rank-pill rank-worker">worker</span></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Items you can update</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Current café offers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick shift actions</h2><p>Availability changes are shared with the public menu automatically.</p></div></div><div class="admin-list-row"><div><h3>Update menu availability</h3><p>Mark a published item available or unavailable for customers.</p></div><button class="button" data-action="admin-nav" data-section="menu">OPEN MENU ↗</button></div></section><section class="admin-card"><h2>Your permissions</h2><p>Workers can update availability only. Prices, menu details, offers, branding and team access are managed by a manager or owner.</p></section>`;
+  }
   return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Important before launch</h2><p>These starter values are not verified details about the real café.</p></div></div><div class="notice">Review every menu item, price, contact detail, opening hour, image and offer before publishing publicly. The database seed content is illustrative until MOON confirms it.</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">REVIEW CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
 }
 function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
@@ -1167,8 +1170,8 @@ async function loadProfiles() {
       ? `<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select"><option value="worker" ${member.role==='worker'?'selected':''}>Worker</option><option value="manager" ${member.role==='manager'?'selected':''}>Manager</option></select>`
       : `<span class="moon-rank-pill rank-${esc(member.role)}">${esc(member.role)}</span>`;
     const lastSeen=member.last_seen_at
-      ? 'Active · '+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
-      : 'Invited · waiting for first sign-in';
+      ? (state.language==='ar'?'آخر ظهور · ':'Last seen · ')+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
+      : (state.language==='ar'?'تمت الدعوة · بانتظار أول تسجيل دخول':'Invited · waiting for first sign-in');
     return `<tr><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><small>${esc(lastSeen)}</small></td><td>${canRemove?`<button class="confirm-delete" data-action="remove-staff" data-id="${esc(member.id)}">REMOVE</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
   }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
 }
@@ -1223,8 +1226,8 @@ document.addEventListener('input', event => {
 
 document.addEventListener('submit', async event => {
   const form=event.target;
-  if(form instanceof HTMLFormElement)form.dataset.moonDirty='false';
-  if(form.id==='staff-invite-form'){event.preventDefault();try{await inviteStaff(form);}catch(error){toast(error.message||'Unable to send invitation.','error');}return;}
+  if(form instanceof HTMLFormElement){form.dataset.moonDirty='false';form.dataset.moonSaving='true';}
+  if(form.id==='staff-invite-form'){event.preventDefault();try{await inviteStaff(form);}catch(error){toast(error.message||'Unable to send invitation.','error');}finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}return;}
   if(form.id==='admin-login-form') {event.preventDefault();if(client)await signIn(form);return;}
   if(form.id==='item-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#item-form-error');try{await saveItem(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save menu item.';submit.disabled=false;}return;}
   if(form.id==='offer-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#offer-form-error');try{await saveOffer(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save offer.';submit.disabled=false;}return;}
@@ -1248,7 +1251,7 @@ async function boot() {
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
-    if(_event==='SIGNED_IN' && state.route.startsWith('/moon-control')) {state.session=session;ensureAdminSession();}
+    // Successful password sign-in and invitation-link boot both load permissions explicitly; avoid a duplicate session refresh here.
   });
 }
 
