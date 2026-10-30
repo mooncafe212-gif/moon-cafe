@@ -774,7 +774,7 @@ function subscribeToLiveUpdates(){
     channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'site_settings_drafts'},()=>queueLiveRefresh());
   }
   if(isStaff){
-    channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{
+    channel=channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'staff_access_version'},async()=>{
       if(!state.session?.user?.id)return;
       if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
       const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',state.session.user.id).maybeSingle();
@@ -792,7 +792,7 @@ function subscribeToLiveUpdates(){
         state.adminSection='overview';
         history.replaceState({},'','/moon-control');
       }
-      if(state.adminSection==='access'&&canManageStaff())await loadProfiles();
+      if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
       render();
       updateLiveStatusUI();
     });
