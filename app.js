@@ -1124,7 +1124,7 @@ async function saveItem(form) {
   const variants=parseVariants(fieldVal(form,'variants'));
   const clear=await client.from('menu_variants').delete().eq('menu_item_id',data.id); if(clear.error)throw clear.error;
   if(variants.length) { const inserted=await client.from('menu_variants').insert(variants.map((v,i)=>({...v,menu_item_id:data.id,sort_order:i+1,is_available:true}))); if(inserted.error)throw inserted.error; }
-  await audit(id?'update':'create','menu_item',data.id,`${id?'Updated':'Created'} menu item: ${name}`); state.modal=null; toast('Menu item saved.'); await loadAdminData();
+  await audit(id?'update':'create','menu_item',data.id,`${id?'Updated':'Created'} menu item: ${name}`); state.modal=null; form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Menu item saved.'); await loadAdminData();
 }
 async function deleteItem(id) { if(!confirm('Delete this menu item? This cannot be undone.'))return; const {error}=await client.from('menu_items').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','menu_item',id,'Deleted menu item'); toast('Menu item deleted.'); await loadAdminData(); }
 function addCategory(){state.modal={type:"category-form",category:null};renderModal();}
@@ -1134,7 +1134,7 @@ async function saveOffer(form) {
   const payload={title,title_ar:fieldVal(form,'title_ar'),slug:slugify(title),description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),offer_type:fieldVal(form,'offer_type'),offer_price:fieldVal(form,'offer_price')===''?null:Number(fieldVal(form,'offer_price')),discount_amount:fieldVal(form,'discount_amount')===''?null:Number(fieldVal(form,'discount_amount')),image_url:fieldVal(form,'image_url'),starts_at:toIso('starts_at'),ends_at:toIso('ends_at'),timezone:fieldVal(form,'timezone')||'Africa/Cairo',terms:fieldVal(form,'terms'),terms_ar:fieldVal(form,'terms_ar'),status:fieldVal(form,'status'),is_published:checked(form,'is_published'),sort_order:id?(state.offers.find(x=>x.id===id)?.sort_order||state.offers.length+1):state.offers.length+1};
   if(payload.starts_at&&payload.ends_at&&Date.parse(payload.starts_at)>Date.parse(payload.ends_at))throw new Error('Offer end time must be after its start time.');
   const query=id?client.from('offers').update(payload).eq('id',id).select().single():client.from('offers').insert(payload).select().single(); const {data,error}=await query; if(error)throw error;
-  await audit(id?'update':'create','offer',data.id,`${id?'Updated':'Created'} offer: ${title}`); state.modal=null; toast('Offer saved.'); await loadAdminData();
+  await audit(id?'update':'create','offer',data.id,`${id?'Updated':'Created'} offer: ${title}`); state.modal=null; form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Offer saved.'); await loadAdminData();
 }
 async function deleteOffer(id) { if(!confirm('Delete this offer? This cannot be undone.'))return; const {error}=await client.from('offers').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','offer',id,'Deleted offer');toast('Offer deleted.');await loadAdminData(); }
 function readSettingsForm(form) {
@@ -1156,13 +1156,13 @@ async function saveSettings(form,intent) {
 }
 async function saveTourStep(form) {
   const id=form.closest('[data-step-id]').dataset.stepId; const title=fieldVal(form,'title');const title_ar=fieldVal(form,'title_ar');const body=fieldVal(form,'body');const body_ar=fieldVal(form,'body_ar'); const icon=fieldVal(form,'icon')||'✦';
-  const {error}=await client.from('tour_steps').update({title,title_ar,body,body_ar,icon,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); toast('Tour step saved.'); await loadAdminData();
+  const {error}=await client.from('tour_steps').update({title,title_ar,body,body_ar,icon,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Tour step saved.'); await loadAdminData();
 }
 async function saveTourSettings(form) {
   const fd=new FormData(form); state.draftSettings={...state.draftSettings,tourEnabled:checked(form,'tourEnabled'),tourVersion:Math.max(1,Number(fd.get('tourVersion'))||1)};
   const {error:draftError}=await client.from('site_settings_drafts').upsert({id:'main',config:state.draftSettings,updated_by:state.session.user.id,updated_at:new Date().toISOString()}); if(draftError)throw draftError;
   const {error:pubError}=await client.from('site_settings_public').upsert({id:'main',config:state.draftSettings,updated_at:new Date().toISOString()});if(pubError)throw pubError;
-  state.settings={...state.settings,...state.draftSettings};await audit('publish','tour_settings','main','Updated tour settings');toast('Tour settings published.');await loadContent();await loadAdminData();
+  state.settings={...state.settings,...state.draftSettings};await audit('publish','tour_settings','main','Updated tour settings');form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Tour settings published.');await loadContent();await loadAdminData();
 }
 async function loadProfiles() {
   const root=$('#profiles-list');
@@ -1389,7 +1389,7 @@ async function saveCategory(form){
   const payload={name,name_ar:fieldVal(form,"name_ar"),slug:slugify(name),description:fieldVal(form,"description"),description_ar:fieldVal(form,"description_ar"),image_url:fieldVal(form,"image_url"),sort_order:Math.max(0,Number(fieldVal(form,"sort_order"))||0),is_published:checked(form,"is_published"),updated_at:new Date().toISOString()};
   const query=id?client.from("menu_categories").update(payload).eq("id",id).select().single():client.from("menu_categories").insert(payload).select().single();
   const result=await query;if(result.error)throw result.error;
-  await audit(id?"update":"create","menu_category",result.data.id,(id?"Updated":"Created")+" menu category: "+name);state.modal=null;toast("Category saved.");await loadAdminData();
+  await audit(id?"update":"create","menu_category",result.data.id,(id?"Updated":"Created")+" menu category: "+name);state.modal=null;form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast("Category saved.");await loadAdminData();
 }
 async function deleteCategory(id){
   const c=state.categories.find(x=>x.id===id);if(!c)return;
@@ -1409,7 +1409,7 @@ async function savePromoCode(form){
   const starts_at=toIso("starts_at");const ends_at=toIso("ends_at");if(starts_at&&ends_at&&Date.parse(starts_at)>Date.parse(ends_at))throw new Error("Code end time must be after its start time.");
   const payload={code,title,title_ar:fieldVal(form,"title_ar"),description:fieldVal(form,"description"),description_ar:fieldVal(form,"description_ar"),offer_id:fieldVal(form,"offer_id")||null,discount_type,discount_value,minimum_spend,usage_limit:usageRaw?Math.max(1,Number(usageRaw)):null,starts_at,ends_at,is_active:checked(form,"is_active"),is_published:checked(form,"is_published"),terms:fieldVal(form,"terms"),terms_ar:fieldVal(form,"terms_ar"),updated_at:new Date().toISOString()};
   const query=id?client.from("promo_codes").update(payload).eq("id",id).select().single():client.from("promo_codes").insert(payload).select().single();const result=await query;if(result.error)throw result.error;
-  await audit(id?"update":"create","promo_code",result.data.id,(id?"Updated":"Created")+" promo code: "+code);state.modal=null;toast("Discount code saved.");await loadAdminData();
+  await audit(id?"update":"create","promo_code",result.data.id,(id?"Updated":"Created")+" promo code: "+code);state.modal=null;form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast("Discount code saved.");await loadAdminData();
 }
 async function deletePromoCode(id){
   const c=state.promoCodes.find(x=>x.id===id);if(!c)return;
