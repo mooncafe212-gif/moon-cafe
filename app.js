@@ -935,8 +935,9 @@ async function signIn(form) {
     const {data,error}=await client.auth.signInWithPassword({email,password}); if(error)throw error;
     const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role').eq('id',data.user.id).maybeSingle();
     if(profileError)throw profileError;
-    if(!profile || !['owner','admin','editor'].includes(profile.role)) { await client.auth.signOut(); throw new Error('This account is not authorized for MOON Control. Ask the owner to assign a profile role.'); }
-    state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview'; await loadAdminData(); toast('Signed in securely.');
+    if(!profile || !['owner','manager','worker'].includes(profile.role)) { await client.auth.signOut(); throw new Error('This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
+    state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
+    await markStaffPresence(); subscribeToLiveUpdates(); await loadAdminData(); toast('Signed in securely.');
   } catch(error) { if(errorEl)errorEl.textContent=error.message==='Invalid login credentials'?'Email or password was not recognized.':error.message||'Unable to sign in. Please try again.'; button.disabled=false; button.innerHTML='SIGN IN SECURELY <span>↗</span>'; }
 }
 async function signOut() { if(client) await client.auth.signOut(); state.session=null;state.profile=null;state.route='/moon-control';history.pushState({},'','/moon-control');render();toast('You have signed out.'); }
@@ -1109,7 +1110,12 @@ document.addEventListener('click', async event => {
   const button=event.target.closest('[data-action]'); if(!button)return;
   const action=button.dataset.action;
   try {
-    if(action==='mobile-nav') { const nav=$('#main-nav');const open=nav.classList.toggle('open');button.setAttribute('aria-expanded',String(open));button.textContent=open?'×':'☰'; }
+    if(action==='refresh-content') { button.disabled=true; await loadContent(); render(); button.disabled=false; }
+    else if(action==='refresh-live') { if(isDirtyAdminForm()){toast('Save or close your current edit before applying live changes.','error');return;} await loadAdminData({silent:false,renderAfter:true}); if(state.adminSection==='access'){await Promise.all([loadProfiles(),loadAudit()]);} }
+    else if(action==='reload-team') { await Promise.all([loadProfiles(),loadAudit()]); }
+    else if(action==='toggle-availability') { const nextAvailable=button.dataset.available!=='true';button.disabled=true;try{await setItemAvailability(button.dataset.id,nextAvailable);}finally{button.disabled=false;} }
+    else if(action==='remove-staff') await removeStaffMember(button.dataset.id);
+    else if(action==='mobile-nav') { const nav=$('#main-nav');const open=nav.classList.toggle('open');button.setAttribute('aria-expanded',String(open));button.textContent=open?'×':'☰'; }
     else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
     else if(action==='category-filter') { state.activeCategory=button.dataset.category; const search=state.menuSearch; const root=$('#app');root.innerHTML=menuPage();const input=$('#menu-search');if(input){input.value=search;} }
     else if(action==='product-detail') { state.modal={type:'product',id:button.dataset.id};renderModal();$('.modal-close')?.focus(); }
@@ -1132,6 +1138,7 @@ document.addEventListener('click', async event => {
 });
 
 document.addEventListener('input', event => {
+  if(event.target.matches('form input,form textarea,form select')){const form=event.target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
   if(event.target.id==='menu-search') { state.menuSearch=event.target.value;const visible=state.items.filter(item=>item.is_available!==false&&(state.activeCategory==='all'||item.category_slug===state.activeCategory)&&(!state.menuSearch||`${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));const results=$('#menu-results');if(results)results.innerHTML=productGrid(visible,'Try another search or select a different category.');const count=$('.menu-result-count');if(count)count.textContent=`${visible.length} ${visible.length===1?'item':'items'} to explore`; }
   if(event.target.name==='product-variant') { const price=event.target.dataset.variantPrice;const modal=$('.product-modal-copy .modal-price');if(modal)modal.textContent=money(price); }
   if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
@@ -1139,6 +1146,8 @@ document.addEventListener('input', event => {
 
 document.addEventListener('submit', async event => {
   const form=event.target;
+  if(form instanceof HTMLFormElement)form.dataset.moonDirty='false';
+  if(form.id==='staff-invite-form'){event.preventDefault();try{await inviteStaff(form);}catch(error){toast(error.message||'Unable to send invitation.','error');}return;}
   if(form.id==='admin-login-form') {event.preventDefault();if(client)await signIn(form);return;}
   if(form.id==='item-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#item-form-error');try{await saveItem(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save menu item.';submit.disabled=false;}return;}
   if(form.id==='offer-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#offer-form-error');try{await saveOffer(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save offer.';submit.disabled=false;}return;}
@@ -1149,7 +1158,8 @@ document.addEventListener('submit', async event => {
 
 document.addEventListener('change', async event => {
   const target=event.target;
-  if(target.matches('[data-action="role-select"]')) {try{await updateProfileRole(target.dataset.id,target.value);}catch(error){toast(error.message||'Unable to update role.','error');await loadProfiles();}}
+  if(target.matches('[data-action="staff-role"]')) {try{await updateStaffRole(target.dataset.id,target.value);}catch(error){toast(error.message||'Unable to update team rank.','error');await loadProfiles();}}
+  if(target.matches('form input,form textarea,form select')){const form=target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
 });
 window.addEventListener('popstate', async () => {state.route=currentRoute();state.modal=null;state.tourVisible=false;render();if(state.route.startsWith('/moon-control')){if(client)await ensureAdminSession();}else await loadContent();});
 
@@ -1157,10 +1167,10 @@ async function boot() {
   state.route=currentRoute();
   await loadContent();
   if(state.route.startsWith('/moon-control')) await ensureAdminSession();
-  else render();
+  else { render(); subscribeToLiveUpdates(); }
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
-    if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;if(state.route.startsWith('/moon-control'))render();}
+    if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
     if(_event==='SIGNED_IN' && state.route.startsWith('/moon-control')) {state.session=session;ensureAdminSession();}
   });
 }
