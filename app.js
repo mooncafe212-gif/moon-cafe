@@ -766,38 +766,42 @@ function queueLiveRefresh(){
 function subscribeToLiveUpdates(){
   if(!client)return;
   if(state.realtimeChannel){client.removeChannel(state.realtimeChannel);state.realtimeChannel=null;}
-  const publicTables=['menu_categories','menu_items','menu_variants','offers','offer_items','promo_codes','site_settings_public','tour_steps'];
-  const staffTables=state.session&&state.profile
-    ? (canManageContent()?['site_settings_drafts','profiles','audit_logs']:['profiles'])
-    : [];
-  let channel=client.channel(state.session?'moon-live-staff-sync':'moon-live-public-sync');
-  publicTables.forEach(table=>channel=channel.on('postgres_changes',{event:'*',schema:'public',table},()=>queueLiveRefresh()));
-  if(staffTables.includes('site_settings_drafts'))channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'site_settings_drafts'},()=>queueLiveRefresh());
-  if(staffTables.includes('profiles'))channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{
-    if(!state.session?.user?.id)return;
-    if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
-    const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',state.session.user.id).maybeSingle();
-    if(error){console.warn('Live staff profile refresh failed:',error.message);return;}
-    if(!data){
-      await client.auth.signOut();
-      state.session=null;state.profile=null;state.realtimePending=false;
-      toast('Your MOON access has been revoked.','error');
+  const isStaff=Boolean(state.session&&state.profile);
+  let channel=client.channel(isStaff?'moon-live-staff-sync':'moon-live-public-sync');
+  // One public-safe version row broadcasts menu/page changes, including unpublishing and deletes.
+  channel=channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'site_live_version'},()=>queueLiveRefresh());
+  if(isStaff&&canManageContent()){
+    channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'site_settings_drafts'},()=>queueLiveRefresh());
+  }
+  if(isStaff){
+    channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{
+      if(!state.session?.user?.id)return;
+      if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
+      const {data,error}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',state.session.user.id).maybeSingle();
+      if(error){console.warn('Live staff profile refresh failed:',error.message);return;}
+      if(!data){
+        await client.auth.signOut();
+        state.session=null;state.profile=null;state.realtimePending=false;
+        toast('Your MOON access has been revoked.','error');
+        render();
+        return;
+      }
+      const priorRole=state.profile?.role;
+      state.profile=data;
+      if(priorRole!==data.role&&!canAccessAdminSection(state.adminSection)){
+        state.adminSection='overview';
+        history.replaceState({},'','/moon-control');
+      }
+      if(state.adminSection==='access'&&canManageStaff())await loadProfiles();
       render();
-      return;
-    }
-    const priorRole=state.profile?.role;
-    state.profile=data;
-    if(priorRole!==data.role&&!canAccessAdminSection(state.adminSection)){
-      state.adminSection='overview';
-      history.replaceState({},'','/moon-control');
-    }
-    if(state.adminSection==='access'&&canManageStaff())await loadProfiles();
-    render();
-    updateLiveStatusUI();
-  });
-  if(staffTables.includes('audit_logs'))channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'audit_logs'},()=>{
-    if(state.adminSection==='access'&&!isDirtyAdminForm())loadAudit();
-  });
+      updateLiveStatusUI();
+    });
+  }
+  if(isStaff&&canManageStaff()){
+    channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'audit_logs'},()=>{
+      if(state.adminSection==='access'&&!isDirtyAdminForm())loadAudit();
+    });
+  }
   state.realtimeChannel=channel;
   channel.subscribe(status=>{
     state.realtimeStatus=status;
