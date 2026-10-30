@@ -441,7 +441,10 @@ const state = {
   categories: DEFAULT_CATEGORIES.map(x => ({...x})), items: DEFAULT_ITEMS.map(x => ({...x})), offers: DEFAULT_OFFERS.map(x => ({...x})),
   tourSteps: DEFAULT_TOUR.map(x => ({...x})), sampleMode: !hasSupabaseConfig, connected: false, session: null, profile: null,
   adminSection: 'overview', activeCategory: 'all', menuSearch: '', modal: null, tourIndex: 0, tourVisible: false, toastTimer: null,
-  publicSettingsLoaded: false, adminLoading: false, saving: false
+  publicSettingsLoaded: false, adminLoading: false, saving: false,
+  publicLoadToken: 0, adminLoadBusy: false, adminLoadQueued: false,
+  realtimeChannel: null, realtimeTimer: null, realtimeStatus: 'CONNECTING',
+  realtimePending: false, hasLiveContent: false, publicLoadError: ''
 };
 
 const $ = (selector, root=document) => root.querySelector(selector);
@@ -508,41 +511,52 @@ async function audit(action, entityType, entityId='', summary='') {
   try { await client.from('audit_logs').insert({ actor_id:state.session.user.id, action, entity_type:entityType, entity_id:String(entityId||''), summary:String(summary||'').slice(0,500) }); } catch (err) { console.warn('Audit write failed',err); }
 }
 
-async function loadContent() {
-  state.sampleMode = !hasSupabaseConfig;
-  if (!client) { applyBranding(); return; }
-  try {
-    const [settingsRes, categoryRes, itemRes, offerRes, tourRes] = await Promise.all([
+async function loadContent({silent=false}={}) {
+  const loadToken=++state.publicLoadToken;
+  state.sampleMode=!client;
+  if(!client){state.publicLoadError='';applyBranding();return;}
+  try{
+    const [settingsRes,categoryRes,itemRes,offerRes,tourRes]=await Promise.all([
       client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
       client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
       client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
       client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
       client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
     ]);
-    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes].find(r=>r.error)?.error;
-    if (firstError) throw firstError;
-    if (settingsRes.data?.config) state.settings={...DEFAULT_SETTINGS,...settingsRes.data.config};
-    else state.settings={...DEFAULT_SETTINGS};
+    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes].find(result=>result.error)?.error;
+    if(firstError)throw firstError;
+    const dbItems=itemRes.data||[];
+    const variantsRes=dbItems.length
+      ? await client.from('menu_variants').select('*').in('menu_item_id',dbItems.map(item=>item.id)).eq('is_available',true).order('sort_order')
+      : {data:[],error:null};
+    if(variantsRes.error)throw variantsRes.error;
+    if(loadToken!==state.publicLoadToken)return;
+    state.settings={...DEFAULT_SETTINGS,...(settingsRes.data?.config||{})};
     state.publicSettingsLoaded=Boolean(settingsRes.data?.config);
-    state.categories=categoryRes.data?.length ? categoryRes.data : [];
-    const dbItems=itemRes.data || [];
-    const variantsRes = dbItems.length ? await client.from('menu_variants').select('*').in('menu_item_id',dbItems.map(i=>i.id)).eq('is_available',true).order('sort_order') : {data:[],error:null};
-    if (variantsRes.error) throw variantsRes.error;
-    const variantMap=new Map(); (variantsRes.data||[]).forEach(v=>{ if(!variantMap.has(v.menu_item_id)) variantMap.set(v.menu_item_id,[]); variantMap.get(v.menu_item_id).push(v); });
-    state.items=dbItems.map(i=>({...i,variants:variantMap.get(i.id)||[],category_slug:state.categories.find(c=>c.id===i.category_id)?.slug||''}));
+    state.categories=categoryRes.data||[];
+    const variantMap=new Map();
+    (variantsRes.data||[]).forEach(variant=>{
+      if(!variantMap.has(variant.menu_item_id))variantMap.set(variant.menu_item_id,[]);
+      variantMap.get(variant.menu_item_id).push(variant);
+    });
+    state.items=dbItems.map(item=>({...item,variants:variantMap.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=offerRes.data||[];
-    state.tourSteps=tourRes.data?.length ? tourRes.data : DEFAULT_TOUR.map(s=>({...s}));
-    state.sampleMode=false; state.connected=true;
-  } catch (error) {
-    console.error('Could not load MOON content:',error);
-    state.sampleMode=true; state.connected=false;
-    state.settings={...DEFAULT_SETTINGS}; state.categories=DEFAULT_CATEGORIES.map(x=>({...x})); state.items=DEFAULT_ITEMS.map(x=>({...x})); state.offers=DEFAULT_OFFERS.map(x=>({...x})); state.tourSteps=DEFAULT_TOUR.map(x=>({...x}));
-    if (!sessionStorage.getItem('moon-load-error-shown')) { sessionStorage.setItem('moon-load-error-shown','1'); console.warn('MOON is showing sample content because the database could not be read. Check the migration and Supabase public key.'); }
+    state.tourSteps=tourRes.data||[];
+    state.sampleMode=false;state.connected=true;state.hasLiveContent=true;state.publicLoadError='';
+  }catch(error){
+    if(loadToken!==state.publicLoadToken)return;
+    console.error('Could not refresh MOON content:',error);
+    state.connected=false;state.sampleMode=false;
+    state.publicLoadError=state.hasLiveContent
+      ? 'Live updates are temporarily unavailable. Showing the last saved café information.'
+      : 'The live café menu could not be loaded. Please try again shortly.';
+    if(!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
+    if(!silent)console.warn('MOON live content is unavailable; sample items are intentionally not shown.');
   }
+  if(loadToken!==state.publicLoadToken)return;
   await loadPromoCodes(true);
   applyBranding();
 }
-
 function announcementBar() {
   // The global announcement strip is intentionally retired; never reinsert it on route changes.
   return '';
@@ -558,7 +572,10 @@ function footer() {
 }
 function safeExternal(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)?u.href:'#'; } catch { return '#'; } }
 function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
-function sampleNotice() { return state.sampleMode ? `<div class="preview-ribbon"><span class="preview-dot"></span><span>Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.</span></div>` : ''; }
+function sampleNotice() {
+  if(state.publicLoadError)return `<div class="preview-ribbon moon-load-warning"><span class="preview-dot"></span><span>${esc(state.publicLoadError)}</span><button type="button" data-action="refresh-content">RETRY</button></div>`;
+  return state.sampleMode ? `<div class="preview-ribbon"><span class="preview-dot"></span><span>Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.</span></div>` : '';
+}
 function productTag(item) { const tags=item.tags||[]; const t=tags.find(x=>['bestseller','popular','signature','new','seasonal','fresh'].includes(String(x).toLowerCase())); const shown=t&&state.language==='ar'?translatedText(t):t; return item.is_featured ? `<span class="product-tag">${esc(shown||(state.language==='ar'?'من اختيارات MOON':'MOON favourite'))}</span>` : (t?`<span class="product-tag">${esc(shown)}</span>`:''); }
 function productCard(item) {
   const itemName=localizedContent(item,'name','name_ar');
@@ -633,14 +650,56 @@ const ADMIN_SECTIONS = [
   {id:'access',label:'Access & activity',icon:'♙',desc:'Administrator roles and change history.'}
 ];
 function renderAdmin() {
-  if (!client) return renderAdminLogin('Supabase is not configured yet. Add the project URL and public anon key in config.js, then deploy again. The dashboard never uses a fake login.');
-  if (state.adminLoading) return '<div class="admin-page-loading">Checking your secure session…</div>';
-  if (!state.session || !state.profile) return renderAdminLogin();
-  state.adminSection=sectionFromPath(state.route);
-  const section=ADMIN_SECTIONS.find(s=>s.id===state.adminSection)||ADMIN_SECTIONS[0];
-  return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${ADMIN_SECTIONS.map(s=>`<button type="button" data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}"><span class="nav-icon">${s.icon}</span>${esc(s.label)}</button>`).join('')}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Content management workspace<br><span style="opacity:.65">Public site stays separate.</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user">${languageToggle()}<span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role||'editor')}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><nav class="mobile-admin-head">${ADMIN_SECTIONS.map(s=>`<button data-action="admin-nav" data-section="${s.id}" class="${s.id===state.adminSection?'active':''}">${esc(s.label)}</button>`).join('')}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
+  if(!client)return renderAdminLogin('Supabase is not configured yet. Add the project URL and public anon key in config.js, then deploy again. The dashboard never uses a fake login.');
+  if(state.adminLoading)return cupLoadingScreen('Checking your secure MOON session…');
+  if(!state.session||!state.profile)return renderAdminLogin();
+  const allowed=sectionsForRole(state.profile.role);
+  const requested=sectionFromPath(state.route);
+  state.adminSection=allowed.some(section=>section.id===requested)?requested:'overview';
+  if(state.adminSection!==requested)history.replaceState({},'',adminPath(state.adminSection));
+  const section=ADMIN_SECTIONS.find(item=>item.id===state.adminSection)||ADMIN_SECTIONS[0];
+  const sectionNav=allowed.map(item=>`<button type="button" data-action="admin-nav" data-section="${item.id}" class="${item.id===state.adminSection?'active':''}"><span class="nav-icon">${item.icon}</span>${esc(item.label)}</button>`).join('');
+  const mobileNav=allowed.map(item=>`<button type="button" data-action="admin-nav" data-section="${item.id}" class="${item.id===state.adminSection?'active':''}">${esc(item.label)}</button>`).join('');
+  return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${sectionNav}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Live café workspace<br><span style="opacity:.65">${esc(state.profile.role)} access</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user"><span class="moon-live-status" data-moon-live-status data-status="pending">CONNECTING</span>${languageToggle()}<span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role)}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><div class="moon-live-pending" data-moon-live-pending ${state.realtimePending?'':'hidden'}><span>New café changes arrived while you were editing.</span><button type="button" class="button small" data-action="refresh-live">APPLY UPDATES</button></div><nav class="mobile-admin-head">${mobileNav}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
 }
 function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
+const ROLE_RANK=Object.freeze({worker:1,manager:2,owner:3});
+function roleRank(role=state.profile?.role){return ROLE_RANK[role]||0;}
+function canManageContent(){return roleRank()>=ROLE_RANK.manager;}
+function canManageStaff(){return roleRank()>=ROLE_RANK.manager;}
+function sectionsForRole(role=state.profile?.role){return ADMIN_SECTIONS.filter(section=>role!=='worker'||['overview','menu'].includes(section.id));}
+function canAccessAdminSection(section,role=state.profile?.role){return sectionsForRole(role).some(item=>item.id===section);}
+function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"]'));}
+function updateLiveStatusUI(){
+  const target=document.querySelector('[data-moon-live-status]');
+  if(target){target.textContent=state.realtimeStatus==='SUBSCRIBED'?'LIVE · SYNCED':state.realtimeStatus==='CHANNEL_ERROR'?'RECONNECTING':'CONNECTING';target.dataset.status=state.realtimeStatus==='SUBSCRIBED'?'live':'pending';}
+  const pending=document.querySelector('[data-moon-live-pending]');
+  if(pending)pending.hidden=!state.realtimePending;
+}
+function queueLiveRefresh(){
+  if(!client)return;
+  if(state.realtimeTimer)clearTimeout(state.realtimeTimer);
+  if(state.route.startsWith('/moon-control')&&state.session&&isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
+  state.realtimeTimer=setTimeout(async()=>{
+    state.realtimeTimer=null;
+    if(state.route.startsWith('/moon-control')&&state.session&&state.profile){
+      if(isDirtyAdminForm()){state.realtimePending=true;updateLiveStatusUI();return;}
+      await loadAdminData({silent:true,renderAfter:true});
+    }else{
+      await loadContent({silent:true});
+      if(!state.route.startsWith('/moon-control'))render();
+    }
+  },180);
+}
+function subscribeToLiveUpdates(){
+  if(!client)return;
+  if(state.realtimeChannel){client.removeChannel(state.realtimeChannel);state.realtimeChannel=null;}
+  const tables=['menu_categories','menu_items','menu_variants','offers','offer_items','promo_codes','site_settings_public','site_settings_drafts','tour_steps','profiles','audit_logs'];
+  let channel=client.channel('moon-live-sync');
+  tables.forEach(table=>{channel=channel.on('postgres_changes',{event:'*',schema:'public',table},()=>queueLiveRefresh());});
+  state.realtimeChannel=channel;
+  channel.subscribe(status=>{state.realtimeStatus=status;updateLiveStatusUI();if(status==='SUBSCRIBED'&&state.realtimePending&&!isDirtyAdminForm())queueLiveRefresh();});
+}
 function renderAdminLogin(message='') {
   return `<main class="login-screen"><section class="login-visual"><a href="/" data-link class="login-brand">${brandBlock()}</a><div><div class="eyebrow" style="color:#d8b79b">PRIVATE MANAGEMENT</div><h1 class="serif">A little space<br>to manage it all.</h1><p>Your café, your menu, your rhythm. Keep MOON up to date from one quiet, simple workspace.</p></div><div style="font-size:10px;color:#d6cfc4;letter-spacing:.1em">MOON CAFÉ · ADMINISTRATION</div></section><section class="login-form-wrap"><div class="login-form-card"><div class="login-top-actions">${languageToggle()}<span class="eyebrow">WELCOME BACK</span></div><h2>Sign in to MOON.</h2><p>This area is only for authorized MOON administrators. Customers never need an account to browse the menu.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="admin-login-form"><div class="field"><label for="admin-email">ADMIN EMAIL</label><input id="admin-email" name="email" type="email" autocomplete="username" placeholder="you@yourcafe.com" required></div><div class="field"><label for="admin-password">PASSWORD</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Your secure password" required></div><div class="form-actions"><button class="button full" type="submit">SIGN IN SECURELY <span>↗</span></button></div><p id="login-error" class="error-text" role="alert"></p></form><div class="login-note">No default username or password exists. Use the owner email and password created in Supabase Auth. Accounts must be created privately and assigned a MOON role before sign-in; keep public registration disabled.</div><a class="back-home" href="/" data-link>← Back to the public website</a></div></section></main>`;
 }
@@ -650,7 +709,8 @@ function adminOverview() {
 }
 function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
 function adminMenu() {
-  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>Keep every item, price and detail accurate across MOON.</p></div><button class="button" data-action="new-item">+ ADD MENU ITEM</button></div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published products loaded. To add a new category, use the category manager below.</p></div><button class="button ghost small" data-action="add-category">+ CATEGORY</button></div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(i=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(i.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(i,'name','name_ar'))}</strong><small>${esc(i.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(c=>c.id===i.category_id)||state.categories.find(c=>c.slug===i.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(i.variants?.length?`From ${money(Math.min(...i.variants.map(v=>Number(v.price))))}`:money(i.base_price,i.currency))}</td><td>${statusLabel(i.is_published,i.is_available)}</td><td><button class="button ghost small" data-action="edit-item" data-id="${esc(i.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(i.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="5">No products yet. Add your first menu item.</td></tr>'}</tbody></table></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(c=>`<div class="admin-list-row">${c.image_url?`<img src="${esc(safeImage(c.image_url))}" alt="" class="table-thumb">`:``}<div style="flex:1"><h3>${esc(localizedContent(c,'name','name_ar'))}</h3><p>/${esc(c.slug)} · ${esc(localizedContent(c,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(i=>i.category_id===c.id||i.category_slug===c.slug).length} items</p><span class="status ${c.is_published?'':'draft'}">${c.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(c.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(c.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>`;
+  const manager=canManageContent();
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(item.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>`:''}`;
 }
 function adminOffers() {
   const offers=state.offers;
@@ -695,9 +755,10 @@ function adminTour() {
 }
 function adminAccess() {
   const owner=state.profile.role==='owner';
-  return `<div class="admin-welcome"><div><h1>Access & activity</h1><p>Protect the workspace and keep a record of important changes.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Administrator roles</h2><p>Owner-level controls are required to change roles.</p></div></div>${!owner?'<div class="notice">Your role can edit content, but only the MOON owner can change administrator permissions.</div>':''}<div id="profiles-list"><div class="admin-page-loading">Loading authorized profiles…</div></div><div class="notice">Invite a new staff member privately through Supabase Authentication first, then assign their access role here. Public registration must remain disabled.</div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Records of important changes made in the admin.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
+  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Invite your café team and give each person only the controls they need.</p></div><span class="status">Owner → Manager → Worker</span></div><section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>WORKER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role">${owner?'<option value="worker">Worker</option><option value="manager">Manager</option>':'<option value="worker">Worker</option>'}</select><small>${owner?'Managers can manage café content and invite workers.':'Managers can invite workers only.'}</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Owners have full control. Managers handle operations. Workers can update published item availability.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
 function renderAdminSection(section) {
+  if(!canAccessAdminSection(section))return adminOverview();
   switch(section) {
     case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); default: return adminOverview();
   }
@@ -749,45 +810,95 @@ function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); 
 function completeTour() { localStorage.setItem(`moon-tour-v${state.settings.tourVersion||1}-done`,'1'); state.tourVisible=false; $('.tour-root')?.remove(); }
 
 async function ensureAdminSession() {
-  if(!client || !state.route.startsWith('/moon-control')) return;
-  state.adminLoading=true; $('#app').innerHTML='<div class="admin-page-loading">Checking your secure session…</div>';
-  try {
-    const {data:{session},error}=await client.auth.getSession(); if(error)throw error;
+  if(!client||!state.route.startsWith('/moon-control'))return;
+  state.adminLoading=true;
+  $('#app').innerHTML=cupLoadingScreen('Checking your secure MOON session…');
+  try{
+    const {data:{session},error}=await client.auth.getSession();
+    if(error)throw error;
     state.session=session;
-    if(session?.user) {
-      const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role').eq('id',session.user.id).maybeSingle();
+    if(session?.user){
+      const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,last_seen_at').eq('id',session.user.id).maybeSingle();
       if(profileError)throw profileError;
-      if(!profile || !['owner','admin','editor'].includes(profile.role)) { await client.auth.signOut(); state.session=null; state.profile=null; state.adminLoginMessage='This account is not authorized to access MOON Control. Ask the owner to create your profile and assign a role.'; }
-      else state.profile=profile;
-    } else state.profile=null;
-  } catch(error) { console.error('Admin session check failed',error); state.session=null; state.profile=null; state.adminLoginMessage='Unable to verify the admin session. Check the Supabase configuration and database migration.'; }
+      if(!profile||!['owner','manager','worker'].includes(profile.role)){
+        await client.auth.signOut();state.session=null;state.profile=null;
+        state.adminLoginMessage='This account is not authorized to access MOON Control. Ask the owner to invite your email.';
+      }else{
+        state.profile=profile;
+        const {data,error:touchError}=await client.functions.invoke('manage-staff',{body:{action:'touch'}});
+        if(!touchError&&data?.last_seen_at)state.profile.last_seen_at=data.last_seen_at;
+        else if(touchError)console.warn('Could not update staff presence:',touchError.message);
+      }
+    }else state.profile=null;
+  }catch(error){
+    console.error('Admin session check failed',error);
+    state.session=null;state.profile=null;
+    state.adminLoginMessage='Unable to verify the admin session. Check the Supabase connection and sign in again.';
+  }
   state.adminLoading=false;
   render();
-  if(state.session && state.profile) await loadAdminData();
+  subscribeToLiveUpdates();
+  if(state.session&&state.profile)await loadAdminData();
 }
-async function loadAdminData() {
-  if(!client || !state.session) return;
-  try {
-    const [settingsPub,settingsDraft,categories,items,offers,tour] = await Promise.all([
-      client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
-      client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle(),
-      client.from('menu_categories').select('*').order('sort_order'),
-      client.from('menu_items').select('*').order('sort_order'),
-      client.from('offers').select('*').order('sort_order'),
-      client.from('tour_steps').select('*').order('sort_order')
-    ]);
-    const err=[settingsPub,settingsDraft,categories,items,offers,tour].find(r=>r.error)?.error; if(err)throw err;
-    state.settings={...DEFAULT_SETTINGS,...(settingsPub.data?.config||{})}; state.draftSettings={...state.settings,...(settingsDraft.data?.config||{})};
-    state.categories=categories.data||[]; const dbItems=items.data||[];
-    const variantsRes=dbItems.length?await client.from('menu_variants').select('*').in('menu_item_id',dbItems.map(i=>i.id)).order('sort_order'):{data:[],error:null}; if(variantsRes.error)throw variantsRes.error;
-    const vmap=new Map(); (variantsRes.data||[]).forEach(v=>{if(!vmap.has(v.menu_item_id))vmap.set(v.menu_item_id,[]);vmap.get(v.menu_item_id).push(v);});
-    state.items=dbItems.map(i=>({...i,variants:vmap.get(i.id)||[],category_slug:state.categories.find(c=>c.id===i.category_id)?.slug||''})); state.offers=offers.data||[]; state.tourSteps=tour.data||[]; state.sampleMode=false; state.connected=true;
-  } catch(error) { console.error('Admin data load failed',error); toast('Some admin data could not be loaded. Check table permissions.','error'); }
-  await loadPromoCodes(false);
-  applyBranding(); render();
-  if(state.adminSection==='access') { loadProfiles(); loadAudit(); }
+async function loadAdminData({silent=false,renderAfter=true}={}) {
+  if(!client||!state.session||!state.profile)return;
+  if(state.adminLoadBusy){state.adminLoadQueued=true;return;}
+  state.adminLoadBusy=true;
+  let success=false;
+  try{
+    const manager=canManageContent();
+    const requests=manager
+      ? await Promise.all([
+          client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
+          client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle(),
+          client.from('menu_categories').select('*').order('sort_order'),
+          client.from('menu_items').select('*').order('sort_order'),
+          client.from('offers').select('*').order('sort_order'),
+          client.from('tour_steps').select('*').order('sort_order')
+        ])
+      : await Promise.all([
+          client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
+          Promise.resolve({data:null,error:null}),
+          client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
+          client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
+          client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
+          client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+        ]);
+    const firstError=requests.find(result=>result.error)?.error;
+    if(firstError)throw firstError;
+    state.settings={...DEFAULT_SETTINGS,...(requests[0].data?.config||{})};
+    state.draftSettings=manager?{...state.settings,...(requests[1].data?.config||{})}:{...state.settings};
+    state.categories=requests[2].data||[];
+    const databaseItems=requests[3].data||[];
+    const variantsResult=databaseItems.length
+      ? await client.from('menu_variants').select('*').in('menu_item_id',databaseItems.map(item=>item.id)).order('sort_order')
+      : {data:[],error:null};
+    if(variantsResult.error)throw variantsResult.error;
+    const variantsByItem=new Map();
+    (variantsResult.data||[]).forEach(variant=>{
+      if(!variantsByItem.has(variant.menu_item_id))variantsByItem.set(variant.menu_item_id,[]);
+      variantsByItem.get(variant.menu_item_id).push(variant);
+    });
+    state.items=databaseItems.map(item=>({...item,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
+    state.offers=requests[4].data||[];
+    state.tourSteps=requests[5].data||[];
+    state.sampleMode=false;state.connected=true;success=true;
+    if(manager)await loadPromoCodes(false);
+    else state.promoCodes=[];
+  }catch(error){
+    console.error('Admin data load failed:',error);
+    if(!silent)toast('MOON Control could not refresh the latest café data. Your last saved data remains visible.','error');
+  }finally{
+    state.adminLoadBusy=false;
+    if(success&&renderAfter&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
+      state.realtimePending=false;applyBranding();render();
+    }
+    updateLiveStatusUI();
+    const queued=state.adminLoadQueued;
+    state.adminLoadQueued=false;
+    if(queued&&!isDirtyAdminForm())queueMicrotask(()=>loadAdminData({silent:true,renderAfter:true}));
+  }
 }
-
 async function signIn(form) {
   const fd=new FormData(form); const email=String(fd.get('email')||'').trim(); const password=String(fd.get('password')||''); const errorEl=$('#login-error');
   const button=$('button[type="submit"]',form); button.disabled=true; button.textContent='VERIFYING…'; if(errorEl)errorEl.textContent='';
