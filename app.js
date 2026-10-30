@@ -1229,11 +1229,11 @@ document.addEventListener('submit', async event => {
   if(form instanceof HTMLFormElement){form.dataset.moonDirty='false';form.dataset.moonSaving='true';}
   if(form.id==='staff-invite-form'){event.preventDefault();try{await inviteStaff(form);}catch(error){toast(error.message||'Unable to send invitation.','error');}finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}return;}
   if(form.id==='admin-login-form') {event.preventDefault();if(client)await signIn(form);return;}
-  if(form.id==='item-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#item-form-error');try{await saveItem(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save menu item.';submit.disabled=false;}return;}
-  if(form.id==='offer-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#offer-form-error');try{await saveOffer(form);}catch(error){if(msg)msg.textContent=error.message||'Unable to save offer.';submit.disabled=false;}return;}
-  if(form.id==='settings-form') {event.preventDefault();const submitter=event.submitter;const intent=submitter?.value||'draft';const msg=$('#settings-feedback');try{if(msg)msg.textContent='Saving…';await saveSettings(form,intent);if(msg)msg.textContent=intent==='publish'?'Published successfully.':'Draft saved. Not visible publicly yet.';}catch(error){console.error(error);if(msg)msg.textContent=error.message||'Unable to save settings.';toast(error.message||'Unable to save settings.','error');}return;}
-  if(form.id==='tour-settings-form') {event.preventDefault();try{await saveTourSettings(form);}catch(error){toast(error.message||'Unable to save tour settings.','error');}return;}
-  if(form.classList.contains('tour-step-form')) {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;try{await saveTourStep(form);}catch(error){toast(error.message||'Unable to save tour step.','error');submit.disabled=false;}return;}
+  if(form.id==='item-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#item-form-error');try{await saveItem(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save menu item.';submit.disabled=false;}return;}
+  if(form.id==='offer-form') {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;const msg=$('#offer-form-error');try{await saveOffer(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save offer.';submit.disabled=false;}return;}
+  if(form.id==='settings-form') {event.preventDefault();const submitter=event.submitter;const intent=submitter?.value||'draft';const msg=$('#settings-feedback');try{if(msg)msg.textContent='Saving…';await saveSettings(form,intent);if(msg)msg.textContent=intent==='publish'?'Published successfully.':'Draft saved. Not visible publicly yet.';}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';console.error(error);if(msg)msg.textContent=error.message||'Unable to save settings.';toast(error.message||'Unable to save settings.','error');}return;}
+  if(form.id==='tour-settings-form') {event.preventDefault();try{await saveTourSettings(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour settings.','error');}return;}
+  if(form.classList.contains('tour-step-form')) {event.preventDefault();const submit=$('button[type="submit"]',form);submit.disabled=true;try{await saveTourStep(form);}catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour step.','error');submit.disabled=false;}return;}
 });
 
 document.addEventListener('change', async event => {
@@ -1455,7 +1455,7 @@ document.addEventListener("submit",async event=>{
   const form=event.target;if(form.id!=="category-form"&&form.id!=="promo-code-form")return;
   event.preventDefault();const submit=form.querySelector("button[type=\"submit\"]");if(submit)submit.disabled=true;const errorText=form.querySelector(".error-text");
   try{if(form.id==="category-form")await saveCategory(form);else await savePromoCode(form);}
-  catch(error){if(errorText)errorText.textContent=error.message||"Unable to save changes.";toast(error.message||"Unable to save changes.","error");if(submit)submit.disabled=false;}
+  catch(error){form.dataset.moonSaving="false";form.dataset.moonDirty="true";if(errorText)errorText.textContent=error.message||"Unable to save changes.";toast(error.message||"Unable to save changes.","error");if(submit)submit.disabled=false;}
 });
 
 boot();
