@@ -110,3 +110,15 @@ The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). 
 
 
 - First-visit tour steps also have optional Arabic title/body fields, saved with a separate migration at supabase/migrations/20261030030000_add_arabic_tour_step_content.sql.
+
+
+## MOON Control operations and live team tools
+
+- MOON Control now uses three ranks: Owner, Manager, Worker. The owner controls ranks; managers edit café content and can invite/remove workers; workers can only update the availability of already-published menu items.
+- Invite a person from Team & permissions by email. The server sends a Supabase Auth invitation and creates the corresponding team profile. A manager can invite workers only; only the owner can invite managers or change ranks.
+- The staff-management endpoint is a Supabase Edge Function with JWT verification enabled. Its privileged key stays server-side; no service-role/secret key is included in the website bundle.
+- A team table shows each member's rank and last sign-in touch. Removing a member deletes their Auth identity and profile; access-version events tell open staff sessions to re-check their membership.
+- Public page/menu changes refresh through a public-safe version signal. It carries only a version and timestamp—not menu/profile data—so even unpublishing or deleting a row refreshes open visitor tabs.
+- Staff-only drafts, team, and audit updates use a separate authenticated realtime subscription. Unsaved or in-flight forms are protected from realtime rerenders.
+- The first-paint and admin loading states use a tappable, steaming coffee cup. Headings and copy have a subtle pointer-positioned underline/glow interaction; these enhancements avoid rewriting text nodes and respect reduced-motion settings.
+- Staff invite delivery depends on Supabase Auth email/SMTP and the project's redirect URL allowlist. Set the Edge Function secret MOON_INVITE_REDIRECT_URL to https://moon-cafe-ten.vercel.app/moon-control and allow that URL in Supabase Auth URL Configuration to send invite links straight to the staff workspace.
