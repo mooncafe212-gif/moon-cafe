@@ -13,7 +13,9 @@ const requiredFiles = [
   'supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql',
   'supabase/functions/manage-staff/index.ts',
   'supabase/migrations/20261030060000_add_public_live_content_version_signal.sql',
-  'supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql'
+  'supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql',
+  'supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql',
+  'supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -33,6 +35,8 @@ const staffSql = await readFile(new URL('../supabase/migrations/20261030050000_w
 const staffFunction = await readFile(new URL('../supabase/functions/manage-staff/index.ts', import.meta.url), 'utf8');
 const liveSignalSql = await readFile(new URL('../supabase/migrations/20261030060000_add_public_live_content_version_signal.sql', import.meta.url), 'utf8');
 const staffSignalSql = await readFile(new URL('../supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql', import.meta.url), 'utf8');
+const staffStabilitySql = await readFile(new URL('../supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql', import.meta.url), 'utf8');
+const staffActiveSignalSql = await readFile(new URL('../supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -109,6 +113,24 @@ assert.match(staffFunction, /MOON_INVITE_REDIRECT_URL/, 'Invite emails may direc
 assert.match(staffFunction, /actor\.role === "manager" && requestedRole !== "worker"/, 'Managers must not be able to invite other managers.');
 assert.match(staffFunction, /actor\.role !== "owner"/, 'Only owners can change staff ranks.');
 assert.match(staffFunction, /action === "set_availability"/, 'The staff endpoint must expose the limited availability action.');
+
+assert.match(staffFunction, /action === "set_active"/, 'Staff access must be pausable and restorable.');
+assert.match(staffFunction, /actor\.is_active === false/, 'Paused staff must not call privileged staff actions.');
+assert.doesNotMatch(staffFunction, /auth\.admin\.deleteUser\(targetId\)/, 'Staff removal must be reversible rather than deleting Auth accounts.');
+assert.match(app, /async function setStaffActive\(/, 'Admin panel must expose pause and restore controls.');
+assert.match(app, /data-action="toggle-staff-active"/, 'Team rows must offer pause/restore actions.');
+assert.match(app, /profile\.is_active===false/, 'Existing paused sessions must be signed out after a live access change.');
+assert.match(app, /client\.rpc\('moon_save_menu_item'/, 'Menu items and variants must save atomically.');
+assert.match(app, /function renderPreservingViewport\(/, 'Live refreshes should preserve admin scroll position.');
+assert.match(app, /if\(!\(form instanceof HTMLFormElement\)\)return;/, 'Only app-owned forms should receive saving state.');
+assert.match(staffStabilitySql, /add column if not exists is_active boolean not null default true/i, 'Staff access status must be stored in profiles.');
+assert.match(staffStabilitySql, /create or replace function public\.moon_save_menu_item[\s\S]*security invoker/i, 'Atomic menu saves must remain protected by invoker permissions.');
+assert.match(staffStabilitySql, /revoke all on function public\.moon_save_menu_item[\s\S]*from public, anon/i, 'Atomic menu save must not be callable by anonymous users.');
+assert.match(staffActiveSignalSql, /update of role, email, display_name, is_active on public\.profiles/i, 'Pause and restore must notify existing sessions.');
+assert.match(premium, /let copyPointerFrame = null/, 'Sentence hover motion must be throttled to animation frames.');
+assert.match(premium, /pendingSelectors/, 'Interactive text decoration must skip already-processed nodes.');
+assert.match(premium, /data-brew-cup/, 'The cup loader must be interactive.');
+assert.match(styles, /@keyframes moon-cup-ripple/, 'Stirring the coffee must animate the liquid surface.');
 assert.match(liveSignalSql, /create table if not exists public\.site_live_version/i, 'Public content changes need a safe version signal.');
 assert.match(liveSignalSql, /private\.bump_site_live_version/, 'Public content tables must bump the version signal through triggers.');
 assert.match(liveSignalSql, /public\.site_live_version[\s\S]*to anon, authenticated/i, 'Only the public version signal may be read by visitors.');
