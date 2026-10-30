@@ -759,3 +759,34 @@ The unusual element should not be that every component has a different animation
 - Verify email delivery, open the invitation link, set a password, and sign into MOON Control using the invited account.
 - Test worker availability updates on two browsers/devices, unpublishing/deleting a product, manager invite/remove, owner promotion/demotion, and staff removal while the affected user is online.
 - Confirm no unsaved admin form is lost during a concurrent menu/settings update.
+
+
+## 19. Stability, staff controls and interactive loading — October 31, 2026
+
+### Loading experience
+- The static first-paint loader and the admin loading states use the same interactive MOON cup.
+- Visitors can stir the cup; the surface ripple, swirl and steam react while loading continues.
+- Saved Arabic language is applied to the first-paint loader, accessibility labels and the stirring response.
+
+### Admin reliability
+- Menu item and size variants are saved as one database transaction through public.moon_save_menu_item. Failure rolls back the whole write rather than leaving a partially updated item.
+- Generic submit handlers no longer mark unrelated forms as permanently saving; each app-owned submission has explicit success/failure state cleanup.
+- Realtime admin refreshes preserve scroll position and refocus the active control where possible.
+- Availability controls optimistically update with a rollback on server error.
+- Public menu/content changes propagate through the existing site_live_version channel; staff role and active-state changes propagate through the private staff_access_version channel.
+
+### Team hierarchy
+- Owner: full administrative control, manager/worker invitations and rank changes.
+- Manager: menu, offers and public content operations; can invite and pause/restore workers, but cannot create managers or change the owner.
+- Worker: limited to published menu-item availability.
+- Staff invitations go through Supabase Auth email invitation in the trusted Edge Function; the server validates the signed-in actor and rank before using the Auth Admin API.
+- Pausing a member is reversible. It updates profiles.is_active, invalidates their protected RLS role, broadcasts the change, and signs out their active session. It does not destroy their Auth user.
+- The staff access trigger ignores last-seen updates but broadcasts rank, identity and is_active changes.
+
+### Performance and safety
+- Text hover and magnetic/tilt cursor calculations are coalesced to one animation frame.
+- Already-processed interactive text nodes are skipped during subsequent DOM enhancement passes.
+- Coffee-cup and text effects are restrained and reduced-motion aware; touch-first devices do not receive the desktop cursor.
+- SECURITY INVOKER atomic save function is executable by authenticated users only. The public role cannot invoke it; existing table RLS continues to control the underlying operations.
+- Regression coverage now checks team hierarchy, reversible access, atomic menu writes, the staff status trigger, the interactive cup and animation-frame interaction throttling.
+- No worker invitation was sent during this code pass; invite each team member from MOON Control using their email address.
