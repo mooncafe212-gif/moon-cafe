@@ -268,3 +268,30 @@ This file records earlier redesign milestones. The broader next-generation plan,
 
 
 - Extended bilingual editing to first-visit tour step titles and body copy. The tour now renders its saved Arabic variant when available, and an additional database migration adds the optional title_ar/body_ar columns to tour_steps.
+
+
+## MOON operations and stability update — October 30, 2026
+
+### Shipped
+- Replaced the initial logo/progress loader and admin session loader with a custom coffee cup SVG, three moving steam trails, a subtle floating ceramic cup, and a tap-to-stir swirl.
+- Added a focused worker dashboard. Owners and managers retain content and promotions tools; workers only get published items plus an availability toggle.
+- Migrated the role model to Owner, Manager, Worker. Existing admin profiles became managers and existing editor profiles became workers. Owners are the only rank allowed to assign/change ranks; managers can invite and remove workers only.
+- Added an email invitation workflow through a JWT-protected Supabase Edge Function. The service-role/secret key is read only inside the Edge Function; the browser sends the current user's JWT.
+- Added server-side checks for invitation, promotion/demotion, staff removal, presence, and published-item availability updates.
+- Added staff last-seen timestamps and a team table with rank, invite/first-sign-in status, role controls, and removal controls.
+- Enabled Realtime publication for all café/admin tables.
+- Added a public-only content-version table plus database triggers. A visitor receives an update signal even when a menu item is unpublished or deleted (the row itself is never sent as a public broadcast).
+- Added a separate authenticated staff-access version table/trigger so live sessions notice rank changes and removals without revealing the team directory.
+- Split public and authenticated staff subscriptions; drafts, profiles, and audit logs are excluded from anonymous subscribers.
+- Debounced live refreshes, guarded overlapping fetches, queued changes during editing, and protected in-flight saves from UI rerenders.
+- Added sentence-level pointer position styling for headings and paragraphs without wrapping/replacing text nodes; the effect is mobile-safe and reduced-motion-aware.
+- Added regression checks covering the cup loader, role hierarchy, Edge Function gates, Realtime signals, and form-preservation safeguards.
+
+### Invite setup
+- Supabase Auth must be configured to send invitation email (custom SMTP is recommended for reliable production delivery).
+- Set the Edge Function secret MOON_INVITE_REDIRECT_URL to https://moon-cafe-ten.vercel.app/moon-control.
+- Add that URL to the Supabase Auth redirect allowlist. Without the secret, Supabase falls back to the configured Site URL.
+
+### Verification boundary
+- JavaScript/source checks and database constraints/publication/function state can be verified automatically.
+- Real email delivery, accepted-invitation flow, and visual/timing QA on actual phones/desktops still require an end-to-end browser test with a real invited address.
