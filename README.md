@@ -122,3 +122,13 @@ The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). 
 - Staff-only drafts, team, and audit updates use a separate authenticated realtime subscription. Unsaved or in-flight forms are protected from realtime rerenders.
 - The first-paint and admin loading states use a tappable, steaming coffee cup. Headings and copy have a subtle pointer-positioned underline/glow interaction; these enhancements avoid rewriting text nodes and respect reduced-motion settings.
 - Staff invite delivery depends on Supabase Auth email/SMTP and the project's redirect URL allowlist. Set the Edge Function secret MOON_INVITE_REDIRECT_URL to https://moon-cafe-ten.vercel.app/moon-control and allow that URL in Supabase Auth URL Configuration to send invite links straight to the staff workspace.
+
+
+## Stability and staff operations update
+
+- The initial and admin loading states use an interactive steaming coffee cup. Visitors can stir the cup; the ripple and steam response respects reduced-motion preferences and follows the saved language.
+- Owner, manager and worker ranks are enforced by the trusted manage-staff function. Owners can invite workers/managers and change non-owner ranks; managers can invite and pause/restore workers; workers can update availability for published items.
+- Team invitations are sent by email through Supabase Auth. Pausing access is reversible and signs out the affected user on the next staff access-version event; it does not delete their Auth account.
+- Menu item and variant writes use one transaction through the SECURITY INVOKER function public.moon_save_menu_item. Authenticated managers/owners can execute it; anon cannot.
+- Staff access change broadcasts now include is_active changes but ignore ordinary last-seen pings. Admin background refreshes preserve scroll/focus; form saving state only applies to app-owned submission handlers.
+- Cursor and sentence hover calculations are coalesced to animation frames to reduce repeated layout work. No extra runtime library or paid service is introduced.
