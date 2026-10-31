@@ -11,7 +11,7 @@ const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supab
 
 const AR_UI = {
   "Menu":"القائمة","Offers":"العروض","Our story":"قصتنا","Visit":"زورونا","EXPLORE MENU":"استكشف القائمة",
-  "A little slower. A little better.":"على مهل… بمذاق أفضل.","Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.":"قهوة محضّرة بعناية. استمتع بمذاقك المعتاد، واكتشف شيئًا جديدًا، وخذ وقتك للحظة هادئة.",
+  "A little slower. A little better.":"على مهل… بمذاق أفضل.","Make time for something good.":"اجعل وقتك لأشياء جميلة.","Thoughtfully made coffee, fresh favourites, and a calm place to pause.":"قهوة مُحضّرة بعناية، اختيارات طازجة، ومكان هادئ للاستراحة.","Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.":"قهوة محضّرة بعناية. استمتع بمذاقك المعتاد، واكتشف شيئًا جديدًا، وخذ وقتك للحظة هادئة.",
   "MADE FOR YOUR KIND OF MOMENT":"للحظتك الخاصة","EXPLORE THE MENU":"استكشف القائمة","SEE THE OFFERS":"اكتشف العروض",
   "A LITTLE MORE MOON":"المزيد من MOON","THE GOOD THINGS":"الأشياء الجميلة","Something special is always brewing.":"هناك دائمًا شيء مميز يُحضّر.","Check back for seasonal favourites and thoughtful little combinations from MOON.":"ترقّبوا نكهات موسمية وتوليفات مميزة من MOON.",
   "EXPLORE OFFERS":"استكشف العروض","A LITTLE SOMETHING EXTRA":"لمسة إضافية","DISCOVER THE OFFER":"اكتشف العرض",
@@ -958,41 +958,22 @@ function reviewsPage() {
 function notFoundPage() { return `${header()}<main><section class="page-hero not-found"><div class="eyebrow">A LITTLE OFF COURSE</div><h1 class="serif">Lost in the<br>moonlight<span>.</span></h1><p>We couldn't find that page. Let's get you back to the good stuff.</p><a class="button" href="/" data-link>BACK TO MOON <span>↗</span></a></section></main>${footer()}`; }
 
 
-function cupLoadingScreen(label='Brewing a little MOON magic…') {
+function cupLoadingScreen(label='Getting MOON ready…') {
   const arabic=state.language==='ar';
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
-    <div class="moon-cup-stage">
-      <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
-      <button type="button" class="moon-brew-cup" data-brew-cup aria-label="${arabic?'اضغط على الفنجان لتحريك القهوة':'Tap the cup to stir your coffee'}" aria-pressed="false">
-        <svg viewBox="0 0 240 190" role="img" aria-label="${arabic?'فنجان قهوة دافئ يتصاعد منه البخار':'A warm cup of coffee with steam'}">
-          <defs>
-            <linearGradient id="moonCupCeramic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e7d8c5"/><stop offset="1" stop-color="#bba58d"/></linearGradient>
-            <linearGradient id="moonCupCoffee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d6b46"/><stop offset="1" stop-color="#3b2419"/></linearGradient>
-            <linearGradient id="moonCupHandle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7eddf"/><stop offset="1" stop-color="#ad9479"/></linearGradient>
-          </defs>
-          <ellipse class="moon-cup-shadow" cx="112" cy="164" rx="78" ry="13" fill="#39291d" opacity=".15"/>
-          <path d="M172 74h18c23 0 28 17 20 35-6 13-19 19-39 17" fill="none" stroke="url(#moonCupHandle)" stroke-width="15" stroke-linecap="round"/>
-          <path d="M36 62h137l-12 75c-2 13-13 22-27 22H78c-14 0-25-9-27-22z" fill="url(#moonCupCeramic)" stroke="#a58b70" stroke-width="2"/>
-          <ellipse cx="104" cy="63" rx="69" ry="14" fill="#f8efe2" stroke="#a58b70" stroke-width="2"/>
-          <ellipse class="moon-cup-liquid" cx="104" cy="62" rx="58" ry="9" fill="url(#moonCupCoffee)"/>
-          <path class="moon-cup-swirl" d="M78 61c11-10 26-7 29 1 4 8-8 11-14 5-5-5 1-10 9-9 11 2 16 9 28 5" fill="none" stroke="#e4ba8e" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M54 129c18 9 75 12 109 1" fill="none" stroke="#fffaf1" stroke-width="3" opacity=".7" stroke-linecap="round"/>
-          <path d="M75 148h57" stroke="#a98c6f" stroke-width="2" opacity=".42" stroke-linecap="round"/>
-          <ellipse cx="105" cy="166" rx="78" ry="9" fill="none" stroke="#bca68e" stroke-width="4"/>
-        </svg>
-        <span class="moon-cup-tap">${arabic?'حرّك قهوتك':'TAP TO STIR'}</span>
-      </button>
+    <div class="moon-flat-cup" role="img" aria-label="${arabic?'فنجان دافئ يتصاعد منه البخار':'A warm steaming coffee cup'}">
+      <span class="moon-flat-steam steam-one"></span><span class="moon-flat-steam steam-two"></span><span class="moon-flat-steam steam-three"></span>
+      <span class="moon-flat-handle"></span><span class="moon-flat-cup-body"><i></i></span><span class="moon-flat-saucer"></span>
     </div>
-    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong><small>${arabic?'الأشياء الجميلة تستحق لحظة':'GOOD THINGS TAKE A MOMENT'}</small></div>
-    <div class="moon-cup-footer">
-      <span class="moon-cup-progress" aria-hidden="true"><i></i></span>
-      <button type="button" class="moon-cup-skip" data-moon-skip-loader>${arabic?'تخطي المقدمة':'SKIP INTRO'} <span aria-hidden="true">↗</span></button>
+    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong>
+      <div class="moon-loader-drinks" aria-hidden="true"><span>ESPRESSO</span><span>LATTE</span><span>MATCHA</span><span>TEA</span><span>MOON</span></div>
     </div>
+    <span class="moon-loader-line" aria-hidden="true"><i></i></span>
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1500 : 3400;
-const MOON_BOOT_EXIT_MS = 460;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 240 : 650;
+const MOON_BOOT_EXIT_MS = 220;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
 let moonBootWaitTimer = 0;
@@ -1247,7 +1228,7 @@ function adminSettings(group='branding') {
   return `<div class="admin-welcome"><div><h1>${branding?'Brand & appearance':'Pages & content'}</h1><p>${branding?'Make your brand consistent across every public page.':'Edit the homepage, café story, and contact details in one place.'}</p></div><a class="button secondary" href="${branding?'/':'/about'}" data-link target="_blank" rel="noopener noreferrer">PREVIEW SITE ↗</a></div><section class="admin-card"><div class="admin-card-head"><div><h2>${branding?'Global brand settings':'Public content and café details'}</h2><p>Save a draft for review, then publish to update the public website globally.</p></div><span class="status draft">Draft editor</span></div><form id="settings-form">${settingsFields(settings,group)}<div class="form-actions"><button type="submit" class="button secondary" name="intent" value="draft">SAVE DRAFT</button><button type="submit" class="button" name="intent" value="publish">SAVE & PUBLISH <span>↗</span></button></div><p class="error-text" id="settings-feedback" role="status"></p></form></section><section class="admin-card"><h2>How publishing works</h2><p style="font-size:11px;color:#85847b;line-height:1.8">Draft values stay private in the admin. Publishing replaces the shared public settings record and refreshes the public pages. No redeployment is needed for content changes.</p></section>`;
 }
 function adminTour() {
-  return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>STEP TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(step.title_ar||'')}"></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div><div class="field full"><label>STEP DESCRIPTION · ARABIC</label><textarea name="body_ar" dir="rtl" lang="ar">${esc(step.body_ar||'')}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
+  return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>STEP TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(step.title_ar||'')}"></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>HIGHLIGHT TARGET (CSS SELECTOR)</label><input name="target_selector" value="${esc(step.target_selector||'')}" placeholder=".home-hero"><small>Examples: .home-hero, .moon-book-chapters, .offer-grid, .visit-band. Leave blank to use the suggested target.</small></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div><div class="field full"><label>STEP DESCRIPTION · ARABIC</label><textarea name="body_ar" dir="rtl" lang="ar">${esc(step.body_ar||'')}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
 }
 
 async function loadAdminInsights(force=false) {
@@ -1390,11 +1371,56 @@ function maybeStartTour() {
   },1400);
 }
 function renderTourMarkup() {
-  const steps=state.tourSteps.filter(s=>s.is_published!==false); if(!steps.length)return '';
+  const steps=state.tourSteps.filter(step=>step.is_published!==false);if(!steps.length)return '';
   const step=steps[Math.max(0,Math.min(state.tourIndex,steps.length-1))];
-  return `<div class="tour-backdrop"><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"><div class="tour-top"><span class="tour-step">STEP ${state.tourIndex+1} OF ${steps.length}</span><button class="tour-close" data-action="tour-skip" aria-label="Close tour">×</button></div><div class="tour-orbit">${esc(step.icon||'◐')}</div><div class="tour-progress">${steps.map((s,i)=>`<span class="${i<=state.tourIndex?'active':''}"></span>`).join('')}</div><h2 id="tour-title" class="serif">${esc(localizedContent(step,'title','title_ar'))}</h2><p>${esc(localizedContent(step,'body','body_ar'))}</p><div class="tour-actions"><button class="button secondary" data-action="tour-back" ${state.tourIndex===0?'disabled':''}>BACK</button><button class="button" data-action="tour-next">${state.tourIndex===steps.length-1?'LET’S EXPLORE':'NEXT'} <span>↗</span></button></div><button class="tour-skip" data-action="tour-skip">Skip introduction</button></section></div>`;
+  const fallbackTargets={welcome:'.home-hero',menu:'.moon-menu-book,.product-grid',offers:'.offer-band,.offer-grid',visit:'.visit-band,.detail-list'};
+  const target=step.target_selector||fallbackTargets[step.step_key]||'';
+  return `<div class="tour-backdrop tour-spotlight-backdrop" aria-hidden="true"></div>
+    <div class="tour-spotlight-root" data-tour-target="${esc(target)}" aria-hidden="true"></div>
+    <section class="tour-card tour-spotlight-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-description">
+      <div class="tour-top"><span class="tour-step">${state.language==='ar'?'الخطوة':'STEP'} ${state.tourIndex+1} ${state.language==='ar'?'من':'OF'} ${steps.length}</span><button class="tour-close" data-action="tour-skip" aria-label="Close tour">×</button></div>
+      <div class="tour-card-kicker">${esc(step.icon||'◐')} <span>MOON GUIDE</span></div>
+      <div class="tour-progress">${steps.map((entry,index)=>`<span class="${index<=state.tourIndex?'active':''}"></span>`).join('')}</div>
+      <h2 id="tour-title" class="serif">${esc(localizedContent(step,'title','title_ar'))}</h2>
+      <p id="tour-description">${esc(localizedContent(step,'body','body_ar'))}</p>
+      <div class="tour-actions"><button class="button secondary" data-action="tour-back" ${state.tourIndex===0?'disabled':''}>${state.language==='ar'?'السابق':'BACK'}</button><button class="button" data-action="tour-next">${state.tourIndex===steps.length-1?(state.language==='ar'?'لنبدأ':'GOT IT'):(state.language==='ar'?'التالي':'NEXT')} <span>↗</span></button></div>
+      <button class="tour-skip" data-action="tour-skip">${state.language==='ar'?'تخطي الجولة':'Skip introduction'}</button>
+    </section>`;
 }
-function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);} root.innerHTML=renderTourMarkup(); applyLanguageToDOM(root); }
+function renderTour() {
+  if(!state.tourVisible)return;
+  let root=$('.tour-root');if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);}
+  root.innerHTML=renderTourMarkup();
+  applyLanguageToDOM(root);
+  const targetSelector=$('.tour-spotlight-root')?.dataset.tourTarget;
+  let target=null;
+  if(targetSelector){
+    for(const selector of targetSelector.split(',').map(value=>value.trim()).filter(Boolean)){
+      try{target=document.querySelector(selector);}catch{}
+      if(target)break;
+    }
+  }
+  const spotlight=$('.tour-spotlight-root',root);
+  const card=$('.tour-spotlight-card',root);
+  if(target&&spotlight&&card){
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
+    requestAnimationFrame(()=>{
+      const rect=target.getBoundingClientRect();
+      const pad=10;
+      spotlight.style.setProperty('--tour-top',Math.max(8,rect.top-pad)+'px');
+      spotlight.style.setProperty('--tour-left',Math.max(8,rect.left-pad)+'px');
+      spotlight.style.setProperty('--tour-width',Math.min(window.innerWidth-16,rect.width+pad*2)+'px');
+      spotlight.style.setProperty('--tour-height',Math.min(window.innerHeight-16,rect.height+pad*2)+'px');
+      const cardHeight=card.offsetHeight||300;
+      const top=rect.bottom+cardHeight+30<window.innerHeight?rect.bottom+18:Math.max(12,rect.top-cardHeight-18);
+      card.style.top=Math.max(12,Math.min(window.innerHeight-cardHeight-12,top))+'px';
+    });
+  }else if(spotlight){
+    spotlight.classList.add('is-empty');
+  }
+  const close=$('.tour-close',root);close?.focus();
+}
 function completeTour() { localStorage.setItem(`moon-tour-v${state.settings.tourVersion||1}-done`,'1'); state.tourVisible=false; $('.tour-root')?.remove(); }
 
 async function ensureAdminSession({deferRender=false}={}) {
@@ -1828,8 +1854,8 @@ async function saveSettings(form,intent) {
   render();
 }
 async function saveTourStep(form) {
-  const id=form.closest('[data-step-id]').dataset.stepId; const title=fieldVal(form,'title');const title_ar=fieldVal(form,'title_ar');const body=fieldVal(form,'body');const body_ar=fieldVal(form,'body_ar'); const icon=fieldVal(form,'icon')||'✦';
-  const {error}=await client.from('tour_steps').update({title,title_ar,body,body_ar,icon,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Tour step saved.'); await loadAdminData();
+  const id=form.closest('[data-step-id]').dataset.stepId; const title=fieldVal(form,'title');const title_ar=fieldVal(form,'title_ar');const body=fieldVal(form,'body');const body_ar=fieldVal(form,'body_ar'); const icon=fieldVal(form,'icon')||'✦';const target_selector=fieldVal(form,'target_selector');
+  const {error}=await client.from('tour_steps').update({title,title_ar,body,body_ar,icon,target_selector,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Tour step saved.'); await loadAdminData();
 }
 async function saveTourSettings(form) {
   const fd=new FormData(form); state.draftSettings={...state.draftSettings,tourEnabled:checked(form,'tourEnabled'),tourVersion:Math.max(1,Number(fd.get('tourVersion'))||1)};
