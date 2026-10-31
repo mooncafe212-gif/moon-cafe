@@ -163,3 +163,12 @@ The same admin section provides a 30-day snapshot of page views, menu route view
 **Best sellers are not guessed from clicks.** Each menu item now has a recorded sales count field, and CSV import accepts `sales_count`. Add a tally from the café's POS or staff records; product-detail opens are shown separately as product interest, not purchases. The current site has no online ordering or POS integration, so sales counts are manual/imported totals.
 
 The first-visit tutorial now highlights actual page sections. Each step's CSS selector is editable under **MOON Control → First-visit tour**; visitors can replay the introduction from the footer. The admin workspace intentionally omits the public cursor, text-hover, magnetic, tilt, and theme-studio decorations.
+
+
+## Smart logo studio
+
+Open **MOON Control → Brand & appearance** and upload the logo once in the LOGO IMAGE field. The browser prepares a transparent PNG (when a plain edge-connected background can be identified), generates a light-colour logo for the dark theme, creates a matching favicon, and suggests an accent colour from the logo artwork. It also prepares calm ivory and charcoal base colours.
+
+Both theme variants are previewed before publication. MOON uses `logoUrl` for light mode and `logoDarkUrl` for dark mode, so the full logo keeps its proportions with `object-fit: contain`; it is not forced into a circular crop. The favicon URL is prepared automatically but remains editable. The changes are saved with the normal brand settings draft and only reach the public site when the owner/manager selects **SAVE & PUBLISH**.
+
+Background cleanup is performed locally in the browser and only targets a reasonably uniform colour connected to the image edges. It preserves transparency and leaves complex/mixed backgrounds untouched. For product photos, textured backgrounds, or logos with a detailed photographic background, use a dedicated manual/AI cleanup before uploading. Source logo processing is capped at 8 MB, like the existing media uploader.
