@@ -550,18 +550,24 @@ function applyBranding() {
   let robots = $('meta[name="robots"]');
   if (!robots) { robots=document.createElement('meta'); robots.name='robots'; document.head.append(robots); }
   robots.content = state.route.startsWith('/moon-control') ? 'noindex, nofollow, noarchive' : 'index, follow';
-  if (s.faviconUrl) { let icon = $('link[rel="icon"]'); if (!icon) { icon=document.createElement('link'); icon.rel='icon'; document.head.append(icon); } icon.href=safeImage(s.faviconUrl); }
+  const configuredFavicon=String(s.faviconUrl||'');
+  const useMoonVectorFavicon=!configuredFavicon||/\/brand\/favicon\.png(?:[?#].*)?$/i.test(configuredFavicon);
+  if (useMoonVectorFavicon||configuredFavicon) {
+    let icon=$('link[rel="icon"]');
+    if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.append(icon);}
+    icon.href=useMoonVectorFavicon?'/favicon.svg':safeImage(configuredFavicon);
+  }
 }
 function validColor(value, fallback) { return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : fallback; }
 function brandMark(extraClass='') {
   const s=state.settings;
-  if(!s.logoUrl)return '<span class="brand-symbol" aria-hidden="true">◐</span>';
+  if(!s.logoUrl)return `<span class="moon-brand-logo ${esc(extraClass)} brand-mark-fallback" aria-hidden="true">◐</span>`;
   const light=safeImage(s.logoUrl),dark=safeImage(s.logoDarkUrl||s.logoUrl);
   return `<span class="moon-brand-logo ${esc(extraClass)}" aria-hidden="true"><img class="moon-brand-logo-light" src="${esc(light)}" alt="" decoding="async"><img class="moon-brand-logo-dark" src="${esc(dark)}" alt="" decoding="async"></span>`;
 }
 function brandBlock(extraClass='') {
   const s=localizedSettings(state.settings);
-  return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName||'MOON')} Café homepage">${brandMark()}<span class="brand-copy"><span class="brand-tagline">${esc(s.tagline || 'DRINKS · LITTLE TREATS · SLOW MOMENTS')}</span><span class="brand-subline">GOOD DRINKS · GOOD MOOD</span></span></a>`;
+  return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName||'MOON')} Café homepage">${brandMark()}<span class="brand-copy">${s.logoUrl?'':`<span class="brand-name">${esc(s.brandName||'MOON')}</span>`}<span class="brand-tagline">${esc(s.tagline || 'DRINKS · LITTLE TREATS · SLOW MOMENTS')}</span><span class="brand-subline">GOOD DRINKS · GOOD MOOD</span></span></a>`;
 }
 let moonProductArtworkSequence=0;
 function productArtwork(item) {
@@ -583,6 +589,7 @@ function productArtwork(item) {
     [/lemon/,'#d2ad42','#f3df8c','#96752a'],
     [/watermelon/,'#cb4b59','#f48e83','#8d3947'],
     [/grape/,'#725187','#a78bb9','#51345e'],
+    [/coffee|espresso|latte|cappuccino|frappe/,'#8f6243','#d2a37a','#553726'],
     [/lotus|caramel/,'#bf874d','#e4bb84','#83512f'],
     [/oreo|kitkat|snicker|brownie|nutella|mocha|chocolate|cocoa/,'#80533e','#c28d66','#493026'],
     [/vanilla|classic|banana|cashew|milk/,'#c6a778','#ead9b8','#8a6b47']
@@ -591,6 +598,9 @@ function productArtwork(item) {
   for(const [pattern,a,b,c] of themes){if(pattern.test(name)){colors=[a,b,c];break;}}
   if(isHot&&!isTea&&!/pistachio|hazelnut|nutella|lotus|caramel|vanilla|spanish/.test(name)) colors=['#744d36','#b1825e','#422b20'];
   if(isTea&&!/hibiscus/.test(name)) colors=['#b98b43','#ead19a','#80602b'];
+  if(/water/.test(name)) colors=['#8bbbc9','#d9eff1','#4e8294'];
+  if(/pepsi|cola|red bull|sting|fury/.test(name)) colors=['#653c36','#bc8262','#34232a'];
+  if(/schweppes|fayrouz|birell|7up|mirinda/.test(name)) colors=['#9d9a64','#d4d09b','#536d48'];
   if(/hibiscus/.test(name)) colors=['#98485d','#d78b91','#652c44'];
   if(/hibiscus/.test(name)) colors=['#98485d','#d78b91','#652c44'];
   const [liquid,light,deep]=colors;
