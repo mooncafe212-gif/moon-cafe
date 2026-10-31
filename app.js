@@ -1221,7 +1221,7 @@ function menuBulkImportPanel() {
     <div class="moon-source-publish-card">
       <div><strong>${ar?'نشر قائمة MOON بعد المراجعة':'PUBLISH THE VERIFIED MOON MENU'}</strong><p>${sourceItems.length}/114 ${ar?'منتج من القائمة المصدرية':'source products'} · ${sourcePhotosReady?'114/114 photos attached · 12 categories ready':'Waiting for all product photos'}.</p><small>${ar?'ينشر هذا الإجراء الأصناف الـ114 من ملف القائمة فقط، ولا ينشر المنتجات التجريبية أو العروض.':'This publishes only the 114 products marked from your supplied menu PDF. It does not publish sample items or offers.'}</small></div>
       <button type="button" class="button" data-action="publish-source-menu" ${sourcePhotosReady?'':'disabled'}>${ar?'نشر قائمة المنتجات':'PUBLISH 114 PRODUCTS'} ↗</button>
-      <p class="moon-source-publish-note">${sourcePhotosReady?'Ready for your final approval. Four source labels and eight missing Arabic names should be reviewed before publishing.':'Upload the complete ZIP package first. The publish control unlocks only when all 114 records have photos.'}</p>
+      <p class="moon-source-publish-note">${sourcePhotosReady?'Ready for final review. Check bilingual names, EGP prices, photos and size options before publishing.':'Upload the complete ZIP package first. The publish control unlocks only when all 114 records have photos.'}</p>
     </div>
     <div class="moon-import-manual-divider"><span>OR USE THE MANUAL CSV METHOD</span></div>
     <div class="form-grid moon-import-fields">
@@ -1869,7 +1869,7 @@ async function publishSourceMenuCatalog(button) {
   if(items.length!==114||categoryIds.length!==12)throw new Error('Expected exactly 114 source-menu products across 12 categories.');
   const missing=items.filter(item=>!item.image_url);
   if(missing.length)throw new Error(`${missing.length} product photos are still missing. Upload the complete ZIP first.`);
-  const confirmText='Publish all 114 products and their 12 categories from the supplied MOON menu? This does not publish sample items or offers. Review the four source labels and missing Arabic translations first.';
+  const confirmText='Publish the 114 source-menu products and their 12 categories? This does not publish sample items or offers. Review English and Arabic names, prices, photos and size options before confirming.';
   if(!confirm(confirmText))return;
   button.disabled=true;button.textContent='PUBLISHING MENU…';
   try{
