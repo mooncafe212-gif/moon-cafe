@@ -662,25 +662,6 @@
       else document.documentElement.dataset.moonSkipIntro = "1";
       return;
     }
-    const cup = event.target.closest("[data-brew-cup]");
-    if (cup) {
-      event.preventDefault();
-      const active = cup.classList.toggle("is-brewing");
-      const arabic = document.documentElement.lang === "ar";
-      cup.setAttribute("aria-pressed", String(active));
-      cup.setAttribute("aria-label", active
-        ? (arabic ? "توقّف عن تحريك القهوة" : "Stop stirring the coffee")
-        : (arabic ? "اضغط على الفنجان لتحريك القهوة" : "Tap the cup to stir your coffee"));
-      const tap = cup.querySelector(".moon-cup-tap");
-      if (tap) tap.textContent = active
-        ? (arabic ? "القهوة تدور…" : "SWIRLING…")
-        : (arabic ? "حرّك قهوتك" : "TAP TO STIR");
-      const status = cup.closest(".moon-cup-loader")?.querySelector("[data-cup-status]");
-      if (status) status.textContent = active
-        ? (arabic ? "دوامة قهوة صغيرة… اقتربنا!" : "A little swirl. Almost ready…")
-        : (arabic ? "نحضّر لك لحظة من MOON…" : "Brewing a little MOON magic…");
-      return;
-    }
     if (event.target.closest("[data-moon-print-menu]")) {
       event.preventDefault();
       window.print();
