@@ -52,6 +52,19 @@
 
 **Important product boundary:** promo codes are currently informational for in-café/direct orders. The website has no checkout, server-side validation of codes, usage counter, customer accounts, payment, or automatic discount redemption.
 
+## Digital menu book and bulk import (implemented)
+
+- The public menu is generated from saved Supabase menu categories and items, not a manually maintained HTML page or a static image.
+- A cover and contents page lead into category chapters; chapter names and their order follow the admin-managed categories.
+- Desktop uses a two-page book spread with a central binding; smaller screens use single-page navigation with touch swipes and tap controls.
+- Page changes use a restrained 3D leaf-turn animation. Keyboard arrows navigate the book, the contents jumps to chapters, and reduced-motion visitors get immediate page changes.
+- Product rows retain the existing accessible product-detail dialog. Search and category filters update the page set without losing the underlying Supabase records.
+- Print layout generates the full book page sequence rather than printing only the visible spread.
+- MOON Control accepts a CSV template with English/Arabic item/category text, price/currency, image filename or URL, size variants, tags, allergens, featured and publication fields.
+- Image filenames in CSV can be matched to multiple selected image files and uploaded through the staff-only `moon-media` bucket. A validate/preview step precedes import; missing categories are created as needed.
+- Imported products stay unpublished unless publication is explicitly enabled and the row is marked `published=true`. Review real prices, translations, category mapping and image matching before public publication.
+- The menu page's title/introduction are configurable under Pages & content; category and item forms hold the per-category and per-product copy/translations.
+
 ## Phase 5 — QA and release (current checks pass)
 
 - Run JavaScript syntax checks and project safety/coverage checks through GitHub Actions.
@@ -63,7 +76,7 @@
 ## Future enhancements — planned, not claimed as shipped
 
 1. **Theme studio:** allow an owner to preview and save complete light/dark palettes, fonts, and contrast-checked tokens in the admin.
-2. **Menu operations:** drag-and-drop ordering, bulk CSV import/export, low-stock/availability shortcuts, and scheduled menu changes.
+2. **Menu operations (partly implemented):** bulk CSV import with validation/preview, matching multiple product-image uploads and safe unpublished defaults is shipped. Remaining: drag-and-drop ordering, CSV export, low-stock/availability shortcuts, and scheduled menu changes.
 3. **Promotions operations:** a redemption endpoint, usage counters and enforcement only if an order/checkout backend is added.
 4. **Content workflow:** preview links, scheduled publishing, revision history and restore.
 5. **Insights:** privacy-conscious page/menu/offer metrics without customer accounts.
@@ -102,7 +115,7 @@ This roadmap separates code shipped in the current visual rebuild from future it
 - Asymmetrical, taller desktop home hero with a full-bleed image edge, layered caption, stamp and orbit motif.
 - Split-column introductions on content pages; feature treatment for the first live offer.
 - Five colour families across light and dark appearances: Moonlight, Espresso, Matcha, Rosewood, and Blue Hour.
-- A responsive paper-inspired menu with a double-rule border, edition mark, decorative symbol, product rows, dotted price leaders and a print footer.
+- A responsive paper-inspired menu-book experience with cover and table of contents, category chapters, page numbers, desktop two-page spreads, mobile single pages, 3D page-turn transitions, searchable product entries and a print-ready page layout.
 
 **Design rules**
 - Use one hero statement per page, one primary action, one clear supporting action, and no unnecessary row of competing buttons.
@@ -179,7 +192,8 @@ This roadmap separates code shipped in the current visual rebuild from future it
 ### G. Admin and operating workflow
 
 - Keep menu item/category/offer/code/content fields editable through MOON Control.
-- Next planned: drag reorder, bulk CSV import/export, preview-before-publish, scheduled publishing, draft comparison and revision restore.
+- Shipped in the public-launch upgrade: bulk CSV import with a preview/validation stage, optional multiple matching image files, automatic missing-category creation, size-variant support, Arabic columns and unpublished-by-default imports.
+- Next planned: drag reorder, CSV export, scheduled publishing, draft comparison and revision restore.
 - Theme Studio visitor preferences are not global brand settings. Next planned: an owner-only Theme Editor with draft/live distinction and contrast checks.
 - Next planned: image library with search, reuse, cropping guidance and a warning for overly large uploads.
 - Do not add a public customer login just to make the visual experience work.
