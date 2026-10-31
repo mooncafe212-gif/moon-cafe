@@ -1198,6 +1198,13 @@ function menuBulkImportPanel() {
   const ar=state.language==='ar';
   return `<section class="admin-card moon-menu-import"><div class="admin-card-head"><div><h2>${ar?'استيراد أصناف القائمة دفعة واحدة':'Bulk import menu items'}</h2><p>${ar?'ارفع ملف CSV واحدًا، ويمكنك إرفاق صور المنتجات بأسمائها الأصلية.':'Upload one CSV and optionally attach matching product images by filename.'}</p></div><span class="status">${ar?'معاينة قبل الاستيراد':'PREVIEW FIRST'}</span></div>
     <div class="moon-import-guide"><strong>${ar?'طريقة العمل':'How it works'}</strong><p>${ar?'ننشئ الأقسام غير الموجودة تلقائيًا. تبقى الأصناف غير منشورة حتى تراجعها وتوافق عليها.':'Missing categories are created automatically. Imported products stay unpublished until you review and approve them.'}</p><small>${ar?'استخدم عمود variants بهذا الشكل: Small:95|Medium:115. وفي image اكتب رابطًا عامًا أو اسم ملف الصورة المرفق.':'Use variants like Small:95|Medium:115. In image, enter a public URL or the exact filename of an attached image.'}</small></div>
+    <div class="moon-import-zip-panel">
+      <div><strong>${ar?'استيراد الحزمة كاملة بملف واحد':'ONE-CLICK MENU PACKAGE IMPORT'}</strong><p>${ar?'ارفع ملف ZIP الأصلي الذي يحتوي على صور المنتجات وملف CSV والشعار.':'Upload the supplied MOON ZIP containing the CSV, all 114 product photos and the three logo assets.'}</p><small>${ar?'سيتم ربط الصور بالأصناف الموجودة دون تكرار. ستظل المنتجات غير منشورة وسيُحفظ الشعار كمسودة.':'Photos are attached to existing products (no duplicates). Products stay unpublished and logo URLs are saved as a brand draft.'}</small></div>
+      <label class="moon-import-zip-file"><span>${ar?'ملف حزمة MOON':'MOON MENU PACKAGE (.ZIP)'}</span><input type="file" accept=".zip,application/zip" data-menu-package-zip></label>
+      <button type="button" class="button" data-action="run-menu-zip-import">${ar?'رفع صور القائمة والشعار':'UPLOAD 114 PHOTOS + LOGO'} ↗</button>
+      <p id="moon-menu-zip-status" class="error-text" role="status"></p>
+    </div>
+    <div class="moon-import-manual-divider"><span>OR USE THE MANUAL CSV METHOD</span></div>
     <div class="form-grid moon-import-fields">
       <div class="field full"><label>${ar?'ملف القائمة CSV':'MENU CSV FILE'}</label><input type="file" accept=".csv,text/csv" data-menu-import-csv><small>${ar?'يمكنك تنزيل نموذج جاهز ثم تعبئته في Excel أو Google Sheets.':'Download the template, fill it in Excel or Google Sheets, then export as CSV.'}</small></div>
       <div class="field full"><label>${ar?'صور المنتجات (اختياري)':'PRODUCT IMAGES (OPTIONAL)'}</label><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple data-menu-import-images><small>${ar?'حد أقصى 8 ميجابايت للصورة. يجب أن يطابق اسم الملف قيمة عمود image.':'JPG, PNG, WebP, GIF or AVIF; maximum 8 MB each. Filenames must match the CSV image column.'}</small></div>
@@ -1836,6 +1843,35 @@ function downloadMenuImportTemplate() {
   const url=URL.createObjectURL(blob),link=document.createElement('a');
   link.href=url;link.download='moon-menu-import-template.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
 }
+async function importMenuPackageZip(button) {
+  if(!canManageContent())throw new Error('Only MOON owners and managers can import the menu package.');
+  const input=$('[data-menu-package-zip]');
+  const file=input?.files?.[0];
+  if(!file)throw new Error('Choose the supplied MOON menu package ZIP first.');
+  if(file.size>12*1024*1024)throw new Error('The ZIP must be smaller than 12 MB.');
+  const status=$('#moon-menu-zip-status');
+  const prior=button.textContent;
+  button.disabled=true;button.textContent='UPLOADING PACKAGE…';
+  if(status)status.textContent='Uploading the package. Keep this admin tab open; no products will be published.';
+  try{
+    const formData=new FormData();formData.append('package',file,file.name);
+    const {data,error}=await client.functions.invoke('import-menu-package',{body:formData});
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    if(!data?.photosUploaded&&!data?.success)throw new Error(data?.message||'No product photos were attached.');
+    const detail=`Attached ${data.photosUploaded} of ${data.products} product photos. Uploaded ${data.logosUploaded||0} logo files. Products remain unpublished.`;
+    if(status)status.textContent=detail+(data.photoErrors?.length?' '+data.photoErrors.join(' '):'');
+    state.draftSettings={...state.draftSettings,...(data.logoUrls||{})};
+    toast(data.success?'Menu photos and brand assets uploaded. Review the logo draft before publishing.':'Package partly imported. Review the report and retry to attach any missing files.',data.success?'success':'error');
+    await loadAdminData({silent:true,renderAfter:true});
+    if(data.brandDraftUpdated)toast('The primary logo, dark-theme logo and favicon are saved in Brand & appearance drafts.');
+    button.textContent=data.success?'PACKAGE UPLOADED ✓':'RETRY PACKAGE IMPORT';
+  }catch(error){
+    if(status)status.textContent=error.message||'The ZIP could not be imported.';
+    button.textContent='RETRY PACKAGE IMPORT';
+    throw error;
+  }finally{button.disabled=false;}
+}
 async function previewMenuImport() {
   const file=$('[data-menu-import-csv]')?.files?.[0];
   if(!file)throw new Error('Choose a CSV file first.');
@@ -2083,6 +2119,7 @@ document.addEventListener('click', async event => {
       state.menuBookPageIndex=window.matchMedia('(max-width: 760px)').matches?target:Math.floor(target/2)*2;
       updateMenuBook();
     }
+    else if(action==='run-menu-zip-import') await importMenuPackageZip(button);
     else if(action==='download-menu-template') downloadMenuImportTemplate();
     else if(action==='preview-menu-import') await previewMenuImport();
     else if(action==='run-menu-import') await runMenuImport(button);
