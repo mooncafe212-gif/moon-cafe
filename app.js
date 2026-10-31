@@ -1314,7 +1314,13 @@ document.addEventListener('click', async event => {
     else if(action==='reload-team') { await Promise.all([loadProfiles(),loadAudit()]); }
     else if(action==='toggle-availability') { const nextAvailable=button.dataset.available!=='true';button.disabled=true;try{await setItemAvailability(button.dataset.id,nextAvailable);}finally{button.disabled=false;} }
     else if(action==='toggle-staff-active') await setStaffActive(button.dataset.id,button.dataset.active!=='true');
-    else if(action==='mobile-nav') { const nav=$('#main-nav');const open=nav.classList.toggle('open');button.setAttribute('aria-expanded',String(open));button.textContent=open?'×':'☰'; }
+    else if(action==='mobile-nav') {
+      const nav=$('#main-nav');
+      const open=nav.classList.toggle('open');
+      button.setAttribute('aria-expanded',String(open));
+      button.setAttribute('aria-label',open?'Close navigation':'Open navigation');
+      button.textContent=open?'×':'☰';
+    }
     else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
     else if(action==='category-filter') { state.activeCategory=button.dataset.category; const search=state.menuSearch; const root=$('#app');root.innerHTML=menuPage();const input=$('#menu-search');if(input){input.value=search;} }
     else if(action==='product-detail') { state.modal={type:'product',id:button.dataset.id};renderModal();$('.modal-close')?.focus(); }
