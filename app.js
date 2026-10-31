@@ -494,7 +494,8 @@ const state = {
   publicSettingsLoaded: false, adminLoading: false, saving: false,
   publicLoadToken: 0, adminLoadBusy: false, adminLoadQueued: false,
   realtimeChannel: null, realtimeTimer: null, realtimeStatus: 'CONNECTING',
-  realtimePending: false, hasLiveContent: false, publicLoadError: ''
+  realtimePending: false, hasLiveContent: false, publicLoadError: '',
+  menuBookPageIndex: 0, menuImportRows: [], menuImportErrors: []
 };
 
 let modalReturnFocus = null;
@@ -669,6 +670,155 @@ function visibleMenuItems() {
     (state.activeCategory==='all'||item.category_slug===state.activeCategory) &&
     (!query||menuSearchCorpus(item).includes(query)));
 }
+
+const MOON_BOOK_PAGE_SIZE = 5;
+function menuBookPages(items=visibleMenuItems()) {
+  const orderedCategories=state.categories.slice().sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+  const groups=orderedCategories.map(category=>({
+    category,
+    items:items.filter(item=>item.category_id===category.id||item.category_slug===category.slug)
+  })).filter(group=>group.items.length);
+  const uncategorized=items.filter(item=>!orderedCategories.some(category=>item.category_id===category.id||item.category_slug===category.slug));
+  if(uncategorized.length)groups.push({category:{name:state.language==='ar'?'أصناف أخرى':'More to enjoy',name_ar:'أصناف أخرى',description:'',description_ar:''},items:uncategorized});
+  const pages=[{type:'cover'}];
+  groups.forEach(group=>{
+    for(let offset=0;offset<group.items.length;offset+=MOON_BOOK_PAGE_SIZE){
+      pages.push({type:'category',category:group.category,items:group.items.slice(offset,offset+MOON_BOOK_PAGE_SIZE),part:Math.floor(offset/MOON_BOOK_PAGE_SIZE)+1});
+    }
+  });
+  if(!items.length)pages.push({type:'empty',items:[]});
+  return pages;
+}
+function menuBookNumber(value) {
+  return new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en-EG',{useGrouping:false}).format(value);
+}
+function menuBookPrice(item) {
+  const currency=item.currency||state.settings.currency||'EGP';
+  return item.variants?.length
+    ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(variant=>Number(variant.price))),currency)
+    : money(item.base_price,currency);
+}
+function menuBookProduct(item) {
+  const name=localizedContent(item,'name','name_ar');
+  const description=localizedContent(item,'description','description_ar');
+  const tags=(item.tags||[]).slice(0,2).map(tag=>translatedText(tag,state.language)).filter(Boolean);
+  return `<button type="button" class="moon-book-item" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(state.language==='ar'?'عرض تفاصيل '+name:'View '+name+' details')}">
+    <span class="moon-book-item-image">${item.image_url?`<img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=75">`:'<span aria-hidden="true">◐</span>'}</span>
+    <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
+    <span class="moon-book-item-price">${esc(menuBookPrice(item))}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
+  </button>`;
+}
+function menuBookPageMarkup(page,index,total,settings,pages) {
+  const number=menuBookNumber(index+1);
+  const brand=esc(settings.brandName||'MOON');
+  const footer=`<footer class="moon-book-page-footer"><span>${brand} · ${state.language==='ar'?'لحظات على مهل':'GOOD THINGS, UNHURRIED'}</span><span>${number}</span></footer>`;
+  if(page.type==='cover'){
+    const contents=[];
+    const seen=new Set();
+    pages.forEach((entry,pageIndex)=>{
+      if(entry.type!=='category')return;
+      const key=entry.category?.id||entry.category?.slug||entry.category?.name;
+      if(seen.has(key))return;
+      seen.add(key);
+      contents.push(`<button type="button" data-action="book-jump-category" data-book-index="${pageIndex}"><span>${esc(localizedContent(entry.category,'name','name_ar'))}</span><i>${menuBookNumber(pageIndex+1)}</i></button>`);
+    });
+    const title=settings.menuPageTitle|| (state.language==='ar'?'قائمة MOON':'The menu');
+    const intro=settings.menuPageIntro|| (state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.');
+    return `<article class="moon-book-page moon-book-page-cover" aria-label="${state.language==='ar'?'غلاف وفهرس القائمة':'Menu cover and contents'}">
+      <div class="moon-book-page-kicker"><span>${brand} / ${state.language==='ar'?'قائمة المقهى':'CAFÉ MENU'}</span><span>${state.language==='ar'?'إصدار':'EDITION'} · ${new Date().getFullYear()}</span></div>
+      <div class="moon-book-cover-art"><span class="moon-book-moon" aria-hidden="true">◐</span><span class="moon-book-orbit" aria-hidden="true"></span><span class="moon-book-star" aria-hidden="true">✳</span></div>
+      <div class="moon-book-cover-copy"><span class="moon-book-overline">${state.language==='ar'?'القائمة':'THE MENU'}</span><h2>${esc(title)}</h2><p>${esc(intro)}</p></div>
+      <div class="moon-book-contents"><div class="moon-book-contents-head"><span>${state.language==='ar'?'دليل الأقسام':'TABLE OF CONTENTS'}</span><i>${menuBookNumber(contents.length)} ${state.language==='ar'?'أقسام':'SECTIONS'}</i></div>${contents.length?contents.join(''):`<p>${state.language==='ar'?'ستظهر الأقسام هنا عند إضافة الأصناف.':'Menu chapters will appear here as items are added.'}</p>`}</div>
+      ${footer}
+    </article>`;
+  }
+  if(page.type==='empty'){
+    return `<article class="moon-book-page moon-book-page-empty" aria-label="${state.language==='ar'?'لا توجد أصناف':'No menu items'}">
+      <div class="moon-book-page-kicker"><span>${brand}</span><span>${state.language==='ar'?'القائمة':'THE MENU'}</span></div>
+      <div class="moon-book-empty-mark">◐</div><h2>${state.language==='ar'?'القائمة قيد التحضير':'A little more is brewing.'}</h2>
+      <p>${state.language==='ar'?'ستظهر أصناف القائمة هنا عند نشرها من لوحة الإدارة.':'Published café items will appear here once they are added in MOON Control.'}</p>${footer}
+    </article>`;
+  }
+  const category=page.category||{};
+  const heading=localizedContent(category,'name','name_ar')||(state.language==='ar'?'القائمة':'The menu');
+  const description=localizedContent(category,'description','description_ar');
+  return `<article class="moon-book-page moon-book-page-category" aria-label="${esc(heading)}">
+    <div class="moon-book-page-kicker"><span>${brand} / ${state.language==='ar'?'الفصل':'CHAPTER'} ${menuBookNumber(index)}</span><span>${state.language==='ar'?'مختارات MOON':'A MOON SELECTION'}</span></div>
+    <header class="moon-book-category-heading"><span class="moon-book-overline">${state.language==='ar'?'من قائمة MOON':'FROM THE MOON MENU'} ${page.part>1?`· ${state.language==='ar'?'تابع':'CONTINUED'}`:''}</span><h2>${esc(heading)}</h2>${description?`<p>${esc(description)}</p>`:''}<span class="moon-book-heading-rule" aria-hidden="true">✳</span></header>
+    <div class="moon-book-items">${(page.items||[]).map(menuBookProduct).join('')}</div>
+    ${footer}
+  </article>`;
+}
+function menuBookMarkup(items=visibleMenuItems()) {
+  const pages=menuBookPages(items);
+  const maxIndex=Math.max(0,pages.length-1);
+  const current=Math.max(0,Math.min(Number(state.menuBookPageIndex)||0,maxIndex));
+  state.menuBookPageIndex=current;
+  const settings=localizedSettings(state.settings);
+  const single=window.matchMedia('(max-width: 760px)').matches;
+  const step=single?1:2;
+  const previous=current>0;
+  const next=current+step<pages.length;
+  const left=menuBookPageMarkup(pages[current],current,pages.length,settings,pages);
+  const right=pages[current+1]?menuBookPageMarkup(pages[current+1],current+1,pages.length,settings,pages):'<article class="moon-book-page moon-book-page-blank" aria-hidden="true"></article>';
+  const counter=single?`${menuBookNumber(current+1)} / ${menuBookNumber(pages.length)}`:`${menuBookNumber(current+1)}–${menuBookNumber(Math.min(current+2,pages.length))} / ${menuBookNumber(pages.length)}`;
+  const chapters=[];
+  const seen=new Set();
+  pages.forEach((page,index)=>{
+    if(page.type!=='category')return;
+    const key=page.category?.id||page.category?.slug||page.category?.name;
+    if(seen.has(key))return;
+    seen.add(key);
+    chapters.push(`<button type="button" data-action="book-jump-category" data-book-index="${index}" class="moon-book-chapter">${esc(localizedContent(page.category,'name','name_ar'))}</button>`);
+  });
+  const controls=`<div class="moon-book-page-controls" role="group" aria-label="${state.language==='ar'?'التنقل بين صفحات القائمة':'Menu page controls'}">
+    <button type="button" data-action="book-prev" ${previous?'':'disabled'} aria-label="${state.language==='ar'?'الصفحة السابقة':'Previous page'}">← <span>${state.language==='ar'?'السابق':'PREVIOUS'}</span></button>
+    <span id="moon-book-counter" aria-live="polite">${counter}</span>
+    <button type="button" data-action="book-next" ${next?'':'disabled'} aria-label="${state.language==='ar'?'الصفحة التالية':'Next page'}"><span>${state.language==='ar'?'التالي':'NEXT'}</span> →</button>
+  </div>`;
+  return `<div id="moon-menu-book" class="moon-menu-book">
+    <div class="moon-book-toolbar"><div><span class="moon-book-toolbar-mark">◐</span><span><strong>${esc(settings.brandName||'MOON')}</strong><small>${state.language==='ar'?'القائمة الرسمية':'THE HOUSE MENU'}</small></span></div><span class="moon-book-toolbar-note">${state.language==='ar'?'تصفّح الفصول واقلب الصفحات':'BROWSE CHAPTERS · TURN THE PAGE'}</span><button type="button" class="moon-book-print" data-moon-print-menu>${state.language==='ar'?'طباعة القائمة':'PRINT MENU'} ↗</button></div>
+    ${chapters.length?`<nav class="moon-book-chapters" aria-label="${state.language==='ar'?'أقسام القائمة':'Menu chapters'}">${chapters.join('')}</nav>`:''}
+    <div class="moon-book-stage" id="moon-book-stage" dir="${state.language==='ar'?'rtl':'ltr'}"><div class="moon-book-spread"><div class="moon-book-page-left">${left}</div><div class="moon-book-page-right">${right}</div></div></div>
+    ${controls}
+    <div class="moon-book-print-layout" aria-hidden="true">${pages.map((page,index)=>menuBookPageMarkup(page,index,pages.length,settings,pages)).join('')}</div>
+  </div>`;
+}
+function updateMenuBook() {
+  const current=$('#moon-menu-book');
+  if(current)current.outerHTML=menuBookMarkup(visibleMenuItems());
+}
+let menuBookTurning=false;
+function turnMenuBook(direction) {
+  if(menuBookTurning||!['next','prev'].includes(direction))return;
+  const pages=menuBookPages();
+  const single=window.matchMedia('(max-width: 760px)').matches;
+  const step=single?1:2;
+  const from=Math.max(0,Math.min(Number(state.menuBookPageIndex)||0,pages.length-1));
+  const to=direction==='next'?Math.min(from+step,Math.max(0,pages.length-step)):Math.max(0,from-step);
+  if(to===from)return;
+  const stage=$('#moon-book-stage');
+  if(!stage)return;
+  const settings=localizedSettings(state.settings);
+  const sourceIndex=direction==='next'?(single?from:from+1):from;
+  const targetIndex=direction==='next'?(single?from+1:from+2):Math.max(0,from-1);
+  const front=menuBookPageMarkup(pages[sourceIndex]||{type:'empty'},sourceIndex,pages.length,settings,pages);
+  const back=menuBookPageMarkup(pages[targetIndex]||{type:'empty'},targetIndex,pages.length,settings,pages);
+  const sheet=document.createElement('div');
+  sheet.className=`moon-book-flip-sheet turn-${direction}${single?' is-single':''}`;
+  sheet.innerHTML=`<div class="moon-book-flip-face moon-book-flip-front">${front}</div><div class="moon-book-flip-face moon-book-flip-back">${back}</div>`;
+  stage.appendChild(sheet);
+  menuBookTurning=true;
+  const finish=()=>{
+    if(!menuBookTurning)return;
+    menuBookTurning=false;
+    state.menuBookPageIndex=to;
+    updateMenuBook();
+  };
+  sheet.addEventListener('transitionend',event=>{if(event.target===sheet&&event.propertyName==='transform')finish();});
+  requestAnimationFrame(()=>sheet.classList.add('is-turning'));
+  window.setTimeout(finish,900);
+}
 function productCard(item) {
   const itemName=localizedContent(item,'name','name_ar');
   const itemDescription=localizedContent(item,'description','description_ar');
@@ -689,7 +839,7 @@ function productGrid(items, emptyText='No menu items to show yet.') {
 function updateMenuResults() {
   const visible=visibleMenuItems();
   const results=$('#menu-results');
-  if(results)results.innerHTML=productGrid(visible,state.language==='ar'?'جرّب البحث مجددًا أو اختر قسمًا آخر.':'Try another search or select a different category.');
+  if(results){state.menuBookPageIndex=0;results.innerHTML=menuBookMarkup(visible);}
   const count=$('.menu-result-count');
   if(count)count.textContent=state.language==='ar'
     ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
@@ -739,8 +889,13 @@ function homePage() {
 function menuPage() {
   const s=localizedSettings(state.settings);
   const visible=visibleMenuItems();
-  const year=new Date().getFullYear();
-  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section"><div class="moon-menu-paper"><div class="moon-menu-paper-head"><span class="moon-menu-brand"><span class="moon-menu-mark" aria-hidden="true">◐</span><span><strong>${esc(s.brandName||'MOON')}</strong><small>COFFEE · KITCHEN · SLOW MOMENTS</small></span></span><span class="moon-menu-edition">THE MENU <i>NO. ${String(year).slice(-2)}</i></span><button type="button" class="moon-menu-print" data-moon-print-menu>PRINT MENU ↗</button></div><div class="moon-menu-ornament" aria-hidden="true"><span>✳</span></div><div class="moon-menu-paper-intro"><span>MADE WITH CARE</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${visible.length} ${visible.length===1?'item':'items'} TO EXPLORE</span><span>TAKE YOUR TIME</span></div><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>SEARCH</kbd></div><div class="menu-tools-note">PRICES IN ${esc(s.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results" aria-live="polite">${productGrid(visible,'Try another search or select a different category.')}</div><div class="moon-menu-paper-footer"><span>GOOD COFFEE. UNHURRIED MOMENTS.</span><span>${esc(s.brandName||'MOON')} CAFÉ · ${year}</span></div></div></section></main>${footer()}`;
+  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section">
+    <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
+    <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
+      <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
+      ${categoryPills()}<div id="menu-results" aria-live="polite">${menuBookMarkup(visible)}</div>
+    </div>
+  </section></main>${footer()}`;
 }
 function offersPage() {
   const s=localizedSettings(state.settings);
