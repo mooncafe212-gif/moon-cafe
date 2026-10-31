@@ -190,6 +190,9 @@ assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be edit
 assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize English and Arabic text.');
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
+assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
+assert.match(app, /data-image-fallback=/, 'Product images must declare a safe fallback source.');
+assert.match(app, /document\.addEventListener\('error'/, 'Image fallback handling must use delegated event listeners.');
 assert.match(app, /if\(!available\.length\)return ''/, 'Empty category filters must stay hidden when no menu items are published.');
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
 assert.match(app, /function closeActiveModal\(/, 'Product dialogs must return keyboard focus when closed.');
