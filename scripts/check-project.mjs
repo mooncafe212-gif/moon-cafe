@@ -19,7 +19,8 @@ const requiredFiles = [
   'supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql',
   'supabase/migrations/20261031170000_reviews_analytics_and_sales_count.sql',
   'supabase/migrations/20261031172000_refine_feedback_policies_and_tour_targets.sql',
-  'supabase/migrations/20261031173000_refresh_moon_hero_headline.sql'
+  'supabase/migrations/20261031173000_refresh_moon_hero_headline.sql',
+  'supabase/migrations/20261031192000_mark_source_menu_for_guarded_publish.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -45,6 +46,7 @@ const staffActiveSignalSql = await readFile(new URL('../supabase/migrations/2026
 const reviewsSql = await readFile(new URL('../supabase/migrations/20261031170000_reviews_analytics_and_sales_count.sql', import.meta.url), 'utf8');
 const reviewsPolicySql = await readFile(new URL('../supabase/migrations/20261031172000_refine_feedback_policies_and_tour_targets.sql', import.meta.url), 'utf8');
 const headlineSql = await readFile(new URL('../supabase/migrations/20261031173000_refresh_moon_hero_headline.sql', import.meta.url), 'utf8');
+const sourceMenuSql = await readFile(new URL('../supabase/migrations/20261031192000_mark_source_menu_for_guarded_publish.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -249,6 +251,15 @@ assert.match(app, /ONE-CLICK MENU PACKAGE IMPORT/, 'The admin interface must exp
 assert.match(app, /Offers & promotions/, 'Offers must remain editable in the admin panel.');
 assert.match(app, /data-action="new-offer"/, 'Managers must be able to create offers without editing code.');
 assert.match(app, /data-action="edit-offer"/, 'Managers must be able to edit offers without editing code.');
+assert.match(sourceMenuSql, /add column if not exists source_batch text/i, 'The source menu must be explicitly identifiable for bulk publishing.');
+assert.match(sourceMenuSql, /moon-menu-pdf-2026-10/, 'The guarded publish group must only include records extracted from the supplied PDF.');
+assert.match(app, /function publishSourceMenuCatalog\(/, 'MOON Control must include a single guarded publish action for the real catalogue.');
+assert.match(app, /items\.length!==114\|\|categoryIds\.length!==12/, 'Bulk publishing must require all 114 products and 12 categories.');
+assert.match(app, /const missing=items\.filter\(item=>!item\.image_url\)/, 'Bulk publishing must remain disabled until all 114 photos are attached.');
+assert.match(app, /source_batch==='moon-menu-pdf-2026-10'/, 'Only the supplied source menu records may be included in bulk publication.');
+assert.match(app, /data-action="publish-source-menu"/, 'The admin must expose the guarded publish action after image upload.');
+assert.match(app, /This does not publish sample items or offers/, 'The publish confirmation must exclude demo items and offers.');
+
 
 assert.match(app, /const existingItem=state\.items\.find/, 'Bulk re-import must locate the existing item by name and category.');
 assert.match(app, /p_item_id:existingItem\?\.id\|\|null/, 'Bulk re-import must update the existing product rather than duplicate it.');
