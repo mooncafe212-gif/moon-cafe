@@ -172,3 +172,10 @@ Open **MOON Control → Brand & appearance** and upload the logo once in the LOG
 Both theme variants are previewed before publication. MOON uses `logoUrl` for light mode and `logoDarkUrl` for dark mode, so the full logo keeps its proportions with `object-fit: contain`; it is not forced into a circular crop. The favicon URL is prepared automatically but remains editable. The changes are saved with the normal brand settings draft and only reach the public site when the owner/manager selects **SAVE & PUBLISH**.
 
 Background cleanup is performed locally in the browser and only targets a reasonably uniform colour connected to the image edges. It preserves transparency and leaves complex/mixed backgrounds untouched. For product photos, textured backgrounds, or logos with a detailed photographic background, use a dedicated manual/AI cleanup before uploading. Source logo processing is capped at 8 MB, like the existing media uploader.
+
+
+## MOON source menu batch — loaded as drafts
+
+The original 12-page MOON menu has been parsed into 114 product records across 12 categories in the connected Supabase project. All 114 records have `is_published=false`; the four prior demo/sample menu entries remain untouched. Size variants were saved for Water (Small 10 / Big 15) and all four ice creams (1 scoop 25 / 2 scoops 45 / 3 scoops 65). The current import stores product image URLs as blank placeholders pending the bulk image-upload step.
+
+The bulk CSV importer now matches existing items by normalized product name within their category and calls the atomic save function with their existing record ID. Re-uploading the same CSV with all matching image files therefore attaches the real photos to those existing draft records instead of creating duplicate products. The exact image filenames in the CSV must match the 114 JPG filenames in the package `images/` directory. Keep the publish checkbox disabled during photo attachment and review.
