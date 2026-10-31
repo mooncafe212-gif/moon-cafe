@@ -15,7 +15,10 @@ const requiredFiles = [
   'supabase/migrations/20261030060000_add_public_live_content_version_signal.sql',
   'supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql',
   'supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql',
-  'supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql'
+  'supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql',
+  'supabase/migrations/20261031170000_reviews_analytics_and_sales_count.sql',
+  'supabase/migrations/20261031172000_refine_feedback_policies_and_tour_targets.sql',
+  'supabase/migrations/20261031173000_refresh_moon_hero_headline.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -37,6 +40,9 @@ const liveSignalSql = await readFile(new URL('../supabase/migrations/20261030060
 const staffSignalSql = await readFile(new URL('../supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql', import.meta.url), 'utf8');
 const staffStabilitySql = await readFile(new URL('../supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql', import.meta.url), 'utf8');
 const staffActiveSignalSql = await readFile(new URL('../supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql', import.meta.url), 'utf8');
+const reviewsSql = await readFile(new URL('../supabase/migrations/20261031170000_reviews_analytics_and_sales_count.sql', import.meta.url), 'utf8');
+const reviewsPolicySql = await readFile(new URL('../supabase/migrations/20261031172000_refine_feedback_policies_and_tour_targets.sql', import.meta.url), 'utf8');
+const headlineSql = await readFile(new URL('../supabase/migrations/20261031173000_refresh_moon_hero_headline.sql', import.meta.url), 'utf8');
 const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const gitignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
 
@@ -90,7 +96,7 @@ assert.match(premium, /languageTransitioning/, 'Theme, palette and language tran
 assert.match(premium, /reducedMotionQuery\.addEventListener/, 'Motion preference changes must be respected at runtime.');
 assert.match(styles, /html\[dir="rtl"\]/, 'RTL layout rules must exist.');
 assert.match(styles, /@keyframes moon-drink-scatter/, 'Drink droplets must have a dedicated scatter animation.');
-assert.match(html, /data-brew-cup/, 'The first paint must show the interactive coffee cup.');
+assert.match(html, /moon-flat-cup/, 'The first paint must show the minimal flat coffee cup loader.');
 assert.match(app, /function cupLoadingScreen\(/, 'Admin loading states must use the coffee cup loader.');
 assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'MOON must expose the owner/manager/worker hierarchy.');
 assert.match(app, /function sectionsForRole\(/, 'Admin navigation must be scoped to each worker rank.');
@@ -105,9 +111,9 @@ assert.match(app, /function setItemAvailability\(/, 'Workers must have a control
 assert.match(app, /data-action="staff-role"/, 'Owner role controls must be present in the team manager.');
 assert.match(app, /async function setStaffActive\(/, 'Staff access must be reversibly paused and restored rather than deleting accounts.');
 assert.match(premium, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
-assert.match(premium, /data-brew-cup/, 'The cup loader must respond to a real pointer/tap interaction.');
+assert.doesNotMatch(html, /data-brew-cup/, 'The first-paint coffee cup must not require interaction.');
 assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
-assert.match(styles, /@keyframes moon-cup-steam/, 'The coffee cup loader must animate rising steam.');
+assert.match(styles, /@keyframes moon-flat-steam/, 'The minimal coffee cup loader must animate rising steam.');
 assert.match(styles, /\.moon-live-status/, 'The admin must show its live connection status.');
 assert.match(styles, /\.moon-rank-pill/, 'Team ranks must be visually distinct.');
 assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/, 'Cup and copy effects must respect reduced-motion users.');
@@ -135,8 +141,8 @@ assert.match(staffStabilitySql, /revoke all on function public\.moon_save_menu_i
 assert.match(staffActiveSignalSql, /update of role, email, display_name, is_active[\s\S]*on public\.profiles/i, 'Pause and restore must notify existing sessions.');
 assert.match(premium, /let copyPointerFrame = null/, 'Sentence hover motion must be throttled to animation frames.');
 assert.match(premium, /pendingSelectors/, 'Interactive text decoration must skip already-processed nodes.');
-assert.match(premium, /data-brew-cup/, 'The cup loader must be interactive.');
-assert.match(styles, /@keyframes moon-cup-ripple/, 'Stirring the coffee must animate the liquid surface.');
+assert.doesNotMatch(premium, /data-brew-cup/, 'The premium layer must not require a tap-to-stir loader.');
+assert.match(styles, /@keyframes moon-loader-word/, 'Loading copy must rotate through café drinks while the site initializes.');
 assert.match(app, /if\(state\.language==='ar'\)applyLanguageToDOM\(document\.body\)/, 'The first-paint loader must apply a saved Arabic preference immediately.');
 assert.match(app, /function renderPreservingViewport\(/, 'Background refreshes must preserve the current screen position.');
 assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'The owner/manager/worker rank order must be explicit.');
@@ -155,7 +161,7 @@ assert.match(app, /table:'staff_access_version'/, 'Staff sessions must revalidat
 assert.match(app, /form\[data-moon-saving="true"\]/, 'Live updates must not replace in-flight saves.');
 assert.match(app, /Quick shift actions/, 'Workers must have their own restricted operations dashboard.');
 assert.match(premium, /function setupInteractiveCopy\(/, 'Sentence-level pointer interactions must be installed.');
-assert.match(styles, /\.moon-cup-steam/, 'The initial loading state must show coffee steam.');
+assert.match(styles, /\.moon-flat-steam/, 'The initial loading state must show coffee steam.');
 assert.doesNotMatch(staffFunction, /return response\(\{[^}]*serviceKey/, 'Server credentials must never be returned to callers.');
 
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
@@ -246,5 +252,36 @@ assert.ok(vercel.headers?.some(h => h.headers?.some(x => x.key === 'Content-Secu
 const csp = vercel.headers.find(h => h.headers?.some(x => x.key === 'Content-Security-Policy'))?.headers.find(x => x.key === 'Content-Security-Policy')?.value || '';
 assert.match(csp, /object-src 'none'/, 'The content security policy must block embedded plugin objects.');
 assert.match(gitignore, /\.env/);
+
+assert.match(html, /<title>MOON Café<\\/title>/, 'The browser tab must display only the café name.');
+assert.match(app, /function trackSiteEvent\(/, 'Public activity must be tracked through privacy-light events.');
+assert.match(app, /event_type:eventType,page_path:[^,]*,session_id:/, 'Analytics events must use anonymous browser-session identifiers only.');
+assert.doesNotMatch(app, /navigator\.userAgent|request\.headers\.get\(['"]x-forwarded-for/i, 'Analytics must not store identifying browser/IP metadata.');
+assert.match(app, /function adminInsights\(/, 'MOON Control must provide an insights and review dashboard.');
+assert.match(app, /function loadAdminInsights\(/, 'Insights must load aggregated visits and review data from Supabase.');
+assert.match(app, /event_type==='product_view'/, 'Product interest must be distinct from page visits.');
+assert.match(app, /sales_count\s*:/, 'Menu records and CSV imports must carry recorded sales counts.');
+assert.match(app, /function moderateReview\(/, 'Owners and managers must be able to moderate customer reviews.');
+assert.match(app, /id==='customer-review-form'/, 'Public visitors must be able to submit ratings for moderation.');
+assert.match(reviewsSql, /create table if not exists public\.customer_reviews/i, 'Customer ratings/reviews must be stored in Supabase.');
+assert.match(reviewsSql, /status = 'pending'/, 'Public reviews must enter the moderation queue by default.');
+assert.match(reviewsSql, /private\.moon_can_edit\(\)/, 'Only MOON content managers may moderate reviews.');
+assert.match(reviewsSql, /create table if not exists public\.site_analytics_events/i, 'Privacy-light insights events must be stored in Supabase.');
+assert.match(reviewsSql, /event_type in \('page_view','product_view','menu_search'\)/, 'Only page, product and menu-search event types may be inserted.');
+assert.match(reviewsSql, /add column if not exists sales_count integer not null default 0/i, 'Best-seller counts must be represented as explicit sales data.');
+assert.match(reviewsPolicySql, /for select to anon[\s\S]*status = 'approved'/i, 'Anonymous visitors must only be able to read approved reviews.');
+assert.match(reviewsPolicySql, /idx_site_analytics_menu_item_id/, 'Analytics item references must be indexed.');
+assert.match(app, /target_selector:'.home-hero'/, 'Default guided tour steps must target useful on-page sections.');
+assert.match(app, /data-tour-target/, 'The guided tutorial must highlight the current target element.');
+assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided introduction.');
+assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
+assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
+assert.match(app, /function cupLoadingScreen\([\s\S]*moon-flat-cup/, 'Admin loading states must use the same flat 2D cup.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*650/, 'The intro should not hold visitors behind a long loading delay.');
+assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
+assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorative cursor/theme overlays must be removed from MOON Control.');
+assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
+assert.match(app, /Make time for something good\./, 'The new MOON home headline must be in the app defaults.');
+assert.match(headlineSql, /Make time for something good\./, 'Existing starter headline content must be refreshed without overwriting owner custom copy.');
 assert.match(gitignore, /\.vercel/);
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
