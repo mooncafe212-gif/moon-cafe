@@ -582,11 +582,12 @@ const MOON_PHOTO_SOURCES = {
   icedCoffee: 'https://images.pexels.com/photos/8736395/pexels-photo-8736395.jpeg?auto=compress&cs=tinysrgb&w=1400',
   matcha: 'https://images.pexels.com/photos/32599369/pexels-photo-32599369.jpeg?auto=compress&cs=tinysrgb&w=1400',
   tea: 'https://images.pexels.com/photos/10936204/pexels-photo-10936204.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  hotChocolate: 'https://images.pexels.com/photos/36010230/pexels-photo-36010230.jpeg?auto=compress&cs=tinysrgb&w=1400',
   mojito: 'https://images.pexels.com/photos/7377018/pexels-photo-7377018.jpeg?auto=compress&cs=tinysrgb&w=1400',
   soda: 'https://images.pexels.com/photos/4045205/pexels-photo-4045205.jpeg?auto=compress&cs=tinysrgb&w=1400',
   citrus: 'https://images.pexels.com/photos/96974/pexels-photo-96974.jpeg?auto=compress&cs=tinysrgb&w=1400',
   orangeJuice: 'https://images.pexels.com/photos/5946599/pexels-photo-5946599.jpeg?auto=compress&cs=tinysrgb&w=1400',
-  iceCream: 'https://c.pxhere.com/photos/1a/12/ice_cream_sundae_strawberry_cup_strawberries_dessert_ice_glass_decoration_vanilla_ice_cream-1127029.jpg!d'
+  iceCream: 'https://images.pexels.com/photos/7491892/pexels-photo-7491892.jpeg?auto=compress&cs=tinysrgb&w=1400'
 };
 function productPhotoSource(item) {
   const name=String(item?.name||'').toLowerCase();
@@ -595,15 +596,19 @@ function productPhotoSource(item) {
   if(/mojito|italian soda|lemon with mint/.test(name))return MOON_PHOTO_SOURCES.mojito;
   if(/birell|fayrouz|schweppes|pepsi|7up|mirinda|twist|sting|fury|red bull|sparkling|soda/.test(name))return MOON_PHOTO_SOURCES.soda;
   if(/matcha/.test(name))return MOON_PHOTO_SOURCES.matcha;
+  if(/frappe|frappé/.test(name)&&/oreo|lotus|mocha/.test(name))return MOON_PHOTO_SOURCES.milkshakeChocolate;
   if(/iced|frappe|frappé|cold brew/.test(name)||/iced-coffee|iced-drinks/.test(category))return MOON_PHOTO_SOURCES.icedCoffee;
   if(/milkshake|milk shake/.test(name)||category==='milkshakes'){
     if(/strawberry/.test(name))return MOON_PHOTO_SOURCES.strawberry;
+    if(/mango|kiwi|fruit|banana/.test(name))return MOON_PHOTO_SOURCES.mango;
     if(/oreo|nutella|chocolate|brownie|kitkat|snicker|kinder|lotus/.test(name))return MOON_PHOTO_SOURCES.milkshakeChocolate;
     return MOON_PHOTO_SOURCES.milkshakeDuo;
   }
+  if(/hot chocolate|cocoa/.test(name))return MOON_PHOTO_SOURCES.hotChocolate;
   if(/espresso|turkish|nescafe|french coffee|black coffee/.test(name))return MOON_PHOTO_SOURCES.espresso;
   if(/coffee|latte|cappuccino|flat white|macchiato|mocha|cortado/.test(name)||['coffee','lattes','cappuccino-hot-drinks'].includes(category))return MOON_PHOTO_SOURCES.latte;
   if(/tea|anise|hibiscus|cinnamon|herbal|sahlab|karkade/.test(name)||/tea/.test(category))return MOON_PHOTO_SOURCES.tea;
+  if(/avocado|kiwi/.test(name))return MOON_PHOTO_SOURCES.matcha;
   if(/orange/.test(name))return MOON_PHOTO_SOURCES.orangeJuice;
   if(/lemon/.test(name))return MOON_PHOTO_SOURCES.citrus;
   if(/blueberr/.test(name))return MOON_PHOTO_SOURCES.blueberry;
