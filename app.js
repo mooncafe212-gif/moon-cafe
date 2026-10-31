@@ -584,7 +584,7 @@ function productArtwork(item) {
   const isCoffee=/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|flat white/.test(name)||/coffee/.test(category);
   const isTea=/tea|anise|hibiscus|cinnamon|herbal|sahlab|karkade/.test(name)||/tea|hot-drink/.test(category);
   const isIced=/iced|ice coffee|cold brew|frappe|frappé/.test(name)||/iced|frappe/.test(category);
-  const isHot=!isIced&&(isCoffee||isTea||/hot-drink/.test(category));
+  const isHot=!isIced&&!isMilkshake&&!isIceCream&&!isBottle&&(isCoffee||isTea||/hot-drink/.test(category));
   const isFrappe=/frappe|frappé/.test(name)||/frappe/.test(category);
   const isMojito=/mojito|italian soda/.test(name)||/mojito/.test(category);
   const isCitrus=/lemon|orange|mojito|italian soda|pineapple/.test(name);
@@ -649,7 +649,7 @@ function productArtwork(item) {
     art='<ellipse cx="180" cy="294" rx="79" ry="12" fill="#66503d" opacity=".13"/><path d="M106 91h148l-19 174q-55 30-110 0Z" fill="#fff" fill-opacity=".24" stroke="#b6b1a7" stroke-width="6" stroke-linejoin="round"/><path d="M116 127h128l-17 132q-47 23-94 0Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="180" cy="127" rx="64" ry="12" fill="'+light+'" opacity=".92"/><path d="M190 107l31-89" stroke="#8d6346" stroke-width="9" stroke-linecap="round"/><path d="M194 108l24-70" stroke="#fff0da" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M131 151v94" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".38"/><path d="M154 178l13-12 13 12-13 13Zm40 30 12-11 12 11-12 13Z" fill="#fff" fill-opacity=".58" stroke="#fff" stroke-width="2" opacity=".8"/>'+ice;
     if(isMojito)art+=leaves;
   }
-  const garnish=(isHot&&!isCoffee)?'':(isMojito?leaves:fruitGarnish);
+  const garnish=(isHot||isIceCream||isMojito)?'':(isCoffee?coffeeBean:fruitGarnish);
   return '<svg class="moon-product-artwork" viewBox="0 0 360 340" role="img" aria-label="'+esc(item?.name||'MOON menu item')+' illustration" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">'
     +'<defs><linearGradient id="'+uid+'-liquid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+light+'"/><stop offset=".52" stop-color="'+liquid+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient><linearGradient id="'+uid+'-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".42" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".64"/></linearGradient><radialGradient id="'+uid+'-glow"><stop offset="0" stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
     +'<ellipse cx="180" cy="170" rx="139" ry="132" fill="url(#'+uid+'-glow)" opacity=".65"/>'
