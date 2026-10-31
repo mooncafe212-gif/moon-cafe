@@ -1887,3 +1887,33 @@ html[dir="rtl"] .moon-back-top {left:14px;right:auto}
   .moon-book-print-layout .moon-book-cover-copy h2{font-size:40pt}
   .moon-book-print-layout .moon-book-page-footer{color:#7b6957!important}
 }
+
+
+
+/* Arabic typography and book geometry. Keep Arabic reading rhythm natural, not simply mirrored. */
+html[lang="ar"] body{font-family:"Noto Sans Arabic",var(--sans),sans-serif;line-height:1.85}
+html[lang="ar"] .serif,
+html[lang="ar"] h1,html[lang="ar"] h2,html[lang="ar"] h3,
+html[lang="ar"] .moon-book-cover-copy h2,
+html[lang="ar"] .moon-book-category-heading h2,
+html[lang="ar"] .moon-book-page-empty h2{font-family:"Noto Naskh Arabic",var(--serif),serif;letter-spacing:0;line-height:1.35}
+html[lang="ar"] .eyebrow,
+html[lang="ar"] .button,
+html[lang="ar"] .text-link,
+html[lang="ar"] .moon-book-page-kicker,
+html[lang="ar"] .moon-book-page-footer,
+html[lang="ar"] .moon-book-item-price,
+html[lang="ar"] .moon-book-toolbar small,
+html[lang="ar"] .moon-book-toolbar-note,
+html[lang="ar"] .moon-book-contents-head,
+html[lang="ar"] .moon-book-page-controls button{letter-spacing:0}
+html[lang="ar"] .moon-book-page{line-height:1.85}
+html[lang="ar"] .moon-book-item-copy strong{font-family:"Noto Naskh Arabic",serif;font-size:17px;line-height:1.45}
+html[lang="ar"] .moon-book-item-copy small{font-family:"Noto Sans Arabic",sans-serif;line-height:1.75}
+html[lang="ar"] .moon-book-page-kicker{font-size:8px}
+#moon-book-stage[dir=rtl] .moon-book-page-left .moon-book-page{border-radius:0 3px 3px 0}
+#moon-book-stage[dir=rtl] .moon-book-page-right .moon-book-page{border-radius:3px 0 0 3px}
+@media(max-width:760px){
+  html[lang="ar"] .moon-book-item-copy strong{font-size:16px}
+  html[lang="ar"] .moon-book-category-heading h2{font-size:39px}
+}
