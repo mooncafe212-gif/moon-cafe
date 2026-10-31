@@ -2126,3 +2126,19 @@ body.moon-dark .moon-brand-logo-dark{display:block!important}
   .moon-logo-canvas{height:84px}
   .moon-logo-canvas img{height:72px}
 }
+
+
+
+/* Single-file MOON package upload. Keep the regular CSV flow available below it. */
+.moon-import-zip-panel{display:grid;gap:13px;margin:18px 0;padding:18px;border:1px solid #d9ded4;border-radius:6px;background:linear-gradient(135deg,#f8f8f4,#fff)}
+.moon-import-zip-panel>div:first-child{display:grid;gap:5px}
+.moon-import-zip-panel>div:first-child strong{font-size:10px;letter-spacing:.13em;color:#424b40}
+.moon-import-zip-panel>div:first-child p{margin:0;color:#666f63;font-size:11px;line-height:1.65}
+.moon-import-zip-panel>div:first-child small{color:#858c82;font-size:9px;line-height:1.6}
+.moon-import-zip-file{display:grid;gap:7px;color:#555e54;font-size:9px;font-weight:700;letter-spacing:.1em}
+.moon-import-zip-file input{width:100%;padding:12px;border:1px dashed #c9d1c6;border-radius:4px;background:#fff;color:#5c6659;font-size:10px}
+.moon-import-zip-panel .button{justify-self:start}
+#moon-menu-zip-status{margin:0;font-size:10px;line-height:1.6}
+.moon-import-manual-divider{display:flex;align-items:center;gap:12px;margin:22px 0 12px;color:#9a9e96;font-size:8px;font-weight:700;letter-spacing:.13em}
+.moon-import-manual-divider:before,.moon-import-manual-divider:after{content:"";height:1px;flex:1;background:#e8ebe5}
+@media(max-width:760px){.moon-import-zip-panel{padding:14px}.moon-import-zip-panel .button{width:100%}}
