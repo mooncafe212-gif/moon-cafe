@@ -571,106 +571,91 @@ function brandBlock(extraClass='') {
 }
 let moonProductArtworkSequence=0;
 function productVisual(item,alt='') {
-  const source=String(item?.image_url||'');
-  const legacyPackageImage=item?.source_batch==='moon-menu-pdf-2026-10'
-    && /\/\d{3}-[^/]+\.(?:jpe?g|png|webp|avif)(?:[?#].*)?$/i.test(source);
-  if(source&&!legacyPackageImage) {
-    return `<img loading="lazy" decoding="async" src="${esc(safeImage(source))}" alt="${esc(alt)}">`;
-  }
+  // Public product surfaces use clean vector artwork, never the legacy price-stamped menu photos.
   return productArtwork(item);
 }
 function productArtwork(item) {
   const name=String(item?.name||'').toLowerCase();
   const category=String(item?.category_slug||state.categories.find(c=>c.id===item?.category_id)?.slug||'').toLowerCase();
-  const isIceCream=category==='ice-cream';
-  const isBottle=/water|red bull|pepsi|7up|mirinda|birell|fayrouz|schweppes|sting|fury/.test(name);
+  const isIceCream=category==='ice-cream'||/ice cream|sundae|gelato/.test(name);
   const isMilkshake=category==='milkshakes'||/milk shake|milkshake/.test(name);
-  const isHot=/coffee|latte|cappuccino|tea-hot-drinks/.test(category);
-  const isTea=/tea|anise|hibiscus|cinnamon|herbal|sahlab/.test(name)||category==='tea-hot-drinks';
-  const isMojito=/mojito|italian soda/.test(name);
+  const isCan=/red bull|pepsi|7up|mirinda|birell|sting|fury/.test(name);
+  const isBottle=/water|schweppes|fayrouz|bottle/.test(name)||(/soft-drink|soda|beverage/.test(category)&&!isCan);
+  const isCoffee=/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|flat white/.test(name)||/coffee/.test(category);
+  const isTea=/tea|anise|hibiscus|cinnamon|herbal|sahlab|karkade/.test(name)||/tea|hot-drink/.test(category);
+  const isIced=/iced|ice coffee|cold brew|frappe|frappé/.test(name)||/iced|frappe/.test(category);
+  const isHot=!isIced&&(isCoffee||isTea||/hot-drink/.test(category));
+  const isFrappe=/frappe|frappé/.test(name)||/frappe/.test(category);
+  const isMojito=/mojito|italian soda/.test(name)||/mojito/.test(category);
+  const isCitrus=/lemon|orange|mojito|italian soda|pineapple/.test(name);
+  const isBerry=/strawberry|raspberry|blueberry|berry|flamingo|baby girl/.test(name);
+  const isNut=/pistachio|cashew|hazelnut|almond|avocado/.test(name);
+  const isCookie=/oreo|kitkat|snicker|brownie|twinkies|cookie|nutella|chocolate|cocoa/.test(name);
   const themes=[
-    [/pistachio|avocado|kiwi|mint|green tea/,'#73995f','#b6c987','#436b49'],
-    [/blueberry/,'#6871a9','#a1a7d0','#414d85'],
-    [/raspberry/,'#ae476b','#e18aa0','#7b2f50'],
-    [/strawberry|flamingo|baby girl/,'#d65c78','#f19ab0','#973c5b'],
-    [/mango|orange|sun shine|sun rise|baby love/,'#e3a12c','#ffd16b','#a95d1d'],
-    [/passion|guava/,'#c99d3b','#efca73','#805a2a'],
-    [/lemon/,'#d2ad42','#f3df8c','#96752a'],
-    [/watermelon/,'#cb4b59','#f48e83','#8d3947'],
-    [/grape/,'#725187','#a78bb9','#51345e'],
-    [/coffee|espresso|latte|cappuccino|frappe/,'#8f6243','#d2a37a','#553726'],
-    [/lotus|caramel/,'#bf874d','#e4bb84','#83512f'],
-    [/oreo|kitkat|snicker|brownie|nutella|mocha|chocolate|cocoa/,'#80533e','#c28d66','#493026'],
-    [/vanilla|classic|banana|cashew|milk/,'#c6a778','#ead9b8','#8a6b47']
+    [/pistachio|avocado|kiwi|mint|matcha|green tea/,'#8da878','#cbd8a2','#4a674f'],
+    [/blueberry|blue lagoon/,'#777db0','#b4b7dd','#4d548d'],
+    [/raspberry/,'#c24f78','#f09bb2','#7d3151'],
+    [/strawberry|flamingo|baby girl/,'#d96c83','#f5b2bc','#973c5b'],
+    [/mango|orange|sun shine|sun rise|baby love/,'#e9a83d','#ffda7b','#ad5f1f'],
+    [/passion|guava|peach/,'#d49b55','#f2ca8a','#985e39'],
+    [/lemon|pineapple/,'#d9ba49','#f7e39a','#8d792f'],
+    [/watermelon/,'#cf5860','#f59b87','#8e3e4c'],
+    [/grape/,'#84659b','#bca6d1','#55406d'],
+    [/coffee|espresso|latte|cappuccino|frappe|mocha/,'#986a4d','#d9b08b','#553b2d'],
+    [/lotus|caramel|toffee/,'#c18a53','#ebc48b','#80502f'],
+    [/oreo|kitkat|snicker|brownie|nutella|chocolate|cocoa/,'#805642','#c79872','#493025'],
+    [/vanilla|classic|banana|cashew|milk/,'#c7aa7e','#f0dfbb','#896d4a']
   ];
-  let colors=['#9b6a46','#caa77f','#5d4432'];
+  let colors=['#b77a4f','#e1b888','#62412f'];
   for(const [pattern,a,b,c] of themes){if(pattern.test(name)){colors=[a,b,c];break;}}
-  if(isHot&&!isTea&&!/pistachio|hazelnut|nutella|lotus|caramel|vanilla|spanish/.test(name)) colors=['#744d36','#b1825e','#422b20'];
-  if(isTea&&!/hibiscus/.test(name)) colors=['#b98b43','#ead19a','#80602b'];
-  if(/water/.test(name)) colors=['#8bbbc9','#d9eff1','#4e8294'];
-  if(/pepsi|cola|red bull|sting|fury/.test(name)) colors=['#653c36','#bc8262','#34232a'];
-  if(/schweppes|fayrouz|birell|7up|mirinda/.test(name)) colors=['#9d9a64','#d4d09b','#536d48'];
-  if(/hibiscus/.test(name)) colors=['#98485d','#d78b91','#652c44'];
-  if(/hibiscus/.test(name)) colors=['#98485d','#d78b91','#652c44'];
+  if(isHot&&!isTea&&!/pistachio|hazelnut|nutella|lotus|caramel|vanilla|spanish/.test(name))colors=['#80543b','#c49a70','#493123'];
+  if(isTea&&!/hibiscus|karkade/.test(name))colors=['#b98a43','#e8cf91','#765a2e'];
+  if(/hibiscus|karkade/.test(name))colors=['#98485d','#d98d99','#632c42'];
+  if(/water/.test(name))colors=['#9cc7d0','#e3f2f1','#557f91'];
+  if(/cola|pepsi|red bull|sting|fury/.test(name))colors=['#653b3d','#c38a65','#35252b'];
+  if(/schweppes|fayrouz|birell|7up|mirinda/.test(name))colors=['#91a064','#d5d99b','#536d49'];
   const [liquid,light,deep]=colors;
-  const uid='moon-art-'+(++moonProductArtworkSequence);
-  const cookie=/oreo|kitkat|snicker|brownie|twinkies/.test(name);
-  const nut=/cashew|pistachio|hazelnut|avocado/.test(name);
-  const citrus=/lemon|orange|mojito|italian soda/.test(name);
-  const berry=/strawberry|raspberry|blueberry|flamingo|baby girl/.test(name);
-  const fruitGarnish=citrus
-    ? `<g><circle cx="222" cy="78" r="23" fill="#f3ce73" stroke="#e3a52e" stroke-width="5"/><path d="M222 58V98M202 78H242M208 64L236 92M236 64L208 92" stroke="#fff6d8" stroke-width="3"/><path d="M224 50q17-22 31-12q-7 17-28 20" fill="#789564"/></g>`
-    : berry
-    ? `<g><circle cx="225" cy="78" r="18" fill="${light}" stroke="${deep}" stroke-width="4"/><circle cx="251" cy="90" r="12" fill="${liquid}"/><path d="M225 59q-12-15-18-3q8 10 18 10q8-12 18-8" fill="#6f9258"/></g>`
-    : nut
-    ? `<g><ellipse cx="225" cy="80" rx="17" ry="22" fill="${light}" stroke="${deep}" stroke-width="3" transform="rotate(28 225 80)"/><path d="M225 62q-8 18 0 36" fill="none" stroke="${deep}" stroke-width="2"/><path d="M238 55q15-18 26-8q-7 15-22 18" fill="#789564"/></g>`
-    : `<g><circle cx="225" cy="82" r="16" fill="${light}" stroke="${deep}" stroke-width="3"/><path d="M214 75l22 14M236 72l-20 20" stroke="#fff5df" stroke-width="3" opacity=".7"/></g>`;
-  const topping=cookie
-    ? `<g><circle cx="121" cy="87" r="17" fill="#4d3327" stroke="#d0b08b" stroke-width="4"/><circle cx="115" cy="81" r="3" fill="#ebddc8"/><circle cx="128" cy="91" r="3" fill="#ebddc8"/><path d="M104 96q-15 7-14 18q16 3 22-9" fill="#6a4631"/></g>`
-    : `<g><circle cx="120" cy="88" r="13" fill="${light}" opacity=".95"/><circle cx="124" cy="82" r="3" fill="#fff" opacity=".7"/></g>`;
-  const whip=(isMilkshake||/frappe|hot chocolate/.test(name))
-    ? `<path d="M106 111q-13-15 2-25q1-24 25-21q8-22 28-9q27-2 28 25q13 8 4 22q-39 19-87 8Z" fill="#fff5e9" stroke="#e7d9c7" stroke-width="3"/><path d="M132 87q7-23 24-13q15-11 25 7" fill="none" stroke="${liquid}" stroke-width="5" stroke-linecap="round"/>`
-    : '';
+  const uid='moon-product-art-'+(++moonProductArtworkSequence);
+  const fruitGarnish=isCitrus
+    ? '<g transform="translate(247 82)"><circle r="24" fill="#f4d06c" stroke="#d89a37" stroke-width="4"/><circle r="17" fill="#fff0b2"/><path d="M0-17V17M-17 0H17M-12-12L12 12M12-12L-12 12" stroke="#e5ae45" stroke-width="2.5"/><path d="M9-25q19-21 31-10q-8 17-28 19" fill="#6d8c56" stroke="#526f43" stroke-width="2"/></g>'
+    : isBerry
+    ? '<g transform="translate(248 79)"><path d="M0-24C-8-18-20-9-18 4q2 22 20 24Q21 24 20 4C19-9 8-18 0-24Z" fill="'+liquid+'" stroke="'+deep+'" stroke-width="3"/><path d="M0-22q-13-15-20-5q8 10 20 11q11-16 22-8q-7 13-22 15" fill="#718c57"/><g fill="#fff1df"><circle cx="-7" cy="-2" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="-4" cy="13" r="2"/></g></g>'
+    : isNut
+    ? '<g transform="translate(248 78)"><ellipse rx="17" ry="23" transform="rotate(28)" fill="#d8bd8b" stroke="'+deep+'" stroke-width="3"/><path d="M-5-18Q4 0 5 18" stroke="#a58b5f" stroke-width="2" fill="none"/><path d="M8-25q18-18 29-6q-9 16-28 17" fill="#748e5b"/></g>'
+    : isCookie
+    ? '<g transform="translate(248 79)"><circle r="21" fill="#584034" stroke="#c9a17d" stroke-width="4"/><circle cx="-8" cy="-7" r="3" fill="#f0dcc0"/><circle cx="8" cy="-3" r="3" fill="#f0dcc0"/><circle cx="-2" cy="9" r="3" fill="#f0dcc0"/><path d="M-14-15l27 27" stroke="#927056" stroke-width="2" opacity=".65"/></g>'
+    : '<g transform="translate(248 78)"><circle r="18" fill="'+light+'" stroke="'+deep+'" stroke-width="3"/><path d="M-13-5q14-17 27-1M-12 8q14-9 25 2" stroke="#fff8e9" stroke-width="3" fill="none" opacity=".8"/></g>';
+  const leaves='<g transform="translate(222 86)"><path d="M0 16Q-18-15-34-6Q-29 13 0 16Z" fill="#7c9d65" stroke="#55784e" stroke-width="2"/><path d="M-28-3Q-10 5 0 16" stroke="#d4e0b6" stroke-width="1.5" fill="none"/><path d="M2 16Q13-14 30-9Q28 9 2 16Z" fill="#a4b984" stroke="#668253" stroke-width="2"/></g>';
+  const ice='<g fill="#f9ffff" fill-opacity=".72" stroke="#fff" stroke-width="2"><path d="M127 148l17-7 17 9-3 22-18 7-15-11Z"/><path d="M181 173l15-7 15 8-2 20-16 6-13-10Z"/><path d="M145 204l13-6 13 8-2 17-14 5-12-8Z"/></g>';
+  const coffeeBean='<g transform="translate(246 79)"><ellipse rx="14" ry="19" fill="#87583d" stroke="#553523" stroke-width="3" transform="rotate(28)"/><path d="M-8-16Q9 0 7 17" stroke="#e5bc91" stroke-width="3" fill="none"/></g>';
+  const cream='<g><path d="M120 108Q102 96 112 81Q116 64 133 69Q143 45 161 58Q177 42 191 61Q214 58 214 82Q229 91 214 108Q165 124 120 108Z" fill="#fff8ee" stroke="#e4d7c6" stroke-width="4"/><path d="M134 88Q143 72 155 85Q170 65 184 84Q197 70 205 91" fill="none" stroke="#d3b99e" stroke-width="4" stroke-linecap="round"/></g>';
   let art='';
   if(isIceCream){
-    art=`<ellipse cx="160" cy="257" rx="93" ry="13" fill="#72563d" opacity=".12"/>
-      <path d="M72 181q88 60 176 0l-20 53q-68 45-136 0Z" fill="#f5f0e7" stroke="#c8b7a1" stroke-width="6"/>
-      <path d="M73 181q87 60 174 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
-      <circle cx="113" cy="161" r="50" fill="${liquid}" stroke="#fff5e8" stroke-width="5"/><circle cx="165" cy="136" r="57" fill="${light}" stroke="#fff5e8" stroke-width="5"/><circle cx="210" cy="164" r="43" fill="${deep}" stroke="#fff5e8" stroke-width="5"/>
-      <path d="M96 139q18-19 32-3M153 116q18-22 34-4M198 151q15-14 25-2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
-      ${berry?fruitGarnish:topping}`;
-  } else if(isBottle){
-    const can=/red bull|pepsi|7up|mirinda|sting|fury/.test(name);
-    art=can
-      ? `<ellipse cx="160" cy="257" rx="51" ry="10" fill="#72563d" opacity=".12"/><rect x="112" y="57" width="96" height="188" rx="23" fill="url(#${uid}-liquid)" stroke="#b9ad9c" stroke-width="5"/><ellipse cx="160" cy="61" rx="46" ry="9" fill="#e9e6dc" stroke="#b9ad9c" stroke-width="4"/><path d="M129 81v137" stroke="#fff" stroke-width="9" opacity=".35" stroke-linecap="round"/><path d="M118 127h84" stroke="#fff" stroke-width="3" opacity=".5"/><circle cx="160" cy="155" r="22" fill="#fff" opacity=".65"/>`
-      : `<ellipse cx="160" cy="257" rx="48" ry="10" fill="#72563d" opacity=".12"/><path d="M138 39h44v25q0 12 17 24v136q0 18-18 18h-42q-18 0-18-18V88q17-12 17-24Z" fill="url(#${uid}-liquid)" stroke="#bdc8c5" stroke-width="5"/><path d="M141 39h38v19h-38Z" fill="#d7e8e8" stroke="#a9c0c0" stroke-width="4"/><path d="M137 100v110" stroke="#fff" stroke-width="8" opacity=".38" stroke-linecap="round"/><rect x="128" y="129" width="64" height="37" rx="8" fill="#fff" opacity=".68"/><path d="M140 148h40" stroke="${deep}" stroke-width="4" opacity=".65"/>`;
-  } else if(isHot) {
-    art=`<ellipse cx="159" cy="254" rx="94" ry="13" fill="#72563d" opacity=".12"/>
-      <ellipse cx="151" cy="224" rx="92" ry="17" fill="#eee5d8" stroke="#c6b6a1" stroke-width="5"/>
-      <path d="M87 116h123v83q0 25-26 29h-71q-26-4-26-29Z" fill="#f7f3eb" stroke="#bcae9b" stroke-width="6"/>
-      <path d="M210 134h25q36 0 29 38q-5 28-54 22" fill="none" stroke="#bcae9b" stroke-width="10" stroke-linecap="round"/>
-      <path d="M96 128h105v68q0 18-21 21h-63q-21-3-21-21Z" fill="url(#${uid}-liquid)"/>
-      <ellipse cx="148" cy="128" rx="52" ry="12" fill="${light}" opacity=".9"/>${isTea?'<path d="M119 127q20-15 39 0q-18 14-39 0Zm33 0q19-15 39 0q-18 14-39 0Z" fill="#fff0d5" opacity=".7"/>':'<path d="M144 123q-24-22-31 0q15 21 31 0Zm0 0q23-23 32 0q-16 21-32 0Zm0 0q-3 29 0 30q11-14 0-30Z" fill="#fff0df" opacity=".85"/>'}
-      <path d="M125 95q-15-18 0-34M159 92q-15-18 0-34M190 96q-15-18 0-34" stroke="#d8c9b6" fill="none" stroke-width="5" stroke-linecap="round" opacity=".8"/>`;
+    art='<ellipse cx="180" cy="292" rx="94" ry="13" fill="#66503d" opacity=".13"/><path d="M82 203Q180 266 278 203L255 257Q180 292 105 257Z" fill="#f4efe6" stroke="#b9a995" stroke-width="5"/><path d="M86 205Q180 257 274 205" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="126" cy="181" r="51" fill="'+liquid+'" stroke="#fff7eb" stroke-width="5"/><circle cx="181" cy="154" r="59" fill="'+light+'" stroke="#fff7eb" stroke-width="5"/><circle cx="231" cy="184" r="43" fill="'+deep+'" stroke="#fff7eb" stroke-width="5"/><path d="M105 160q18-18 33-4M161 133q18-22 36-4M214 171q14-14 26-2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/>'+fruitGarnish;
+  } else if(isCan||isBottle){
+    if(isCan){
+      art='<ellipse cx="180" cy="294" rx="56" ry="11" fill="#66503d" opacity=".13"/><rect x="124" y="49" width="112" height="235" rx="26" fill="url(#'+uid+'-liquid)" stroke="#b4b1a7" stroke-width="5"/><ellipse cx="180" cy="55" rx="52" ry="10" fill="#dfe2dc" stroke="#a8aaa4" stroke-width="4"/><path d="M132 83H228M132 254H228" stroke="#fff" stroke-width="3" opacity=".48"/><path d="M145 83V247" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".3"/><path d="M160 140q20-25 40 0q-20 27-40 0Z" fill="#fff" opacity=".35"/>';
+    }else{
+      art='<ellipse cx="180" cy="294" rx="52" ry="11" fill="#66503d" opacity=".13"/><path d="M155 36h50v31q0 13 20 30v157q0 24-23 24h-44q-23 0-23-24V97q20-17 20-30Z" fill="url(#'+uid+'-liquid)" stroke="#aebfba" stroke-width="5"/><path d="M157 37h46v20h-46Z" fill="#dce9e5" stroke="#a8b8b2" stroke-width="4"/><path d="M149 108v117" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".35"/><path d="M145 154h70" stroke="#fff" stroke-width="3" opacity=".4"/><path d="M180 165q18-24 36 0q-18 22-36 0Z" fill="#fff" opacity=".32"/>';
+    }
+  } else if(isHot){
+    art='<ellipse cx="177" cy="281" rx="103" ry="14" fill="#66503d" opacity=".13"/><ellipse cx="170" cy="246" rx="103" ry="19" fill="#e8dfd2" stroke="#b9a995" stroke-width="5"/><ellipse cx="170" cy="244" rx="82" ry="12" fill="#f7f2e9"/><path d="M99 123h140v91q0 36-35 39h-70q-35-3-35-39Z" fill="#f8f3ea" stroke="#b9a995" stroke-width="6"/><path d="M239 143h20q43 0 36 45q-7 34-54 26" fill="none" stroke="#b9a995" stroke-width="12" stroke-linecap="round"/><path d="M110 137h118v72q0 28-31 30h-56q-31-2-31-30Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="169" cy="137" rx="59" ry="13" fill="'+light+'" opacity=".94"/>'+(isCoffee?'<path d="M143 133q-24-23-35 0q16 18 35 0Zm0 0q25-25 37 0q-19 18-37 0Zm0 0q-2 26 0 29q14-13 0-29Z" fill="#fff0dc" opacity=".9"/>':'<path d="M135 136q18-16 33 0q-16 15-33 0Zm40 0q16-16 31 0q-16 15-31 0Z" fill="#fff4db" opacity=".65"/>')+'<path d="M133 91q-14-20 0-37M171 88q-14-20 0-37M208 92q-14-20 0-37" stroke="#c4b19a" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>';
+    if(isCoffee)art+=coffeeBean;
+  } else if(isMilkshake){
+    art='<ellipse cx="180" cy="294" rx="76" ry="12" fill="#66503d" opacity=".13"/><path d="M106 113h148l-22 155q-52 28-104 0Z" fill="#fff" fill-opacity=".22" stroke="#b7aaa0" stroke-width="6" stroke-linejoin="round"/><path d="M116 137h128l-17 124q-47 22-94 0Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="180" cy="137" rx="64" ry="12" fill="'+light+'"/>'+cream+'<path d="M209 100l30-80" stroke="#9b6a46" stroke-width="9" stroke-linecap="round"/><path d="M214 100l24-64" stroke="#fff0de" stroke-width="2" stroke-linecap="round" opacity=".8"/><path d="M126 155v92" stroke="#fff" stroke-width="8" opacity=".38" stroke-linecap="round"/>';
+  } else if(isFrappe){
+    art='<ellipse cx="180" cy="294" rx="72" ry="11" fill="#66503d" opacity=".13"/><path d="M119 105h122l-15 174q-46 13-92 0Z" fill="#f8f2e8" stroke="#b9aa98" stroke-width="5" stroke-linejoin="round"/><path d="M125 145h110l-11 124q-42 11-84 0Z" fill="url(#'+uid+'-liquid)"/><path d="M119 107q61-27 122 0l-8 31q-53 19-106 0Z" fill="#e7d7c3" stroke="#b9aa98" stroke-width="4"/><path d="M186 111l31-91" stroke="#8c6046" stroke-width="8" stroke-linecap="round"/><path d="M132 161q48 18 96 0" stroke="#fff" stroke-width="4" opacity=".36" fill="none"/>'+cream;
   } else {
-    art=`<ellipse cx="160" cy="256" rx="80" ry="12" fill="#72563d" opacity=".13"/>
-      <path d="M91 76h138l-18 157q-51 30-102 0Z" fill="#fff" fill-opacity=".24" stroke="#b8b0a4" stroke-width="6" stroke-linejoin="round"/>
-      <path d="M100 115h120l-16 111q-44 23-88 0Z" fill="url(#${uid}-liquid)"/>
-      <ellipse cx="160" cy="115" rx="60" ry="11" fill="${light}" opacity=".85"/>
-      <path d="M179 99l25-74" stroke="#9b6a46" stroke-width="8" stroke-linecap="round"/><path d="M184 100l18-57" stroke="#f6e8d6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-      <path d="M121 134l14 14-14 14-14-14Zm61 33l14 14-14 14-14-14Z" fill="#fff" opacity=".42" stroke="#fff" stroke-width="3"/>
-      <path d="M114 101v108" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".45"/>${whip}${isMojito?'<path d="M108 101q-18-25-27-5q11 19 27 12q-8-24 11-28" fill="#71965d" stroke="#496e48" stroke-width="3"/>':''}${fruitGarnish}${isMilkshake?topping:''}`;
+    art='<ellipse cx="180" cy="294" rx="79" ry="12" fill="#66503d" opacity=".13"/><path d="M106 91h148l-19 174q-55 30-110 0Z" fill="#fff" fill-opacity=".24" stroke="#b6b1a7" stroke-width="6" stroke-linejoin="round"/><path d="M116 127h128l-17 132q-47 23-94 0Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="180" cy="127" rx="64" ry="12" fill="'+light+'" opacity=".92"/><path d="M190 107l31-89" stroke="#8d6346" stroke-width="9" stroke-linecap="round"/><path d="M194 108l24-70" stroke="#fff0da" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M131 151v94" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".38"/><path d="M154 178l13-12 13 12-13 13Zm40 30 12-11 12 11-12 13Z" fill="#fff" fill-opacity=".58" stroke="#fff" stroke-width="2" opacity=".8"/>'+ice;
+    if(isMojito)art+=leaves;
   }
-  return `<svg class="moon-product-artwork" viewBox="0 0 320 300" role="img" aria-label="${esc(item?.name||'MOON menu item')} illustration" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="${uid}-liquid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".55" stop-color="${liquid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
-      <linearGradient id="${uid}-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
-      <radialGradient id="${uid}-glow"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    </defs>
-    <circle cx="160" cy="145" r="118" fill="url(#${uid}-glow)" opacity=".7"/>
-    ${art}
-    <path d="M88 230q72 28 144 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".28"/>
-  </svg>`;
+  const garnish=(isHot&&!isCoffee)?'':(isMojito?leaves:fruitGarnish);
+  return '<svg class="moon-product-artwork" viewBox="0 0 360 340" role="img" aria-label="'+esc(item?.name||'MOON menu item')+' illustration" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">'
+    +'<defs><linearGradient id="'+uid+'-liquid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+light+'"/><stop offset=".52" stop-color="'+liquid+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient><linearGradient id="'+uid+'-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".42" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".64"/></linearGradient><radialGradient id="'+uid+'-glow"><stop offset="0" stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+    +'<ellipse cx="180" cy="170" rx="139" ry="132" fill="url(#'+uid+'-glow)" opacity=".65"/>'
+    +art+garnish
+    +'<path d="M106 252q74 27 148 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".22"/>'
+    +'</svg>';
 }
 function localizedSettings(source) {
   return new Proxy(source || {}, { get(target, prop) {
@@ -1108,7 +1093,6 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   };
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
-      <span class="moon-loader-halo"></span><span class="moon-loader-orbit"></span>
       ${drinks.map(([kind,name],index)=>`<div class="moon-loader-frame moon-loader-${kind}" style="--frame-delay:${index*.4}s">${icons[kind]}<span>${esc(name)}</span></div>`).join('')}
     </div>
     <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong>
@@ -1118,8 +1102,8 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 480 : 2600;
-const MOON_BOOT_EXIT_MS = 300;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 900;
+const MOON_BOOT_EXIT_MS = 220;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
 let moonBootWaitTimer = 0;
@@ -1611,8 +1595,7 @@ function renderModal() {
         <button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button>
         <div class="product-modal-visual">
           ${productVisual(item,itemName)}
-          <span class="product-modal-category">${esc(categoryName)}</span>
-        </div>
+            </div>
         <div class="product-modal-copy">
           <div class="eyebrow">${esc(categoryName)}</div>
           <h2 class="serif" id="moon-product-title">${esc(itemName)}</h2>
