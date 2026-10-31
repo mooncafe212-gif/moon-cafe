@@ -795,8 +795,9 @@ function turnMenuBook(direction) {
   const single=window.matchMedia('(max-width: 760px)').matches;
   const step=single?1:2;
   const from=Math.max(0,Math.min(Number(state.menuBookPageIndex)||0,pages.length-1));
-  const to=direction==='next'?Math.min(from+step,Math.max(0,pages.length-step)):Math.max(0,from-step);
+  const to=direction==='next'?(from+step<pages.length?from+step:from):Math.max(0,from-step);
   if(to===from)return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){state.menuBookPageIndex=to;updateMenuBook();return;}
   const stage=$('#moon-book-stage');
   if(!stage)return;
   const settings=localizedSettings(state.settings);
@@ -888,6 +889,7 @@ function homePage() {
 }
 function menuPage() {
   const s=localizedSettings(state.settings);
+  state.menuBookPageIndex=0;
   const visible=visibleMenuItems();
   return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section">
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
@@ -1533,7 +1535,7 @@ function downloadMenuImportTemplate() {
   const headers='name,category,price,currency,image,description,name_ar,description_ar,category_ar,variants,tags,allergens,featured,published,available';
   const examples=[
     headers,
-    '"Flat White","Coffee","95","EGP","flat-white.webp","Double espresso with silky milk","","","","Small:95|Large:120","popular","milk",false,false,true',
+    '"Flat White","Coffee","95","EGP","","Double espresso with silky milk","","","","Small:95|Large:120","popular","milk",false,false,true',
     '"Iced Spanish Latte","Coffee","125","EGP","","Espresso, chilled milk and a sweet finish","","","","Regular:125|Large:145","iced|signature","milk",true,false,true'
   ];
   const blob=new Blob(['\uFEFF'+examples.join('\r\n')],{type:'text/csv;charset=utf-8'});
@@ -1576,6 +1578,7 @@ async function runMenuImport(button) {
   });
   const uploaded=new Map();
   const categoryMap=new Map(state.categories.map(category=>[normalizeMenuSearch(category.name),category]));
+  const knownSlugs=new Set(state.items.map(item=>item.slug));
   let imported=0;
   for(const row of rows){
     try{
@@ -1615,7 +1618,6 @@ async function runMenuImport(button) {
       }
       const base=slugify(row.name);
       let slug=base,suffix=2;
-      const knownSlugs=new Set(state.items.map(item=>item.slug));
       while(knownSlugs.has(slug)){slug=`${base}-${suffix++}`;}
       const payload={
         category_id:category.id,name:row.name,name_ar:row.name_ar,slug,
