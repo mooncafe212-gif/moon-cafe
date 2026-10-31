@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
     if (rows.length < 1 || rows.length > 300) { await reader.close(); return fail("The package must contain between 1 and 300 menu rows."); }
 
     const imagePrefix = "moon_menu_import_package/images/";
-    const imageEntries = entries.filter(entry => !entry.directory && entry.filename.replace(/\\/g, "/").includes(imagePrefix));
+    const imageEntries = entries.filter(entry => !entry.directory && entry.filename.replace(/\\/g, "/").startsWith(imagePrefix));
     const imageByName = new Map<string, typeof imageEntries[number]>();
     for (const entry of imageEntries) {
       const normalized = entry.filename.replace(/\\/g, "/");
@@ -165,6 +165,7 @@ Deno.serve(async (req: Request) => {
 
     const filesByName = new Map<string, { bytes: Uint8Array; mime: string }>();
     const preflightErrors: string[] = [];
+    let totalImageBytes = 0;
     for (const record of records) {
       if (filesByName.has(record.imageName)) continue;
       const entry = record.entry;
@@ -172,6 +173,8 @@ Deno.serve(async (req: Request) => {
       if (!mime) { preflightErrors.push("Unsupported image: " + record.imageName); continue; }
       const blob = await entry.getData(new BlobWriter());
       if (blob.size > 8 * 1024 * 1024) { preflightErrors.push(record.imageName + " exceeds 8 MB."); continue; }
+      totalImageBytes += blob.size;
+      if (totalImageBytes > 20 * 1024 * 1024) { preflightErrors.push("The extracted product images exceed the 20 MB safety limit."); break; }
       const bytes = new Uint8Array(await blob.arrayBuffer());
       if (!bytesMatchType(bytes, mime)) { preflightErrors.push(record.imageName + " is not a valid " + mime + " image."); continue; }
       filesByName.set(record.imageName, { bytes, mime });
