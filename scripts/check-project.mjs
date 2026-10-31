@@ -246,6 +246,11 @@ assert.match(packageImportFunction, /moon-menu-import\.csv/, 'The package import
 assert.match(packageImportFunction, /menu_items.*select\("id,slug,image_url"\)/, 'The package importer must match existing menu records.');
 assert.match(packageImportFunction, /upsert: true/, 'Package photo uploads must be safe to retry without duplicate objects.');
 assert.match(packageImportFunction, /published: false/, 'The ZIP import must never publish draft products.');
+assert.match(packageImportFunction, /logos\[variant\] = \{ bytes, key, mime: "image\/png" \}/, 'Logo files must be buffered before the ZIP reader is closed.');
+assert.match(packageImportFunction, /upload\(path, value\.bytes,/, 'Logo uploads must use the pre-buffered image bytes after archive close.');
+assert.match(packageImportFunction, /Object\.keys\(logos\)\.length !== 3/, 'All three prepared logo assets must be present in the ZIP.');
+assert.doesNotMatch(packageImportFunction, /value\.entry\.getData/, 'The closed ZIP reader must not be accessed during logo uploads.');
+
 assert.match(packageImportFunction, /site_settings_drafts/, 'Logo URLs must be saved as a private branding draft.');
 assert.match(app, /ONE-CLICK MENU PACKAGE IMPORT/, 'The admin interface must explain the single-ZIP import option.');
 assert.match(app, /Offers & promotions/, 'Offers must remain editable in the admin panel.');
