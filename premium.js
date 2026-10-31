@@ -29,6 +29,9 @@
   let paletteTransitioning = false;
   let languageTransitioning = false;
   let activeTextTarget = null;
+  let paletteReturnFocus = null;
+  let commandReturnFocus = null;
+  let enhancementFrame = null;
 
   reducedMotionQuery.addEventListener?.("change", (event) => {
     reducedMotion = event.matches;
@@ -144,7 +147,7 @@
     if (!content || content.querySelector(".moon-admin-utility")) return;
     const utility = document.createElement("div");
     utility.className = "moon-admin-utility";
-    utility.innerHTML = '<div class="moon-admin-status"><span class="moon-live-dot"></span><span>MOON CONTROL</span><i></i><span>Content workspace</span></div><button type="button" data-moon-open-command class="moon-shortcut">⌘ K <span>Quick jump</span></button>';
+    utility.innerHTML = '<div class="moon-admin-status"><span class="moon-live-dot"></span><span>MOON CONTROL</span><i></i><span>Content workspace</span></div><button type="button" data-moon-open-command class="moon-shortcut" aria-haspopup="dialog" aria-controls="moon-command-dialog">⌘ K <span>Quick jump</span></button>';
     content.insertBefore(utility, content.firstChild);
 
     const quick = document.createElement("div");
@@ -326,6 +329,7 @@
     button.setAttribute("aria-label", "Open theme studio");
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", "moon-palette-dialog");
     button.innerHTML = '<span class="moon-palette-trigger-art" aria-hidden="true"><i></i><i></i><i></i></span><span class="moon-palette-trigger-label">THEMES</span>';
     return button;
   }
@@ -341,7 +345,7 @@
     const overlay = document.createElement("div");
     overlay.className = "moon-palette-overlay";
     overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML = '<section class="moon-palette-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-palette-title" tabindex="-1"><div class="moon-palette-topline"><span class="moon-palette-kicker">MOON / APPEARANCE STUDIO</span><button type="button" class="moon-palette-close" aria-label="Close theme studio">×</button></div><div class="moon-palette-title-row"><div><h2 id="moon-palette-title">Set the <em>mood.</em></h2><p>Choose a colour story, then switch between day and night. Your preference is saved on this device.</p></div><span class="moon-palette-moon" aria-hidden="true">◐</span></div><div class="moon-palette-presets" role="group" aria-label="Colour palette presets"></div><div class="moon-palette-mode-row"><span>LIGHTING</span><div class="moon-palette-mode" role="group" aria-label="Light or dark appearance"><button type="button" data-moon-mode="light">☼ <span>Day</span></button><button type="button" data-moon-mode="dark">☾ <span>Night</span></button></div></div><div class="moon-palette-foot"><span>PERSONALISE YOUR MOON</span><span>LOCAL PREFERENCE · NO ACCOUNT NEEDED</span></div></section>';
+    overlay.innerHTML = '<section id="moon-palette-dialog" class="moon-palette-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-palette-title" tabindex="-1"><div class="moon-palette-topline"><span class="moon-palette-kicker">MOON / APPEARANCE STUDIO</span><button type="button" class="moon-palette-close" aria-label="Close theme studio">×</button></div><div class="moon-palette-title-row"><div><h2 id="moon-palette-title">Set the <em>mood.</em></h2><p>Choose a colour story, then switch between day and night. Your preference is saved on this device.</p></div><span class="moon-palette-moon" aria-hidden="true">◐</span></div><div class="moon-palette-presets" role="group" aria-label="Colour palette presets"></div><div class="moon-palette-mode-row"><span>LIGHTING</span><div class="moon-palette-mode" role="group" aria-label="Light or dark appearance"><button type="button" data-moon-mode="light">☼ <span>Day</span></button><button type="button" data-moon-mode="dark">☾ <span>Night</span></button></div></div><div class="moon-palette-foot"><span>PERSONALISE YOUR MOON</span><span>LOCAL PREFERENCE · NO ACCOUNT NEEDED</span></div></section>';
     body.appendChild(overlay);
     overlay.addEventListener("click", (event) => {
       if (event.target === overlay || event.target.closest(".moon-palette-close")) closePaletteStudio();
@@ -402,9 +406,12 @@
   }
 
   function openPaletteStudio() {
+    const returnTarget = commandOpen ? commandReturnFocus : document.activeElement;
+    if (commandOpen) closeCommandPalette({ restoreFocus: false });
     createPaletteStudio();
     const overlay = document.querySelector(".moon-palette-overlay");
     if (!overlay) return;
+    paletteReturnFocus = returnTarget instanceof HTMLElement ? returnTarget : null;
     renderPaletteStudio();
     paletteStudioOpen = true;
     overlay.classList.add("is-open");
@@ -412,13 +419,22 @@
     window.requestAnimationFrame(() => overlay.querySelector(".moon-palette-dialog")?.focus());
   }
 
-  function closePaletteStudio() {
+  function closePaletteStudio(options = {}) {
     const overlay = document.querySelector(".moon-palette-overlay");
     if (!overlay) return;
+    const restoreFocus = options.restoreFocus !== false;
+    const returnTarget = paletteReturnFocus;
+    paletteReturnFocus = null;
     paletteStudioOpen = false;
     overlay.classList.remove("is-open");
     overlay.setAttribute("aria-hidden", "true");
     renderPaletteStudio();
+    if (restoreFocus && returnTarget?.isConnected) {
+      window.requestAnimationFrame(() => {
+        try { returnTarget.focus({ preventScroll: true }); }
+        catch (_) { returnTarget.focus(); }
+      });
+    }
   }
 
   function applyPalette(palette, persist) {
@@ -478,7 +494,7 @@
     const overlay = document.createElement("div");
     overlay.className = "moon-command-overlay";
     overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML = '<section class="moon-command-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-command-title" tabindex="-1"><div class="moon-command-heading"><div><span class="eyebrow">QUICK NAVIGATION</span><h2 id="moon-command-title">Where to, <em>moonlighter?</em></h2></div><button type="button" class="moon-command-close" aria-label="Close shortcuts">×</button></div><label class="moon-command-search"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off" placeholder="Search pages or admin tools…" aria-label="Search navigation"><kbd>ESC</kbd></label><div class="moon-command-results" role="listbox" aria-label="Navigation results"></div><div class="moon-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> Browse</span><span><kbd>ENTER</kbd> Open destination</span><span>MOON CONTROL + PUBLIC SITE</span></div></section>';
+    overlay.innerHTML = '<section id="moon-command-dialog" class="moon-command-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-command-title" tabindex="-1"><div class="moon-command-heading"><div><span class="eyebrow">QUICK NAVIGATION</span><h2 id="moon-command-title">Where to, <em>moonlighter?</em></h2></div><button type="button" class="moon-command-close" aria-label="Close shortcuts">×</button></div><label class="moon-command-search"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off" placeholder="Search pages or admin tools…" aria-label="Search navigation"><kbd>ESC</kbd></label><div class="moon-command-results" role="listbox" aria-label="Navigation results"></div><div class="moon-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> Browse</span><span><kbd>ENTER</kbd> Open destination</span><span>MOON CONTROL + PUBLIC SITE</span></div></section>';
     body.appendChild(overlay);
     overlay.addEventListener("click", (event) => {
       if (event.target === overlay || event.target.closest(".moon-command-close")) closeCommandPalette();
@@ -552,9 +568,12 @@
   }
 
   function openCommandPalette() {
+    const returnTarget = paletteStudioOpen ? paletteReturnFocus : document.activeElement;
+    if (paletteStudioOpen) closePaletteStudio({ restoreFocus: false });
     createCommandPalette();
     const overlay = document.querySelector(".moon-command-overlay");
     if (!overlay) return;
+    commandReturnFocus = returnTarget instanceof HTMLElement ? returnTarget : null;
     commandOpen = true;
     overlay.classList.add("is-open");
     overlay.setAttribute("aria-hidden", "false");
@@ -564,12 +583,21 @@
     window.requestAnimationFrame(() => input.focus());
   }
 
-  function closeCommandPalette() {
+  function closeCommandPalette(options = {}) {
     const overlay = document.querySelector(".moon-command-overlay");
     if (!overlay) return;
+    const restoreFocus = options.restoreFocus !== false;
+    const returnTarget = commandReturnFocus;
+    commandReturnFocus = null;
     commandOpen = false;
     overlay.classList.remove("is-open");
     overlay.setAttribute("aria-hidden", "true");
+    if (restoreFocus && returnTarget?.isConnected) {
+      window.requestAnimationFrame(() => {
+        try { returnTarget.focus({ preventScroll: true }); }
+        catch (_) { returnTarget.focus(); }
+      });
+    }
   }
 
   function onCommandKeydown(event) {
@@ -667,7 +695,7 @@
   });
 
   document.addEventListener("click", (event) => {
-    if (commandOpen && event.target.closest(".moon-command-option")) closeCommandPalette();
+    if (commandOpen && event.target.closest(".moon-command-option")) closeCommandPalette({ restoreFocus: false });
   });
 
   document.addEventListener("pointerover", (event) => {
@@ -701,6 +729,29 @@
   }, { passive: true });
 
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" && (paletteStudioOpen || commandOpen)) {
+      const dialog = document.querySelector(paletteStudioOpen ? ".moon-palette-dialog" : ".moon-command-dialog");
+      const focusable = dialog ? Array.from(dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter((element) => !element.hidden && element.getClientRects().length) : [];
+      if (!dialog || !focusable.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
       if (commandOpen) closeCommandPalette();
@@ -709,7 +760,7 @@
       closePaletteStudio();
     } else if (event.key === "Escape" && commandOpen) {
       closeCommandPalette();
-    } else if (event.key === "/" && !commandOpen && !/input|textarea|select/i.test(event.target.tagName) && !event.target.isContentEditable) {
+    } else if (event.key === "/" && !commandOpen && !paletteStudioOpen && !/input|textarea|select/i.test(event.target.tagName) && !event.target.isContentEditable) {
       event.preventDefault();
       openCommandPalette();
     }
@@ -854,8 +905,16 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
   window.addEventListener("blur", () => body.classList.remove("moon-cursor-hot"));
+  function scheduleSyncEnhancements() {
+    if (enhancementFrame !== null) return;
+    enhancementFrame = window.requestAnimationFrame(() => {
+      enhancementFrame = null;
+      syncEnhancements();
+    });
+  }
+
   if (app && "MutationObserver" in window) {
-    const observer = new MutationObserver(() => window.requestAnimationFrame(syncEnhancements));
+    const observer = new MutationObserver(scheduleSyncEnhancements);
     observer.observe(app, { childList: true, subtree: true });
   }
 
