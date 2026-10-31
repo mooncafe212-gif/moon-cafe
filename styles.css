@@ -2065,3 +2065,14 @@ html[lang="ar"] .moon-book-page-kicker{font-size:8px}
 @media print{
   .moon-menu-print-layout{display:block!important}
 }
+
+
+/* Keep the loader drink names moving quickly through a calm, short cycle. */
+.moon-loader-drinks span{animation-duration:1.2s}
+.moon-loader-drinks span:nth-child(2){animation-delay:.24s}
+.moon-loader-drinks span:nth-child(3){animation-delay:.48s}
+.moon-loader-drinks span:nth-child(4){animation-delay:.72s}
+.moon-loader-drinks span:nth-child(5){animation-delay:.96s}
+.moon-review-form,.moon-review-card{background:var(--white)}
+.footer-tour-link{display:inline-block;margin-top:10px;padding:0;border:0;background:transparent;color:#c7c1b7;text-align:start;font:inherit;font-size:11px;cursor:pointer}
+.footer-tour-link:hover{color:#fff}
