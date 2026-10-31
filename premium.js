@@ -204,6 +204,18 @@
   }
 
   function syncEnhancements() {
+    const admin=document.querySelector(".admin-shell,.login-screen");
+    if(admin){
+      commandOpen=false;
+      paletteStudioOpen=false;
+      document.querySelectorAll(".moon-command-overlay,.moon-palette-overlay,.moon-reading-progress,.moon-back-top,.moon-cursor-orbit,.moon-cursor-dot,.moon-cursor-drop,.moon-admin-utility").forEach(element=>element.remove());
+      document.querySelectorAll(".moon-interactive-copy,.moon-reveal,.moon-magnetic,.moon-tilt,.moon-tilt-active,.moon-glass,.moon-text-hot").forEach(element=>{
+        element.classList.remove("moon-interactive-copy","moon-reveal","moon-revealed","moon-magnetic","moon-tilt","moon-tilt-active","moon-glass","moon-text-hot");
+        ["--moon-copy-x","--moon-mx","--moon-my","--moon-rx","--moon-ry"].forEach(property=>element.style.removeProperty(property));
+      });
+      body.classList.remove("moon-cursor-hot","moon-text-cursor","moon-theme-changing");
+      return;
+    }
     addThemeControls();
     addProgressBar();
     addBackToTop();
@@ -729,6 +741,7 @@
   }, { passive: true });
 
   document.addEventListener("keydown", (event) => {
+    if(document.querySelector(".admin-shell,.login-screen"))return;
     if (event.key === "Tab" && (paletteStudioOpen || commandOpen)) {
       const dialog = document.querySelector(paletteStudioOpen ? ".moon-palette-dialog" : ".moon-command-dialog");
       const focusable = dialog ? Array.from(dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
@@ -794,12 +807,12 @@
   }
 
   document.addEventListener("pointerdown", (event) => {
-    if (!finePointer || reducedMotion || event.pointerType === "touch") return;
+    if (!finePointer || reducedMotion || event.pointerType === "touch" || document.querySelector(".admin-shell,.login-screen")) return;
     spawnCursorRipple(event.clientX, event.clientY);
   }, { passive: true });
 
   function processCursorPointerMove(event) {
-    if (!finePointer || reducedMotion || event.pointerType === "touch") return;
+    if (!finePointer || reducedMotion || event.pointerType === "touch" || document.querySelector(".admin-shell,.login-screen")) return;
     if (cursorRing) {
       if (!cursorHasMoved) {
         cursorX = cursorTargetX = event.clientX;
