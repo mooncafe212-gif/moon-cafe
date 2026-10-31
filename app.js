@@ -675,7 +675,7 @@ function notFoundPage() { return `${header()}<main><section class="page-hero not
 
 function cupLoadingScreen(label='Brewing a little MOON magic…') {
   const arabic=state.language==='ar';
-  return `<main class="moon-cup-loader boot-screen" aria-live="polite">
+  return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-cup-stage">
       <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
       <button type="button" class="moon-brew-cup" data-brew-cup aria-label="${arabic?'اضغط على الفنجان لتحريك القهوة':'Tap the cup to stir your coffee'}" aria-pressed="false">
@@ -698,8 +698,48 @@ function cupLoadingScreen(label='Brewing a little MOON magic…') {
         <span class="moon-cup-tap">${arabic?'حرّك قهوتك':'TAP TO STIR'}</span>
       </button>
     </div>
-    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>${esc(translatedText(label))}</strong><small>${arabic?'الأشياء الجميلة تستحق لحظة':'GOOD THINGS TAKE A MOMENT'}</small></div>
+    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong><small>${arabic?'الأشياء الجميلة تستحق لحظة':'GOOD THINGS TAKE A MOMENT'}</small></div>
+    <div class="moon-cup-footer">
+      <span class="moon-cup-progress" aria-hidden="true"><i></i></span>
+      <button type="button" class="moon-cup-skip" data-moon-skip-loader>${arabic?'تخطي المقدمة':'SKIP INTRO'} <span aria-hidden="true">↗</span></button>
+    </div>
   </main>`;
+}
+
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1500 : 3400;
+const MOON_BOOT_EXIT_MS = 460;
+let moonBootSkipRequested = false;
+let moonBootWaitResolve = null;
+let moonBootWaitTimer = 0;
+
+function waitForMoonBootIntro(startedAt) {
+  const remaining = Math.max(0, MOON_BOOT_MINIMUM_MS - (Date.now() - startedAt));
+  if (moonBootSkipRequested || remaining === 0) return Promise.resolve();
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(moonBootWaitTimer);
+      moonBootWaitTimer = 0;
+      moonBootWaitResolve = null;
+      resolve();
+    };
+    moonBootWaitResolve = finish;
+    moonBootWaitTimer = window.setTimeout(finish, remaining);
+  });
+}
+
+function skipMoonBootIntro() {
+  moonBootSkipRequested = true;
+  if (moonBootWaitResolve) moonBootWaitResolve();
+}
+
+async function dismissMoonBootLoader() {
+  const loader = document.querySelector('#app .moon-cup-loader');
+  if (!loader) return;
+  loader.classList.add('is-exiting');
+  await new Promise(resolve => window.setTimeout(resolve, MOON_BOOT_EXIT_MS));
 }
 
 function renderPublic() {
@@ -962,7 +1002,7 @@ function renderTourMarkup() {
 function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);} root.innerHTML=renderTourMarkup(); applyLanguageToDOM(root); }
 function completeTour() { localStorage.setItem(`moon-tour-v${state.settings.tourVersion||1}-done`,'1'); state.tourVisible=false; $('.tour-root')?.remove(); }
 
-async function ensureAdminSession() {
+async function ensureAdminSession({deferRender=false}={}) {
   if(!client||!state.route.startsWith('/moon-control'))return;
   state.adminLoading=true;
   $('#app').innerHTML=cupLoadingScreen('Checking your secure MOON session…');
@@ -989,9 +1029,10 @@ async function ensureAdminSession() {
     state.adminLoginMessage='Unable to verify the admin session. Check the Supabase connection and sign in again.';
   }
   state.adminLoading=false;
-  render();
+  if(deferRender)state.adminSection=sectionFromPath(state.route);
+  else render();
   subscribeToLiveUpdates();
-  if(state.session&&state.profile)await loadAdminData();
+  if(state.session&&state.profile)await loadAdminData({renderAfter:!deferRender});
 }
 async function loadAdminData({silent=false,renderAfter=true}={}) {
   if(!client||!state.session||!state.profile)return false;
@@ -1043,8 +1084,10 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
     if(!silent)toast('MOON Control could not refresh the latest café data. Your last saved data remains visible.','error');
   }finally{
     state.adminLoadBusy=false;
-    if(success&&renderAfter&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
-      state.realtimePending=false;applyBranding();renderPreservingViewport();
+    if(success&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
+      state.realtimePending=false;
+      applyBranding();
+      if(renderAfter)renderPreservingViewport();
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
@@ -1366,15 +1409,19 @@ window.addEventListener('popstate', async () => {
 });
 
 async function boot() {
+  const introStartedAt=Date.now();
   // Translate the static cup loader immediately for returning Arabic visitors.
   if(state.language==='ar')applyLanguageToDOM(document.body);
   state.route=currentRoute();
   if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
   if(state.route.startsWith('/moon-control')) {
-    if(client)await ensureAdminSession();
-    else {state.adminLoading=false;render();}
-  } else render();
+    if(client)await ensureAdminSession({deferRender:true});
+    else state.adminLoading=false;
+  }
+  await waitForMoonBootIntro(introStartedAt);
+  await dismissMoonBootLoader();
+  render();
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
@@ -1549,6 +1596,10 @@ async function uploadImageForField(input,file){
 }
 
 document.addEventListener('click', event => {
+  if(event.target.closest('[data-moon-skip-loader]')) {
+    skipMoonBootIntro();
+    return;
+  }
   const button = event.target.closest('[data-moon-language-toggle]');
   if (!button) return;
   event.preventDefault();
