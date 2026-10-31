@@ -284,5 +284,20 @@ assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorativ
 assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
 assert.match(app, /Make time for something good\./, 'The new MOON home headline must be in the app defaults.');
 assert.match(headlineSql, /Make time for something good\./, 'Existing starter headline content must be refreshed without overwriting owner custom copy.');
+
+assert.match(app, /function logoStudioMarkup\(/, 'Brand settings must include the MOON smart logo studio.');
+assert.match(app, /function removePlainLogoBackground\(/, 'Logo uploads must offer simple background removal.');
+assert.match(app, /function createDarkLogoVariant\(/, 'Logo uploads must generate a contrasting dark-theme variant.');
+assert.match(app, /function createLogoFavicon\(/, 'Logo uploads must generate a matching favicon.');
+assert.match(app, /function logoAccentFromCanvas\(/, 'Logo colours must inform the suggested café accent palette.');
+assert.match(app, /logoDarkUrl/, 'The light and dark logo asset URLs must be saved with brand settings.');
+assert.match(app, /storeLogoAsset\(darkBlob,'logo-dark'\)/, 'The generated dark version must be stored in staff-managed media.');
+assert.match(app, /data-logo-remove-background/, 'Background removal must be controllable from the logo editor.');
+assert.match(app, /function updateLogoStudio\(/, 'The editor must show updated previews for both themes.');
+assert.match(app, /document\.title = `\$\{s\.brandName \|\| 'MOON'\} Café`/, 'Runtime brand updates must not add slogans to the browser tab.');
+assert.match(app, /function brandMark\([\s\S]*moon-brand-logo-dark/, 'The website must swap the logo asset when the dark theme is active.');
+assert.match(styles, /body\.moon-dark \.moon-brand-logo-light/, 'The light logo must be hidden in dark mode.');
+assert.match(styles, /body\.moon-dark \.moon-brand-logo-dark/, 'The contrasting logo must be shown in dark mode.');
+assert.match(styles, /\.moon-logo-theme-previews/, 'MOON Control must preview both themes before publication.');
 assert.match(gitignore, /\.vercel/);
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
