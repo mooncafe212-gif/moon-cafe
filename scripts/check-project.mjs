@@ -232,6 +232,10 @@ assert.match(app, /data-menu-import-images/, 'Bulk import must accept matching p
 assert.match(app, /client\.storage\.from\(MOON_MEDIA_BUCKET\)\.upload\(/, 'Bulk product images must upload to the staff-managed media bucket.');
 assert.match(app, /is_published:publishNow&&row\.published/, 'Bulk imported products must remain unpublished unless explicitly approved.');
 assert.match(app, /function downloadMenuImportTemplate\(/, 'Bulk import must provide a CSV template.');
+assert.match(app, /const existingItem=state\.items\.find/, 'Bulk re-import must locate the existing item by name and category.');
+assert.match(app, /p_item_id:existingItem\?\.id\|\|null/, 'Bulk re-import must update the existing product rather than duplicate it.');
+assert.match(app, /updated\+\+/, 'Bulk import must report existing records that were updated with new photos.');
+
 
 
 assert.match(adminSql, /create table if not exists public\.promo_codes/i, 'Promo code schema must exist.');
