@@ -211,7 +211,7 @@ assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize 
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
 assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
-assert.match(app, /data-image-fallback=/, 'Product images must declare a safe fallback source.');
+assert.match(app, /function productArtwork\(item\)[\s\S]*aria-label/, 'Product artwork must be self-contained, accessible and not depend on blurry external fallbacks.');
 assert.match(app, /document\.addEventListener\('error'/, 'Image fallback handling must use delegated event listeners.');
 assert.match(app, /if\(!available\.length\)return ''/, 'Empty category filters must stay hidden when no menu items are published.');
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
@@ -353,6 +353,7 @@ assert.match(packageImportFunction, /categoryErrors/, 'The ZIP importer must rep
 
 assert.match(app, /function productArtwork\(item\)/, 'Every menu product must use scalable MOON artwork instead of low-resolution source thumbnails.');
 assert.match(app, /moon-book-cover-logo/, 'The printed menu cover must reuse the same logo component as the website header.');
+assert.match(app, /useMoonVectorFavicon/, 'The refreshed vector MOON favicon must replace the old raster default while preserving custom admin favicons.');
 assert.match(app, /productArtwork\(item\)/, 'Product cards and product detail views must share the same product artwork renderer.');
 assert.match(styles, /\.moon-product-artwork/, 'Product artwork must render crisply at responsive sizes.');
 assert.match(styles, /\.moon-menu-cover-logo/, 'The menu cover logo must receive the same brand treatment as the header.');
