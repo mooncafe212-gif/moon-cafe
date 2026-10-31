@@ -11,7 +11,7 @@ const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supab
 
 const AR_UI = {
   "Menu":"القائمة","Offers":"العروض","Our story":"قصتنا","Visit":"زورونا","EXPLORE MENU":"استكشف القائمة",
-  "A little slower. A little better.":"على مهل… بمذاق أفضل.","Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.":"قهوة محضّرة بعناية. استمتع بمذاقك المعتاد، واكتشف شيئًا جديدًا، وخذ وقتك للحظة هادئة.",
+  "A little slower. A little better.":"على مهل… بمذاق أفضل.","Make time for something good.":"اجعل وقتك لأشياء جميلة.","Thoughtfully made coffee, fresh favourites, and a calm place to pause.":"قهوة مُحضّرة بعناية، اختيارات طازجة، ومكان هادئ للاستراحة.","Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.":"قهوة محضّرة بعناية. استمتع بمذاقك المعتاد، واكتشف شيئًا جديدًا، وخذ وقتك للحظة هادئة.",
   "MADE FOR YOUR KIND OF MOMENT":"للحظتك الخاصة","EXPLORE THE MENU":"استكشف القائمة","SEE THE OFFERS":"اكتشف العروض",
   "A LITTLE MORE MOON":"المزيد من MOON","THE GOOD THINGS":"الأشياء الجميلة","Something special is always brewing.":"هناك دائمًا شيء مميز يُحضّر.","Check back for seasonal favourites and thoughtful little combinations from MOON.":"ترقّبوا نكهات موسمية وتوليفات مميزة من MOON.",
   "EXPLORE OFFERS":"استكشف العروض","A LITTLE SOMETHING EXTRA":"لمسة إضافية","DISCOVER THE OFFER":"اكتشف العرض",
@@ -448,14 +448,32 @@ window.MOON_SET_LANGUAGE = setMoonLanguage;
 window.MOON_LANGUAGE = () => savedLanguage();
 window.MOON_LOCALIZE = applyLanguageToDOM;
 
+Object.assign(AR_UI,{
+  "Guest reviews":"آراء الضيوف",
+  "Take a quick tour":"جولة سريعة",
+  "Insights & reviews":"الإحصاءات والتقييمات",
+  "Website visits":"زيارات الموقع",
+  "Menu views":"مشاهدات القائمة",
+  "Product interest":"اهتمام بالمنتجات",
+  "Reviews waiting":"تقييمات قيد المراجعة",
+  "Recorded sales":"المبيعات المسجلة",
+  "Daily visits":"الزيارات اليومية",
+  "Most viewed products":"المنتجات الأكثر مشاهدة",
+  "Best sellers":"الأكثر مبيعًا",
+  "Customer reviews":"تقييمات العملاء",
+  "APPROVE":"موافقة",
+  "HIDE":"إخفاء",
+  "Make time for something good.":"اجعل وقتك لأشياء جميلة."
+});
+
 const DEFAULT_SETTINGS = {
   brandName: 'MOON', tagline: 'CAFÉ · COFFEE · SLOW MOMENTS', currency: 'EGP', locale: 'en-EG',
   accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed',
-  heroTitle: 'A little slower. A little better.', heroDescription: 'Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.',
+  heroTitle: 'Make time for something good.', heroDescription: 'Thoughtfully made coffee, fresh favourites, and a calm place to pause.',
   heroImage: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=88',
   aboutTitle: 'Good coffee. Good company. A moment to yourself.',
   aboutText: 'MOON is a place for little rituals — carefully made drinks, thoughtful details, and time that feels like your own.',
-  address: '', phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
+  address: '', phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', logoDarkUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
 };
 
 const DEFAULT_CATEGORIES = [
@@ -479,10 +497,10 @@ const DEFAULT_OFFERS = [
   { id:'sample-offer-2',title:'An afternoon pause',slug:'afternoon-pause',description:'A chilled signature drink and a little something sweet.',offer_type:'bundle',offer_price:199,discount_amount:null,image_url:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85',terms:'Illustrative sample offer — confirm price, eligible items, dates and terms before launch.',status:'active',is_published:true,starts_at:null,ends_at:null }
 ];
 const DEFAULT_TOUR = [
-  { id:'tour-welcome',step_key:'welcome',title:'Welcome to MOON',body:'A little introduction to our menu, current offers, and the small details that make a visit easy.',icon:'◐',sort_order:1,is_published:true },
-  { id:'tour-menu',step_key:'menu',title:'Explore the menu',body:'Browse categories, search your favourites, and see prices before you visit.',icon:'☕',sort_order:2,is_published:true },
-  { id:'tour-offers',step_key:'offers',title:'Find something special',body:'Keep an eye on seasonal treats and limited-time combinations.',icon:'✦',sort_order:3,is_published:true },
-  { id:'tour-visit',step_key:'visit',title:'Come say hello',body:'Find the café details and opening hours before you make your way over.',icon:'⌁',sort_order:4,is_published:true }
+  { id:'tour-welcome',step_key:'welcome',title:'Welcome to MOON',body:'A little introduction to our menu, current offers, and the small details that make a visit easy.',icon:'◐',target_selector:'.home-hero',sort_order:1,is_published:true },
+  { id:'tour-menu',step_key:'menu',title:'Explore the menu',body:'Browse categories, search your favourites, and see prices before you visit.',icon:'☕',target_selector:'.product-grid',sort_order:2,is_published:true },
+  { id:'tour-offers',step_key:'offers',title:'Find something special',body:'Keep an eye on seasonal treats and limited-time combinations.',icon:'✦',target_selector:'.offer-band',sort_order:3,is_published:true },
+  { id:'tour-visit',step_key:'visit',title:'Come say hello',body:'Find the café details and opening hours before you make your way over.',icon:'⌁',target_selector:'.visit-band',sort_order:4,is_published:true }
 ];
 
 const state = {
@@ -494,9 +512,12 @@ const state = {
   publicSettingsLoaded: false, adminLoading: false, saving: false,
   publicLoadToken: 0, adminLoadBusy: false, adminLoadQueued: false,
   realtimeChannel: null, realtimeTimer: null, realtimeStatus: 'CONNECTING',
-  realtimePending: false, hasLiveContent: false, publicLoadError: ''
+  realtimePending: false, hasLiveContent: false, publicLoadError: '',
+  menuBookPageIndex: 0, menuImportRows: [], menuImportErrors: [],
+  reviews: [], analyticsEvents: [], adminReviews: [], insightsLoaded: false, insightsLoading: false
 };
 
+let modalReturnFocus = null;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -523,7 +544,7 @@ function applyBranding() {
   document.documentElement.style.setProperty('--ink', validColor(s.ink, DEFAULT_SETTINGS.ink));
   document.documentElement.style.setProperty('--paper', validColor(s.paper, DEFAULT_SETTINGS.paper));
   document.documentElement.style.setProperty('--accent-soft', `${validColor(s.accent, DEFAULT_SETTINGS.accent)}33`);
-  document.title = `${s.brandName || 'MOON'} Café — ${s.heroTitle || s.tagline || 'A little slower. A little better.'}`;
+  document.title = `${s.brandName || 'MOON'} Café`;
   const description = $('meta[name="description"]'); if (description) description.content = s.heroDescription || DEFAULT_SETTINGS.heroDescription;
   const theme = $('meta[name="theme-color"]'); if (theme) theme.content = s.paper || DEFAULT_SETTINGS.paper;
   let robots = $('meta[name="robots"]');
@@ -532,7 +553,12 @@ function applyBranding() {
   if (s.faviconUrl) { let icon = $('link[rel="icon"]'); if (!icon) { icon=document.createElement('link'); icon.rel='icon'; document.head.append(icon); } icon.href=safeImage(s.faviconUrl); }
 }
 function validColor(value, fallback) { return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : fallback; }
-function brandMark() { const s=state.settings; return s.logoUrl ? `<img src="${esc(safeImage(s.logoUrl))}" alt="${esc(s.brandName)} logo" style="width:36px;height:36px;object-fit:contain;border-radius:50%">` : '<span class="brand-symbol" aria-hidden="true">◐</span>'; }
+function brandMark() {
+  const s=state.settings;
+  if(!s.logoUrl)return '<span class="brand-symbol" aria-hidden="true">◐</span>';
+  const light=safeImage(s.logoUrl),dark=safeImage(s.logoDarkUrl||s.logoUrl);
+  return `<span class="moon-brand-logo" aria-hidden="true"><img class="moon-brand-logo-light" src="${esc(light)}" alt="" decoding="async"><img class="moon-brand-logo-dark" src="${esc(dark)}" alt="" decoding="async"></span>`;
+}
 function brandBlock(extraClass='') { const s=localizedSettings(state.settings); return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName)} homepage">${brandMark()}<span><span class="brand-name">${esc(s.brandName || 'MOON')}</span><span class="brand-sub">${esc(s.tagline || 'CAFÉ · COFFEE · SLOW MOMENTS')}</span></span></a>`; }
 function localizedSettings(source) {
   return new Proxy(source || {}, { get(target, prop) {
@@ -553,9 +579,42 @@ function toast(message, tone='success') {
   el.textContent=message; el.dataset.tone=tone; el.classList.add('show'); clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
 }
 function setRoute(route, options={}) {
-  const target=pathFor(route); if (target!==location.pathname) history.pushState({},'',target);
-  state.route=normalizePath(target); state.modal=null; state.tourVisible=false; render(); window.scrollTo({top:0,behavior:options.instant?'auto':'smooth'});
+  const target=pathFor(route);
+  if(target!==location.pathname)history.pushState({},'',target);
+  state.route=normalizePath(target);
+  state.modal=null;
+  modalReturnFocus=null;
+  state.tourVisible=false;
+  render();
+  if(!state.route.startsWith('/moon-control'))trackSiteEvent('page_view',state.route);
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduceMotion&&!options.instant) {
+    const arrivingPage=$('#app main:not(.moon-cup-loader)');
+    arrivingPage?.classList.add('moon-route-arrive');
+  }
+  window.scrollTo({top:0,behavior:options.instant||reduceMotion?'auto':'smooth'});
 }
+
+function analyticsSessionId() {
+  try {
+    let id=localStorage.getItem('moon-analytics-session');
+    if(!id){id=crypto.randomUUID();localStorage.setItem('moon-analytics-session',id);}
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+async function trackSiteEvent(eventType,pagePath=state.route,itemId=null) {
+  if(!client||state.route.startsWith('/moon-control')||state.sampleMode)return;
+  if(!['page_view','product_view','menu_search'].includes(eventType))return;
+  try{
+    const payload={event_type:eventType,page_path:String(pagePath||'/').slice(0,160),session_id:analyticsSessionId()};
+    if(eventType==='product_view'&&itemId)payload.menu_item_id=itemId;
+    const {error}=await client.from('site_analytics_events').insert(payload);
+    if(error)console.debug('MOON analytics event skipped:',error.message);
+  }catch(error){console.debug('MOON analytics is unavailable:',error);}
+}
+let moonSearchAnalyticsTimer=null;
 async function audit(action, entityType, entityId='', summary='') {
   if (!client || !state.session?.user?.id) return;
   try { await client.from('audit_logs').insert({ actor_id:state.session.user.id, action, entity_type:entityType, entity_id:String(entityId||''), summary:String(summary||'').slice(0,500) }); } catch (err) { console.warn('Audit write failed',err); }
@@ -564,6 +623,7 @@ async function audit(action, entityType, entityId='', summary='') {
 async function loadContent({silent=false}={}) {
   const loadToken=++state.publicLoadToken;
   state.sampleMode=!client;
+  state.reviews=[];
   if(!client){state.publicLoadError='';applyBranding();return;}
   try{
     const [settingsRes,categoryRes,itemRes,offerRes,tourRes]=await Promise.all([
@@ -592,6 +652,9 @@ async function loadContent({silent=false}={}) {
     state.items=dbItems.map(item=>({...item,variants:variantMap.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=offerRes.data||[];
     state.tourSteps=tourRes.data||[];
+    const reviewsResult=await client.from('customer_reviews').select('id,display_name,rating,message,locale,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(30);
+    if(reviewsResult.error)console.warn('Approved MOON reviews could not be loaded:',reviewsResult.error.message);
+    else state.reviews=reviewsResult.data||[];
     state.sampleMode=false;state.connected=true;state.hasLiveContent=true;state.publicLoadError='';
   }catch(error){
     if(loadToken!==state.publicLoadToken)return;
@@ -611,14 +674,24 @@ function announcementBar() {
   // The global announcement strip is intentionally retired; never reinsert it on route changes.
   return '';
 }
+function setMobileNavigation(open, button=document.querySelector('.mobile-toggle')) {
+  const nav=$('#main-nav');
+  if(!nav||!button)return;
+  nav.classList.toggle('open',Boolean(open));
+  button.setAttribute('aria-expanded',String(Boolean(open)));
+  button.setAttribute('aria-label',open?'Close navigation':'Open navigation');
+  button.textContent=open?'×':'☰';
+  if(open) window.requestAnimationFrame(()=>nav.querySelector('a[href]')?.focus());
+  else if(nav.contains(document.activeElement)) button.focus();
+}
 function header(active='') {
   return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
     <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/about" data-link class="${active==='about'?'active':''}">Our story</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>`;
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-controls="main-nav" aria-expanded="false">☰</button></div></header>`;
 }
 function footer() {
   const s=localizedSettings(state.settings);
-  return `<footer class="site-footer"><div class="footer-main"><div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p></div><div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/about" data-link>Our story</a><a href="/visit" data-link>Visit MOON</a></div><div class="footer-col"><h4>FIND US</h4>${s.address?`<p>${esc(s.address)}</p>`:'<p>Visit details coming soon.</p>'}${s.phone?`<a href="tel:${esc(s.phone.replace(/[^+\\d]/g,''))}">${esc(s.phone)}</a>`:''}${s.instagram?`<a href="${esc(safeExternal(s.instagram))}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>`:''}${s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div></footer>`;
+  return `<footer class="site-footer"><div class="footer-main"><div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p></div><div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/about" data-link>Our story</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div><div class="footer-col"><h4>FIND US</h4>${s.address?`<p>${esc(s.address)}</p>`:'<p>Visit details coming soon.</p>'}${s.phone?`<a href="tel:${esc(s.phone.replace(/[^+\\d]/g,''))}">${esc(s.phone)}</a>`:''}${s.instagram?`<a href="${esc(safeExternal(s.instagram))}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>`:''}${s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div></footer>`;
 }
 function safeExternal(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)?u.href:'#'; } catch { return '#'; } }
 function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
@@ -627,14 +700,215 @@ function sampleNotice() {
   return state.sampleMode ? `<div class="preview-ribbon"><span class="preview-dot"></span><span>Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.</span></div>` : '';
 }
 function productTag(item) { const tags=item.tags||[]; const t=tags.find(x=>['bestseller','popular','signature','new','seasonal','fresh'].includes(String(x).toLowerCase())); const shown=t&&state.language==='ar'?translatedText(t):t; return item.is_featured ? `<span class="product-tag">${esc(shown||(state.language==='ar'?'من اختيارات MOON':'MOON favourite'))}</span>` : (t?`<span class="product-tag">${esc(shown)}</span>`:''); }
+function normalizeMenuSearch(value) {
+  return String(value||'').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+    .toLocaleLowerCase().replace(/\s+/g,' ').trim();
+}
+function menuSearchCorpus(item) {
+  const category=state.categories.find(c=>c.id===item.category_id)||state.categories.find(c=>c.slug===item.category_slug);
+  return normalizeMenuSearch([
+    item.name,item.name_ar,item.description,item.description_ar,item.slug,
+    ...(item.tags||[]),...(item.allergens||[]),
+    category?.name,category?.name_ar,category?.description,category?.description_ar
+  ].filter(Boolean).join(' '));
+}
+function visibleMenuItems() {
+  const query=normalizeMenuSearch(state.menuSearch);
+  return state.items.filter(item=>item.is_available!==false &&
+    (state.activeCategory==='all'||item.category_slug===state.activeCategory) &&
+    (!query||menuSearchCorpus(item).includes(query)));
+}
+
+const MOON_BOOK_PAGE_SIZE = 5;
+function menuBookPages(items=visibleMenuItems()) {
+  const orderedCategories=state.categories.slice().sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+  const groups=orderedCategories.map(category=>({
+    category,
+    items:items.filter(item=>item.category_id===category.id||item.category_slug===category.slug)
+  })).filter(group=>group.items.length);
+  const uncategorized=items.filter(item=>!orderedCategories.some(category=>item.category_id===category.id||item.category_slug===category.slug));
+  if(uncategorized.length)groups.push({category:{name:state.language==='ar'?'أصناف أخرى':'More to enjoy',name_ar:'أصناف أخرى',description:'',description_ar:''},items:uncategorized});
+  const pages=[{type:'cover'}];
+  groups.forEach(group=>{
+    for(let offset=0;offset<group.items.length;offset+=MOON_BOOK_PAGE_SIZE){
+      pages.push({type:'category',category:group.category,items:group.items.slice(offset,offset+MOON_BOOK_PAGE_SIZE),part:Math.floor(offset/MOON_BOOK_PAGE_SIZE)+1});
+    }
+  });
+  if(!items.length)pages.push({type:'empty',items:[]});
+  return pages;
+}
+function menuBookNumber(value) {
+  return new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en-EG',{useGrouping:false}).format(value);
+}
+function menuBookPrice(item) {
+  const currency=item.currency||state.settings.currency||'EGP';
+  return item.variants?.length
+    ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(variant=>Number(variant.price))),currency)
+    : money(item.base_price,currency);
+}
+function menuBookProduct(item) {
+  const name=localizedContent(item,'name','name_ar');
+  const description=localizedContent(item,'description','description_ar');
+  const tags=(item.tags||[]).slice(0,2).map(tag=>translatedText(tag,state.language)).filter(Boolean);
+  return `<button type="button" class="moon-book-item" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(state.language==='ar'?'عرض تفاصيل '+name:'View '+name+' details')}">
+    <span class="moon-book-item-image">${item.image_url?`<img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=75">`:'<span aria-hidden="true">◐</span>'}</span>
+    <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
+    <span class="moon-book-item-price">${esc(menuBookPrice(item))}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
+  </button>`;
+}
+function menuBookPageMarkup(page,index,total,settings,pages) {
+  const number=menuBookNumber(index+1);
+  const brand=esc(settings.brandName||'MOON');
+  const footer=`<footer class="moon-book-page-footer"><span>${brand} · ${state.language==='ar'?'لحظات على مهل':'GOOD THINGS, UNHURRIED'}</span><span>${number}</span></footer>`;
+  if(page.type==='cover'){
+    const contents=[];
+    const seen=new Set();
+    pages.forEach((entry,pageIndex)=>{
+      if(entry.type!=='category')return;
+      const key=entry.category?.id||entry.category?.slug||entry.category?.name;
+      if(seen.has(key))return;
+      seen.add(key);
+      contents.push(`<button type="button" data-action="book-jump-category" data-book-index="${pageIndex}"><span>${esc(localizedContent(entry.category,'name','name_ar'))}</span><i>${menuBookNumber(pageIndex+1)}</i></button>`);
+    });
+    const title=settings.menuPageTitle|| (state.language==='ar'?'قائمة MOON':'The menu');
+    const intro=settings.menuPageIntro|| (state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.');
+    return `<article class="moon-book-page moon-book-page-cover" aria-label="${state.language==='ar'?'غلاف وفهرس القائمة':'Menu cover and contents'}">
+      <div class="moon-book-page-kicker"><span>${brand} / ${state.language==='ar'?'قائمة المقهى':'CAFÉ MENU'}</span><span>${state.language==='ar'?'إصدار':'EDITION'} · ${new Date().getFullYear()}</span></div>
+      <div class="moon-book-cover-art"><span class="moon-book-moon" aria-hidden="true">◐</span><span class="moon-book-orbit" aria-hidden="true"></span><span class="moon-book-star" aria-hidden="true">✳</span></div>
+      <div class="moon-book-cover-copy"><span class="moon-book-overline">${state.language==='ar'?'القائمة':'THE MENU'}</span><h2>${esc(title)}</h2><p>${esc(intro)}</p></div>
+      <div class="moon-book-contents"><div class="moon-book-contents-head"><span>${state.language==='ar'?'دليل الأقسام':'TABLE OF CONTENTS'}</span><i>${menuBookNumber(contents.length)} ${state.language==='ar'?'أقسام':'SECTIONS'}</i></div>${contents.length?contents.join(''):`<p>${state.language==='ar'?'ستظهر الأقسام هنا عند إضافة الأصناف.':'Menu chapters will appear here as items are added.'}</p>`}</div>
+      ${footer}
+    </article>`;
+  }
+  if(page.type==='empty'){
+    return `<article class="moon-book-page moon-book-page-empty" aria-label="${state.language==='ar'?'لا توجد أصناف':'No menu items'}">
+      <div class="moon-book-page-kicker"><span>${brand}</span><span>${state.language==='ar'?'القائمة':'THE MENU'}</span></div>
+      <div class="moon-book-empty-mark">◐</div><h2>${state.language==='ar'?'القائمة قيد التحضير':'A little more is brewing.'}</h2>
+      <p>${state.language==='ar'?'ستظهر أصناف القائمة هنا عند نشرها من لوحة الإدارة.':'Published café items will appear here once they are added in MOON Control.'}</p>${footer}
+    </article>`;
+  }
+  const category=page.category||{};
+  const heading=localizedContent(category,'name','name_ar')||(state.language==='ar'?'القائمة':'The menu');
+  const description=localizedContent(category,'description','description_ar');
+  return `<article class="moon-book-page moon-book-page-category" aria-label="${esc(heading)}">
+    <div class="moon-book-page-kicker"><span>${brand} / ${state.language==='ar'?'الفصل':'CHAPTER'} ${menuBookNumber(index)}</span><span>${state.language==='ar'?'مختارات MOON':'A MOON SELECTION'}</span></div>
+    <header class="moon-book-category-heading"><span class="moon-book-overline">${state.language==='ar'?'من قائمة MOON':'FROM THE MOON MENU'} ${page.part>1?`· ${state.language==='ar'?'تابع':'CONTINUED'}`:''}</span><h2>${esc(heading)}</h2>${description?`<p>${esc(description)}</p>`:''}<span class="moon-book-heading-rule" aria-hidden="true">✳</span></header>
+    <div class="moon-book-items">${(page.items||[]).map(menuBookProduct).join('')}</div>
+    ${footer}
+  </article>`;
+}
+function menuBookMarkup(items=visibleMenuItems()) {
+  const pages=menuBookPages(items);
+  const maxIndex=Math.max(0,pages.length-1);
+  const current=Math.max(0,Math.min(Number(state.menuBookPageIndex)||0,maxIndex));
+  state.menuBookPageIndex=current;
+  const settings=localizedSettings(state.settings);
+  const single=window.matchMedia('(max-width: 760px)').matches;
+  const step=single?1:2;
+  const previous=current>0;
+  const next=current+step<pages.length;
+  const left=menuBookPageMarkup(pages[current],current,pages.length,settings,pages);
+  const right=pages[current+1]?menuBookPageMarkup(pages[current+1],current+1,pages.length,settings,pages):'<article class="moon-book-page moon-book-page-blank" aria-hidden="true"></article>';
+  const counter=single?`${menuBookNumber(current+1)} / ${menuBookNumber(pages.length)}`:`${menuBookNumber(current+1)}–${menuBookNumber(Math.min(current+2,pages.length))} / ${menuBookNumber(pages.length)}`;
+  const chapters=[];
+  const seen=new Set();
+  pages.forEach((page,index)=>{
+    if(page.type!=='category')return;
+    const key=page.category?.id||page.category?.slug||page.category?.name;
+    if(seen.has(key))return;
+    seen.add(key);
+    chapters.push(`<button type="button" data-action="book-jump-category" data-book-index="${index}" class="moon-book-chapter">${esc(localizedContent(page.category,'name','name_ar'))}</button>`);
+  });
+  const controls=`<div class="moon-book-page-controls" role="group" aria-label="${state.language==='ar'?'التنقل بين صفحات القائمة':'Menu page controls'}">
+    <button type="button" data-action="book-prev" ${previous?'':'disabled'} aria-label="${state.language==='ar'?'الصفحة السابقة':'Previous page'}">← <span>${state.language==='ar'?'السابق':'PREVIOUS'}</span></button>
+    <span id="moon-book-counter" aria-live="polite">${counter}</span>
+    <button type="button" data-action="book-next" ${next?'':'disabled'} aria-label="${state.language==='ar'?'الصفحة التالية':'Next page'}"><span>${state.language==='ar'?'التالي':'NEXT'}</span> →</button>
+  </div>`;
+  return `<div id="moon-menu-book" class="moon-menu-book">
+    <div class="moon-book-toolbar"><div><span class="moon-book-toolbar-mark">◐</span><span><strong>${esc(settings.brandName||'MOON')}</strong><small>${state.language==='ar'?'القائمة الرسمية':'THE HOUSE MENU'}</small></span></div><span class="moon-book-toolbar-note">${state.language==='ar'?'تصفّح الفصول واقلب الصفحات':'BROWSE CHAPTERS · TURN THE PAGE'}</span><button type="button" class="moon-book-print" data-moon-print-menu>${state.language==='ar'?'طباعة القائمة':'PRINT MENU'} ↗</button></div>
+    ${chapters.length?`<nav class="moon-book-chapters" aria-label="${state.language==='ar'?'أقسام القائمة':'Menu chapters'}">${chapters.join('')}</nav>`:''}
+    <div class="moon-book-stage" id="moon-book-stage" dir="${state.language==='ar'?'rtl':'ltr'}"><div class="moon-book-spread"><div class="moon-book-page-left">${left}</div><div class="moon-book-page-right">${right}</div></div></div>
+    ${controls}
+    <div class="moon-book-print-layout" aria-hidden="true">${pages.map((page,index)=>menuBookPageMarkup(page,index,pages.length,settings,pages)).join('')}</div>
+  </div>`;
+}
+function updateMenuBook() {
+  const current=$('#moon-menu-book');
+  if(current)current.outerHTML=menuBookMarkup(visibleMenuItems());
+}
+let menuBookTurning=false;
+function turnMenuBook(direction) {
+  if(menuBookTurning||!['next','prev'].includes(direction))return;
+  const pages=menuBookPages();
+  const single=window.matchMedia('(max-width: 760px)').matches;
+  const step=single?1:2;
+  const from=Math.max(0,Math.min(Number(state.menuBookPageIndex)||0,pages.length-1));
+  const to=direction==='next'?(from+step<pages.length?from+step:from):Math.max(0,from-step);
+  if(to===from)return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){state.menuBookPageIndex=to;updateMenuBook();return;}
+  const stage=$('#moon-book-stage');
+  if(!stage)return;
+  const settings=localizedSettings(state.settings);
+  const sourceIndex=direction==='next'?(single?from:from+1):from;
+  const targetIndex=direction==='next'?(single?from+1:from+2):Math.max(0,from-1);
+  const front=menuBookPageMarkup(pages[sourceIndex]||{type:'empty'},sourceIndex,pages.length,settings,pages);
+  const back=menuBookPageMarkup(pages[targetIndex]||{type:'empty'},targetIndex,pages.length,settings,pages);
+  const sheet=document.createElement('div');
+  sheet.className=`moon-book-flip-sheet turn-${direction}${single?' is-single':''}`;
+  sheet.innerHTML=`<div class="moon-book-flip-face moon-book-flip-front">${front}</div><div class="moon-book-flip-face moon-book-flip-back">${back}</div>`;
+  stage.appendChild(sheet);
+  menuBookTurning=true;
+  const finish=()=>{
+    if(!menuBookTurning)return;
+    menuBookTurning=false;
+    state.menuBookPageIndex=to;
+    updateMenuBook();
+  };
+  sheet.addEventListener('transitionend',event=>{if(event.target===sheet&&event.propertyName==='transform')finish();});
+  requestAnimationFrame(()=>sheet.classList.add('is-turning'));
+  window.setTimeout(finish,900);
+}
 function productCard(item) {
   const itemName=localizedContent(item,'name','name_ar');
   const itemDescription=localizedContent(item,'description','description_ar');
-  const price = item.variants?.length ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(v=>Number(v.price)))) : money(item.base_price,item.currency||state.settings.currency);
+  const price=item.variants?.length
+    ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(v=>Number(v.price))))
+    : money(item.base_price,item.currency||state.settings.currency);
   const accessibleName=state.language==='ar'?'عرض تفاصيل '+itemName:'View '+itemName+' details';
-  return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-label="${esc(accessibleName)}"><div class="product-image"><img loading="lazy" src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80'">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</div><div class="product-info"><div class="product-top"><h3>${esc(itemName)}</h3><span class="product-price">${esc(price)}</span></div><p>${esc(itemDescription)}</p><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'Explore details'} <span>↗</span></span></div></button>`;
+  return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}">
+    <span class="product-image"><img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
+    <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${esc(price)}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
+  </button>`;
 }
-function productGrid(items, emptyText='No menu items to show yet.') { return items.length ? `<div class="product-grid">${items.map(productCard).join('')}</div>` : `<div class="empty-state"><span>◐</span><h3>Nothing here just yet</h3><p>${esc(emptyText)}</p></div>`; }
+function productGrid(items, emptyText='No menu items to show yet.') {
+  return items.length
+    ? `<div class="product-grid">${items.map(productCard).join('')}</div>`
+    : `<div class="empty-state"><span>◐</span><h3>${state.language==='ar'?'لا توجد أصناف هنا بعد':'Nothing here just yet'}</h3><p>${esc(emptyText)}</p></div>`;
+}
+function updateMenuResults() {
+  const visible=visibleMenuItems();
+  const results=$('#menu-results');
+  if(results){state.menuBookPageIndex=0;results.innerHTML=menuBookMarkup(visible);}
+  const count=$('.menu-result-count');
+  if(count)count.textContent=state.language==='ar'
+    ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
+    : `${visible.length} ${visible.length===1?'item':'items'} to explore`;
+  $$('.category-pills [data-category]').forEach(button=>{
+    const selected=button.dataset.category===state.activeCategory;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-pressed',String(selected));
+  });
+  return visible;
+}
+function closeActiveModal() {
+  state.modal=null;
+  $('.modal-root')?.remove();
+  const opener=modalReturnFocus;
+  modalReturnFocus=null;
+  if(opener?.isConnected)window.requestAnimationFrame(()=>opener.focus());
+}
 function liveOffers() { const now=Date.now(); return state.offers.filter(o=>o.is_published!==false && o.status!=='paused' && (!o.starts_at || Date.parse(o.starts_at)<=now) && (!o.ends_at || Date.parse(o.ends_at)>=now)); }
 function offerCard(offer) {
   const title=localizedContent(offer,'title','title_ar');
@@ -648,7 +922,12 @@ function offerCard(offer) {
 function formatDate(value) { try { return new Intl.DateTimeFormat(state.language === 'ar' ? 'ar-EG' : (state.settings.locale||'en-EG'),{day:'numeric',month:'short'}).format(new Date(value)); } catch { return ''; } }
 function categoryPills() {
   const allLabel=state.language==='ar'?'كل القائمة':'All menu';
-  return `<div class="category-pills"><button class="${state.activeCategory==='all'?'active':''}" data-action="category-filter" data-category="all">${allLabel}</button>${state.categories.map(c=>`<button class="${state.activeCategory===c.slug?'active':''}" data-action="category-filter" data-category="${esc(c.slug)}">${esc(localizedContent(c,'name','name_ar'))}</button>`).join('')}</div>`;
+  const available=state.items.filter(item=>item.is_available!==false);
+  const visibleCategories=state.categories.filter(category=>available.some(item=>item.category_slug===category.slug));
+  if(!available.length)return '';
+  const number=value=>new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(value);
+  const button=(slug,label,count)=>`<button type="button" class="${state.activeCategory===slug?'active':''}" data-action="category-filter" data-category="${esc(slug)}" aria-pressed="${String(state.activeCategory===slug)}"><span>${esc(label)}</span><small>${number(count)}</small></button>`;
+  return `<div class="category-pills" role="group" aria-label="${state.language==='ar'?'تصفية أصناف القائمة':'Filter menu categories'}">${button('all',allLabel,available.length)}${visibleCategories.map(c=>button(c.slug,localizedContent(c,'name','name_ar'),available.filter(item=>item.category_slug===c.slug).length)).join('')}</div>`;
 }
 function homePage() {
   const s=localizedSettings(state.settings); const featured=state.items.filter(i=>i.is_featured && i.is_available!==false).slice(0,4); const picks=featured.length?featured:state.items.filter(i=>i.is_available!==false).slice(0,4); const offers=liveOffers(); const firstOffer=offers[0];
@@ -660,9 +939,15 @@ function homePage() {
 }
 function menuPage() {
   const s=localizedSettings(state.settings);
-  const visible=state.items.filter(item=>item.is_available!==false && (state.activeCategory==='all' || item.category_slug===state.activeCategory) && (!state.menuSearch || `${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));
-  const year=new Date().getFullYear();
-  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section"><div class="moon-menu-paper"><div class="moon-menu-paper-head"><span class="moon-menu-brand"><span class="moon-menu-mark" aria-hidden="true">◐</span><span><strong>${esc(s.brandName||'MOON')}</strong><small>COFFEE · KITCHEN · SLOW MOMENTS</small></span></span><span class="moon-menu-edition">THE MENU <i>NO. ${String(year).slice(-2)}</i></span><button type="button" class="moon-menu-print" data-moon-print-menu>PRINT MENU ↗</button></div><div class="moon-menu-ornament" aria-hidden="true"><span>✳</span></div><div class="moon-menu-paper-intro"><span>MADE WITH CARE</span><span class="menu-result-count">${visible.length} ${visible.length===1?'item':'items'} TO EXPLORE</span><span>TAKE YOUR TIME</span></div><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="Find a drink, a treat, a favourite…" aria-label="Search the menu"><kbd>SEARCH</kbd></div><div class="menu-tools-note">PRICES IN ${esc(s.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results" aria-live="polite">${productGrid(visible,'Try another search or select a different category.')}</div><div class="moon-menu-paper-footer"><span>GOOD COFFEE. UNHURRIED MOMENTS.</span><span>${esc(s.brandName||'MOON')} CAFÉ · ${year}</span></div></div></section></main>${footer()}`;
+  state.menuBookPageIndex=0;
+  const visible=visibleMenuItems();
+  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section">
+    <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
+    <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
+      <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
+      ${categoryPills()}<div id="menu-results" aria-live="polite">${menuBookMarkup(visible)}</div>
+    </div>
+  </section></main>${footer()}`;
 }
 function offersPage() {
   const s=localizedSettings(state.settings);
@@ -670,41 +955,87 @@ function offersPage() {
 }
 function aboutPage() { const s=localizedSettings(state.settings); return `${header('about')}${sampleNotice()}<main class="moon-about-page"><section class="page-hero"><div class="eyebrow">${esc(s.aboutPageEyebrow||DEFAULT_SETTINGS.aboutPageEyebrow)}</div><h1 class="serif">${esc(s.aboutPageTitle||DEFAULT_SETTINGS.aboutPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p></section><section class="section"><div class="page-split"><div class="page-photo" style="background-image:url(&quot;${esc(safeImage(s.aboutPageImage))}&quot;)"></div><div class="page-copy"><div class="eyebrow">${esc(s.homeStoryEyebrow||DEFAULT_SETTINGS.homeStoryEyebrow)}</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>${esc(s.aboutPageBody||DEFAULT_SETTINGS.aboutPageBody)}</p><p>${esc((s.aboutPageSecondParagraph||DEFAULT_SETTINGS.aboutPageSecondParagraph).replace(/MOON/g,s.brandName||'MOON'))}</p><a class="button" href="/menu" data-link>FIND YOUR FAVOURITE <span>↗</span></a></div></div></section><section class="section"><div class="quote-block"><p>“${esc(s.aboutPageQuote||DEFAULT_SETTINGS.aboutPageQuote)}”</p></div></section></main>${footer()}`; }
 function visitPage() { const s=localizedSettings(state.settings); const canMap=Boolean(s.address && !s.address.toLowerCase().includes('add the café address')); return `${header('visit')}${sampleNotice()}<main class="moon-visit-page"><section class="page-hero"><div class="eyebrow">${esc(s.visitPageEyebrow||DEFAULT_SETTINGS.visitPageEyebrow)}</div><h1 class="serif">${esc(s.visitPageTitle||DEFAULT_SETTINGS.visitPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.visitPageIntro||DEFAULT_SETTINGS.visitPageIntro)}</p></section><section class="section"><div class="page-split"><div class="page-copy"><div class="eyebrow">THE PRACTICAL DETAILS</div><h2 class="serif">${esc(s.visitSectionTitle||DEFAULT_SETTINGS.visitSectionTitle).replace(/\n/g,'<br>')}</h2><div class="detail-list"><div class="detail-row"><span>ADDRESS</span><strong>${esc(s.address||'Address to be confirmed')}</strong></div><div class="detail-row"><span>OPENING HOURS</span><strong>${esc(s.openingHours||'Hours to be confirmed')}</strong></div>${s.phone?`<div class="detail-row"><span>PHONE</span><strong><a href="tel:${esc(s.phone.replace(/[^+\d]/g,''))}">${esc(s.phone)}</a></strong></div>`:''}${s.contactEmail?`<div class="detail-row"><span>EMAIL</span><strong><a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a></strong></div>`:''}</div><div class="hero-actions">${canMap?`<a class="button" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}">GET DIRECTIONS ↗</a>`:''}${s.whatsapp?`<a class="button secondary" target="_blank" rel="noopener noreferrer" href="${esc(whatsappUrl(s.whatsapp))}">MESSAGE US ↗</a>`:''}</div></div><div class="page-photo visit-photo" style="background-image:url(&quot;${esc(safeImage(s.visitPageImage))}&quot;)"></div></div></section></main>${footer()}`; }
+function reviewSummary() {
+  const reviews=state.reviews||[];
+  if(!reviews.length)return `<div class="moon-review-summary"><span class="moon-review-stars" aria-label="No approved ratings yet">☆☆☆☆☆</span><span>${state.language==='ar'?'كن أول من يشارك رأيه':'Be the first to share a review'}</span></div>`;
+  const average=reviews.reduce((sum,item)=>sum+Number(item.rating||0),0)/reviews.length;
+  return `<div class="moon-review-summary"><span class="moon-review-stars" aria-label="${average.toFixed(1)} out of 5">${'★'.repeat(Math.round(average))}${'☆'.repeat(5-Math.round(average))}</span><strong>${average.toFixed(1)}/5</strong><span>${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en-EG').format(reviews.length)} ${state.language==='ar'?'تقييمات معتمدة':'approved guest reviews'}</span></div>`;
+}
+function reviewsPage() {
+  const reviews=state.reviews||[];
+  return `${header()} ${sampleNotice()}<main class="moon-reviews-page">
+    <section class="page-hero"><div class="eyebrow">${state.language==='ar'?'آراؤكم تهمنا':'A NOTE FROM OUR GUESTS'}</div><h1 class="serif">${state.language==='ar'?'لحظتكم، رأيكم.':'Your moment. Your thoughts.'}</h1><p>${state.language==='ar'?'أخبرنا عن زيارتك إلى MOON. نراجع كل مشاركة قبل عرضها للعامة.':'Tell us about your MOON visit. Every review is checked by our team before it appears publicly.'}</p>${reviewSummary()}</section>
+    <section class="section moon-review-layout"><div class="moon-review-form-wrap"><div class="eyebrow">${state.language==='ar'?'شاركنا رأيك':'LEAVE A REVIEW'}</div><h2 class="serif">${state.language==='ar'?'كيف كانت زيارتك؟':'How was your visit?'}</h2><p>${state.language==='ar'?'تقييمك يساعدنا على تقديم تجربة أفضل.':'Your feedback helps us make every visit better.'}</p>
+      ${client&&!state.sampleMode?`<form id="customer-review-form" class="moon-review-form">
+        <div class="field"><label>${state.language==='ar'?'تقييمك':'YOUR RATING'}</label><div class="moon-rating-input" role="radiogroup" aria-label="${state.language==='ar'?'اختر عدد النجوم':'Choose a star rating'}">${[5,4,3,2,1].map(value=>`<label><input type="radio" name="rating" value="${value}" required><span aria-hidden="true">★</span><small>${value}</small></label>`).join('')}</div></div>
+        <div class="field"><label for="review-name">${state.language==='ar'?'الاسم (اختياري)':'NAME (OPTIONAL)'}</label><input id="review-name" name="display_name" maxlength="80" placeholder="${state.language==='ar'?'اسمك':'Your name'}"></div>
+        <div class="field"><label for="review-message">${state.language==='ar'?'رسالتك (اختياري)':'YOUR REVIEW (OPTIONAL)'}</label><textarea id="review-message" name="message" rows="4" maxlength="1000" placeholder="${state.language==='ar'?'ما أكثر ما أعجبك؟':'What did you enjoy most?'}"></textarea></div>
+        <div class="moon-review-honeypot" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <button type="submit" class="button">${state.language==='ar'?'إرسال التقييم':'SUBMIT REVIEW'} ↗</button><p id="review-feedback" class="error-text" role="status"></p>
+        <small>${state.language==='ar'?'لن يظهر تقييمك إلا بعد مراجعته والموافقة عليه.':'Your review stays private until a MOON administrator approves it.'}</small>
+      </form>`:`<div class="notice">${state.language==='ar'?'تعذر الاتصال بنموذج التقييم. يرجى المحاولة لاحقًا.':'The review form is temporarily unavailable. Please try again later.'}</div>`}
+    </div><div class="moon-approved-reviews"><div class="eyebrow">${state.language==='ar'?'من ضيوفنا':'APPROVED GUEST REVIEWS'}</div><h2 class="serif">${state.language==='ar'?'كلمات نعتز بها':'Kind words, shared.'}</h2>
+      ${reviews.length?`<div class="moon-review-list">${reviews.slice(0,12).map(review=>`<article class="moon-review-card"><div class="moon-review-card-top"><span class="moon-review-stars">${'★'.repeat(Number(review.rating))}${'☆'.repeat(5-Number(review.rating))}</span><time datetime="${esc(review.created_at)}">${esc(new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{day:'numeric',month:'short',year:'numeric'}).format(new Date(review.created_at)))}</time></div>${review.message?`<p>${esc(review.message)}</p>`:''}<strong>${esc(review.display_name||'MOON Guest')}</strong></article>`).join('')}</div>`:`<div class="moon-review-empty"><span>✳</span><p>${state.language==='ar'?'ستظهر هنا التقييمات المعتمدة من ضيوفنا.':'Approved guest reviews will appear here.'}</p></div>`}
+    </div></section></main>${footer()}`;
+}
 function notFoundPage() { return `${header()}<main><section class="page-hero not-found"><div class="eyebrow">A LITTLE OFF COURSE</div><h1 class="serif">Lost in the<br>moonlight<span>.</span></h1><p>We couldn't find that page. Let's get you back to the good stuff.</p><a class="button" href="/" data-link>BACK TO MOON <span>↗</span></a></section></main>${footer()}`; }
 
 
-function cupLoadingScreen(label='Brewing a little MOON magic…') {
+function cupLoadingScreen(label='Getting MOON ready…') {
   const arabic=state.language==='ar';
-  return `<main class="moon-cup-loader boot-screen" aria-live="polite">
-    <div class="moon-cup-stage">
-      <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
-      <button type="button" class="moon-brew-cup" data-brew-cup aria-label="${arabic?'اضغط على الفنجان لتحريك القهوة':'Tap the cup to stir your coffee'}" aria-pressed="false">
-        <svg viewBox="0 0 240 190" role="img" aria-label="${arabic?'فنجان قهوة دافئ يتصاعد منه البخار':'A warm cup of coffee with steam'}">
-          <defs>
-            <linearGradient id="moonCupCeramic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e7d8c5"/><stop offset="1" stop-color="#bba58d"/></linearGradient>
-            <linearGradient id="moonCupCoffee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d6b46"/><stop offset="1" stop-color="#3b2419"/></linearGradient>
-            <linearGradient id="moonCupHandle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7eddf"/><stop offset="1" stop-color="#ad9479"/></linearGradient>
-          </defs>
-          <ellipse class="moon-cup-shadow" cx="112" cy="164" rx="78" ry="13" fill="#39291d" opacity=".15"/>
-          <path d="M172 74h18c23 0 28 17 20 35-6 13-19 19-39 17" fill="none" stroke="url(#moonCupHandle)" stroke-width="15" stroke-linecap="round"/>
-          <path d="M36 62h137l-12 75c-2 13-13 22-27 22H78c-14 0-25-9-27-22z" fill="url(#moonCupCeramic)" stroke="#a58b70" stroke-width="2"/>
-          <ellipse cx="104" cy="63" rx="69" ry="14" fill="#f8efe2" stroke="#a58b70" stroke-width="2"/>
-          <ellipse class="moon-cup-liquid" cx="104" cy="62" rx="58" ry="9" fill="url(#moonCupCoffee)"/>
-          <path class="moon-cup-swirl" d="M78 61c11-10 26-7 29 1 4 8-8 11-14 5-5-5 1-10 9-9 11 2 16 9 28 5" fill="none" stroke="#e4ba8e" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M54 129c18 9 75 12 109 1" fill="none" stroke="#fffaf1" stroke-width="3" opacity=".7" stroke-linecap="round"/>
-          <path d="M75 148h57" stroke="#a98c6f" stroke-width="2" opacity=".42" stroke-linecap="round"/>
-          <ellipse cx="105" cy="166" rx="78" ry="9" fill="none" stroke="#bca68e" stroke-width="4"/>
-        </svg>
-        <span class="moon-cup-tap">${arabic?'حرّك قهوتك':'TAP TO STIR'}</span>
-      </button>
+  return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
+    <div class="moon-flat-cup" role="img" aria-label="${arabic?'فنجان دافئ يتصاعد منه البخار':'A warm steaming coffee cup'}">
+      <span class="moon-flat-steam steam-one"></span><span class="moon-flat-steam steam-two"></span><span class="moon-flat-steam steam-three"></span>
+      <span class="moon-flat-handle"></span><span class="moon-flat-cup-body"><i></i></span><span class="moon-flat-saucer"></span>
     </div>
-    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>${esc(translatedText(label))}</strong><small>${arabic?'الأشياء الجميلة تستحق لحظة':'GOOD THINGS TAKE A MOMENT'}</small></div>
+    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong>
+      <div class="moon-loader-drinks" aria-hidden="true"><span>ESPRESSO</span><span>LATTE</span><span>MATCHA</span><span>TEA</span><span>MOON</span></div>
+    </div>
+    <span class="moon-loader-line" aria-hidden="true"><i></i></span>
   </main>`;
+}
+
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 240 : 650;
+const MOON_BOOT_EXIT_MS = 220;
+let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
+let moonBootWaitResolve = null;
+let moonBootWaitTimer = 0;
+
+function waitForMoonBootIntro(startedAt) {
+  const remaining = Math.max(0, MOON_BOOT_MINIMUM_MS - (Date.now() - startedAt));
+  if (moonBootSkipRequested || remaining === 0) return Promise.resolve();
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(moonBootWaitTimer);
+      moonBootWaitTimer = 0;
+      moonBootWaitResolve = null;
+      resolve();
+    };
+    moonBootWaitResolve = finish;
+    moonBootWaitTimer = window.setTimeout(finish, remaining);
+  });
+}
+
+function skipMoonBootIntro() {
+  moonBootSkipRequested = true;
+  document.documentElement.dataset.moonSkipIntro = '1';
+  if (moonBootWaitResolve) moonBootWaitResolve();
+}
+window.MOON_SKIP_INTRO = skipMoonBootIntro;
+
+async function dismissMoonBootLoader() {
+  const loader = document.querySelector('#app .moon-cup-loader');
+  if (!loader) return;
+  loader.classList.add('is-exiting');
+  await new Promise(resolve => window.setTimeout(resolve, MOON_BOOT_EXIT_MS));
 }
 
 function renderPublic() {
   switch(state.route) {
-    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage();
+    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
     default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
   }
 }
@@ -753,7 +1084,8 @@ const ADMIN_SECTIONS = [
   {id:'branding',label:'Brand & appearance',icon:'◐',desc:'Logo, palette and global identity.'},
   {id:'content',label:'Pages & content',icon:'✎',desc:'Homepage copy, café details and footer information.'},
   {id:'tour',label:'First-visit tour',icon:'⌁',desc:'Edit the introductory tour.'},
-  {id:'access',label:'Access & activity',icon:'♙',desc:'Administrator roles and change history.'}
+  {id:'access',label:'Access & activity',icon:'♙',desc:'Administrator roles and change history.'},
+  {id:'insights',label:'Insights & reviews',icon:'▤',desc:'Website visits, menu interest, ratings and best sellers.'}
 ];
 function renderAdmin() {
   if(!client)return renderAdminLogin('Supabase is not configured yet. Add the project URL and public anon key in config.js, then deploy again. The dashboard never uses a fake login.');
@@ -861,13 +1193,164 @@ function adminOverview() {
   return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Important before launch</h2><p>These starter values are not verified details about the real café.</p></div></div><div class="notice">Review every menu item, price, contact detail, opening hour, image and offer before publishing publicly. The database seed content is illustrative until MOON confirms it.</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">REVIEW CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
 }
 function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
+
+function menuBulkImportPanel() {
+  const ar=state.language==='ar';
+  const sourceItems=state.items.filter(item=>item.source_batch==='moon-menu-pdf-2026-10');
+  const sourceCategories=state.categories.filter(category=>sourceItems.some(item=>item.category_id===category.id));
+  const sourcePhotosReady=sourceItems.length===114&&sourceCategories.length===12&&sourceItems.every(item=>Boolean(item.image_url));
+  return `<section class="admin-card moon-menu-import"><div class="admin-card-head"><div><h2>${ar?'استيراد أصناف القائمة دفعة واحدة':'Bulk import menu items'}</h2><p>${ar?'ارفع ملف CSV واحدًا، ويمكنك إرفاق صور المنتجات بأسمائها الأصلية.':'Upload one CSV and optionally attach matching product images by filename.'}</p></div><span class="status">${ar?'معاينة قبل الاستيراد':'PREVIEW FIRST'}</span></div>
+    <div class="moon-import-guide"><strong>${ar?'طريقة العمل':'How it works'}</strong><p>${ar?'ننشئ الأقسام غير الموجودة تلقائيًا. تبقى الأصناف غير منشورة حتى تراجعها وتوافق عليها.':'Missing categories are created automatically. Imported products stay unpublished until you review and approve them.'}</p><small>${ar?'استخدم عمود variants بهذا الشكل: Small:95|Medium:115. وفي image اكتب رابطًا عامًا أو اسم ملف الصورة المرفق.':'Use variants like Small:95|Medium:115. In image, enter a public URL or the exact filename of an attached image.'}</small></div>
+    <div class="moon-import-zip-panel">
+      <div><strong>${ar?'استيراد الحزمة كاملة بملف واحد':'ONE-CLICK MENU PACKAGE IMPORT'}</strong><p>${ar?'ارفع ملف ZIP الأصلي الذي يحتوي على صور المنتجات وملف CSV والشعار.':'Upload the supplied MOON ZIP containing the CSV, all 114 product photos and the three logo assets.'}</p><small>${ar?'سيتم ربط الصور بالأصناف الموجودة دون تكرار. ستظل المنتجات غير منشورة وسيُحفظ الشعار كمسودة.':'Photos are attached to existing products (no duplicates). Products stay unpublished and logo URLs are saved as a brand draft.'}</small></div>
+      <label class="moon-import-zip-file"><span>${ar?'ملف حزمة MOON':'MOON MENU PACKAGE (.ZIP)'}</span><input type="file" accept=".zip,application/zip" data-menu-package-zip></label>
+      <button type="button" class="button" data-action="run-menu-zip-import">${ar?'رفع صور القائمة والشعار':'UPLOAD 114 PHOTOS + LOGO'} ↗</button>
+      <p id="moon-menu-zip-status" class="error-text" role="status"></p>
+    </div>
+    <div class="moon-source-publish-card">
+      <div><strong>${ar?'نشر قائمة MOON بعد المراجعة':'PUBLISH THE VERIFIED MOON MENU'}</strong><p>${sourceItems.length}/114 ${ar?'منتج من القائمة المصدرية':'source products'} · ${sourcePhotosReady?'114/114 photos attached · 12 categories ready':'Waiting for all product photos'}.</p><small>${ar?'ينشر هذا الإجراء الأصناف الـ114 من ملف القائمة فقط، ولا ينشر المنتجات التجريبية أو العروض.':'This publishes only the 114 products marked from your supplied menu PDF. It does not publish sample items or offers.'}</small></div>
+      <button type="button" class="button" data-action="publish-source-menu" ${sourcePhotosReady?'':'disabled'}>${ar?'نشر قائمة المنتجات':'PUBLISH 114 PRODUCTS'} ↗</button>
+      <p class="moon-source-publish-note">${sourcePhotosReady?'Ready for your final approval. Four source labels and eight missing Arabic names should be reviewed before publishing.':'Upload the complete ZIP package first. The publish control unlocks only when all 114 records have photos.'}</p>
+    </div>
+    <div class="moon-import-manual-divider"><span>OR USE THE MANUAL CSV METHOD</span></div>
+    <div class="form-grid moon-import-fields">
+      <div class="field full"><label>${ar?'ملف القائمة CSV':'MENU CSV FILE'}</label><input type="file" accept=".csv,text/csv" data-menu-import-csv><small>${ar?'يمكنك تنزيل نموذج جاهز ثم تعبئته في Excel أو Google Sheets.':'Download the template, fill it in Excel or Google Sheets, then export as CSV.'}</small></div>
+      <div class="field full"><label>${ar?'صور المنتجات (اختياري)':'PRODUCT IMAGES (OPTIONAL)'}</label><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple data-menu-import-images><small>${ar?'حد أقصى 8 ميجابايت للصورة. يجب أن يطابق اسم الملف قيمة عمود image.':'JPG, PNG, WebP, GIF or AVIF; maximum 8 MB each. Filenames must match the CSV image column.'}</small></div>
+    </div>
+    <div class="moon-import-actions"><button type="button" class="button ghost small" data-action="download-menu-template">${ar?'تنزيل نموذج CSV':'DOWNLOAD CSV TEMPLATE'} ↓</button><button type="button" class="button secondary small" data-action="preview-menu-import">${ar?'فحص الملف ومعاينته':'VALIDATE & PREVIEW'} ↗</button></div>
+    <div id="moon-menu-import-preview" class="moon-import-preview" aria-live="polite"><p>${ar?'اختر ملف CSV ثم اضغط فحص الملف لمعاينة الأصناف قبل حفظها.':'Choose a CSV file and validate it to preview the products before saving them.'}</p></div>
+    <div class="moon-import-publish"><label><input type="checkbox" id="moon-menu-import-publish"> ${ar?'السماح بنشر الأصناف المحددة بعمود published = true':'Allow rows marked published=true in the CSV to publish immediately'}</label><small>${ar?'اتركه غير محدد للاحتفاظ بكل الأصناف كمسودات آمنة.':'Leave unchecked to keep every imported item safely unpublished.'}</small></div>
+    <button type="button" class="button" data-action="run-menu-import" id="moon-menu-import-run" disabled>${ar?'استيراد الأصناف':'IMPORT MENU ITEMS'} ↗</button><p id="moon-menu-import-status" class="error-text" role="status"></p>
+  </section>`;
+}
 function adminMenu() {
   const manager=canManageContent();
-  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(item.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>`:''}`;
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(item.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
 }
 function adminOffers() {
   const offers=state.offers;
   return `<div class="admin-welcome"><div><h1>Offers & promotions</h1><p>Create, schedule, and publish promotions without editing code.</p></div><button class="button" data-action="new-offer">+ CREATE OFFER</button></div><section class="admin-card"><div class="admin-card-head"><div><h2>Promotions</h2><p>Only published, active offers in their schedule appear on the public site.</p></div></div><div class="admin-list">${offers.map(o=>`<div class="admin-list-row"><img src="${esc(safeImage(o.image_url))}" alt="" class="table-thumb"><div style="flex:1"><h3>${esc(localizedContent(o,'title','title_ar'))}</h3><p>${esc(localizedContent(o,'description','description_ar'))} · ${o.offer_price!=null?esc(money(o.offer_price)):esc(o.offer_type)}</p><div style="margin-top:8px">${o.is_published&&o.status==='active'?'<span class="status">Published</span>':'<span class="status draft">Draft / paused</span>'}</div></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-offer" data-id="${esc(o.id)}">EDIT</button><button class="confirm-delete" data-action="delete-offer" data-id="${esc(o.id)}">DELETE</button></div></div>`).join('')||'<p>No promotions found. Create an offer to get started.</p>'}</div></section><section class="admin-card"><h2>Publishing rules</h2><p style="font-size:11px;color:#85847b;line-height:1.8">A promotion appears publicly only when it is published, its status is active, and the current time falls between its start and end timestamps. All dates use the selected café timezone for display and scheduling.</p></section>`;
+}
+
+function logoStudioMarkup(settings) {
+  const light=settings.logoUrl?safeImage(settings.logoUrl):'';
+  const dark=settings.logoDarkUrl?safeImage(settings.logoDarkUrl):light;
+  return `<input type="hidden" name="logoDarkUrl" value="${esc(settings.logoDarkUrl||'')}">
+    <section class="moon-logo-studio" aria-label="Logo theme preview">
+      <div class="moon-logo-studio-heading"><div><strong>SMART LOGO STUDIO</strong><small>One upload. Prepared for both MOON themes.</small></div><span class="moon-logo-studio-status" data-logo-status>READY</span></div>
+      <label class="moon-logo-remove-option"><input type="checkbox" data-logo-remove-background checked><span><strong>Remove plain background automatically</strong><small>Works best with white, black or other solid backgrounds.</small></span></label>
+      <div class="moon-logo-theme-previews">
+        <div class="moon-logo-theme-preview is-light"><small>LIGHT THEME</small><div class="moon-logo-canvas" data-logo-preview-light>${light?`<img src="${esc(light)}" alt="Logo preview on light background">`:'<span>MOON LOGO</span>'}</div></div>
+        <div class="moon-logo-theme-preview is-dark"><small>DARK THEME</small><div class="moon-logo-canvas" data-logo-preview-dark>${dark?`<img src="${esc(dark)}" alt="Logo preview on dark background">`:'<span>MOON LOGO</span>'}</div></div>
+      </div>
+      <div class="moon-logo-palette"><span data-logo-accent-swatch style="background:${esc(validColor(settings.accent,'#9b6a46'))}"></span><div><strong>Matched MOON accent</strong><small data-logo-palette-note>Logo colours will be analysed automatically after upload.</small></div><span class="moon-logo-palette-colour" data-logo-accent-label>${esc(validColor(settings.accent,'#9b6a46'))}</span></div>
+      <p class="moon-logo-studio-help">The original logo is fitted without cropping. A contrasting light version and favicon are generated automatically. Check both previews, then save a draft or publish.</p>
+    </section>`;
+}
+function loadLogoBitmap(file) {
+  if(typeof createImageBitmap==='function')return createImageBitmap(file);
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('The logo image could not be decoded.'));};
+    img.src=url;
+  });
+}
+function logoCanvasBlob(canvas) {
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare the logo image.')),'image/png'));
+}
+function logoCanvasFromFile(file) {
+  return loadLogoBitmap(file).then(bitmap=>{
+    const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)throw new Error('Image processing is not available in this browser.');
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close?.();return canvas;
+  });
+}
+function removePlainLogoBackground(canvas) {
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=canvas.width,h=canvas.height;
+  const image=ctx.getImageData(0,0,w,h),px=image.data;
+  const sample=[];
+  const patch=Math.max(2,Math.min(14,Math.floor(Math.min(w,h)*.035)));
+  for(const [ox,oy] of [[0,0],[w-patch,0],[0,h-patch],[w-patch,h-patch]]){
+    let rr=0,gg=0,bb=0,count=0;
+    for(let y=oy;y<Math.min(h,oy+patch);y++)for(let x=ox;x<Math.min(w,ox+patch);x++){
+      const i=(y*w+x)*4;if(px[i+3]<220)continue;
+      rr+=px[i];gg+=px[i+1];bb+=px[i+2];count++;
+    }
+    if(count)sample.push([rr/count,gg/count,bb/count]);
+  }
+  if(sample.length<3)return {removed:false,reason:'Existing transparent background kept.'};
+  const mean=[0,1,2].map(k=>sample.reduce((sum,c)=>sum+c[k],0)/sample.length);
+  const spread=Math.max(...sample.map(c=>Math.hypot(c[0]-mean[0],c[1]-mean[1],c[2]-mean[2])));
+  if(spread>52)return {removed:false,reason:'Background is not a consistent solid colour; original pixels kept.'};
+  const threshold=64,hard=27,total=w*h,visited=new Uint8Array(total),queue=new Uint32Array(total);
+  let head=0,tail=0,removed=0;
+  const add=index=>{if(index>=0&&index<total&&!visited[index]){visited[index]=1;queue[tail++]=index;}};
+  for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
+  for(let y=1;y<h-1;y++){add(y*w);add(y*w+w-1);}
+  while(head<tail){
+    const index=queue[head++],i=index*4;
+    if(px[i+3]===0){add(index%w?index-1:-1);add(index%w<w-1?index+1:-1);add(index>=w?index-w:-1);add(index<w*(h-1)?index+w:-1);continue;}
+    const distance=Math.hypot(px[i]-mean[0],px[i+1]-mean[1],px[i+2]-mean[2]);
+    if(distance>threshold)continue;
+    const alpha=distance<=hard?0:Math.round(px[i+3]*(distance-hard)/(threshold-hard));
+    if(alpha<px[i+3]){px[i+3]=alpha;removed++;}
+    add(index%w?index-1:-1);add(index%w<w-1?index+1:-1);add(index>=w?index-w:-1);add(index<w*(h-1)?index+w:-1);
+  }
+  ctx.putImageData(image,0,0);
+  return {removed:removed>Math.max(10,total*.0002),reason:removed?'Plain edge-connected background removed.':'No removable solid background found.'};
+}
+function logoAccentFromCanvas(canvas) {
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}),{data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const bins=new Map();
+  for(let i=0;i<data.length;i+=16){
+    if(data[i+3]<150)continue;
+    const r=data[i],g=data[i+1],b=data[i+2],max=Math.max(r,g,b),min=Math.min(r,g,b);
+    if((max-min)/Math.max(1,max)<.2||max<45||max>247)continue;
+    const key=[r>>5,g>>5,b>>5].join(',');
+    const entry=bins.get(key)||{r:0,g:0,b:0,count:0};entry.r+=r;entry.g+=g;entry.b+=b;entry.count++;bins.set(key,entry);
+  }
+  const winner=[...bins.values()].sort((a,b)=>b.count-a.count)[0];
+  if(!winner)return '#9b6a46';
+  let color=[winner.r,winner.g,winner.b].map(v=>Math.round(v/winner.count));
+  const lum=c=>{const values=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*values[0]+.7152*values[1]+.0722*values[2];};
+  while((1.05/(lum(color)+.05))<3&&Math.max(...color)>55)color=color.map(v=>Math.round(v*.88));
+  return '#'+color.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function createDarkLogoVariant(sourceCanvas) {
+  const canvas=document.createElement('canvas');canvas.width=sourceCanvas.width;canvas.height=sourceCanvas.height;
+  const ctx=canvas.getContext('2d'),source=sourceCanvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sourceCanvas.width,sourceCanvas.height);
+  const data=source.data;
+  for(let i=0;i<data.length;i+=4){if(data[i+3]){data[i]=247;data[i+1]=243;data[i+2]=235;}}
+  ctx.putImageData(source,0,0);return canvas;
+}
+function createLogoFavicon(sourceCanvas,accent) {
+  const size=128,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=accent;ctx.fillRect(0,0,size,size);
+  const pad=17,scale=Math.min((size-pad*2)/sourceCanvas.width,(size-pad*2)/sourceCanvas.height);
+  const w=sourceCanvas.width*scale,h=sourceCanvas.height*scale;
+  ctx.drawImage(sourceCanvas,(size-w)/2,(size-h)/2,w,h);return canvas;
+}
+async function storeLogoAsset(blob,fileName) {
+  if(blob.size>8*1024*1024)throw new Error('Prepared logo exceeds 8 MB. Please use a smaller source image.');
+  const randomId=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36);
+  const path=state.session.user.id+'/brand/'+Date.now()+'-'+randomId+'-'+fileName+'.png';
+  const {data,error}=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,blob,{cacheControl:'31536000',contentType:'image/png',upsert:false});
+  if(error)throw error;
+  return client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(data.path).data.publicUrl;
+}
+function updateLogoStudio(form,lightUrl,darkUrl,accent,detail) {
+  const light=$('[data-logo-preview-light]',form),dark=$('[data-logo-preview-dark]',form);
+  if(light)light.innerHTML=lightUrl?`<img src="${esc(lightUrl)}" alt="Logo preview on light background">`:'<span>MOON LOGO</span>';
+  if(dark)dark.innerHTML=darkUrl?`<img src="${esc(darkUrl)}" alt="Logo preview on dark background">`:'<span>MOON LOGO</span>';
+  const status=$('[data-logo-status]',form);if(status)status.textContent='PREVIEW READY';
+  const note=$('[data-logo-palette-note]',form);if(note)note.textContent=detail||'Accent colour detected from the uploaded logo.';
+  const swatch=$('[data-logo-accent-swatch]',form);if(swatch)swatch.style.background=accent;
+  const label=$('[data-logo-accent-label]',form);if(label)label.textContent=accent;
 }
 function settingsFields(settings, group) {
   const input=(name,label,placeholder="",type="text",hint="",cls="") =>
@@ -877,7 +1360,8 @@ function settingsFields(settings, group) {
   const img=(name,label,hint="Upload an image or paste a public image URL.")=>imageField(name,label,settings[name],hint);
   if(group==="branding") return "<div class=\"form-grid\">"+
     input("brandName","CAFÉ NAME","MOON")+input("tagline","SHORT BRAND LINE","CAFÉ · COFFEE · SLOW MOMENTS")+input("taglineAr","BRAND LINE · ARABIC","قهوة ولحظات هادئة")+
-    img("logoUrl","LOGO IMAGE","Transparent PNG/WebP works well.")+img("faviconUrl","FAVICON IMAGE","A square icon works best.")+
+    img("logoUrl","LOGO IMAGE","Upload once: MOON creates transparent, light/dark and favicon versions.")+img("faviconUrl","FAVICON IMAGE","Automatically prepared from your logo; you can still replace it.")+
+    logoStudioMarkup(settings)+
     input("accent","ACCENT COLOR","#9b6a46","color")+input("ink","PRIMARY TEXT COLOR","#20211f","color")+input("paper","PAGE BACKGROUND","#f6f3ed","color")+
     input("currency","CURRENCY CODE","EGP","text","Use a valid three-letter currency code.")+input("locale","NUMBER / DATE LOCALE","en-EG","text","Examples: en-EG or ar-EG")+
     "</div><div class=\"settings-preview\"><span class=\"preview-dot\"></span><div><strong>"+esc(settings.brandName||"MOON")+"</strong><div style=\"font-size:10px;color:#77766d\">Shared branding and colors used across the site.</div></div></div>";
@@ -904,7 +1388,76 @@ function adminSettings(group='branding') {
   return `<div class="admin-welcome"><div><h1>${branding?'Brand & appearance':'Pages & content'}</h1><p>${branding?'Make your brand consistent across every public page.':'Edit the homepage, café story, and contact details in one place.'}</p></div><a class="button secondary" href="${branding?'/':'/about'}" data-link target="_blank" rel="noopener noreferrer">PREVIEW SITE ↗</a></div><section class="admin-card"><div class="admin-card-head"><div><h2>${branding?'Global brand settings':'Public content and café details'}</h2><p>Save a draft for review, then publish to update the public website globally.</p></div><span class="status draft">Draft editor</span></div><form id="settings-form">${settingsFields(settings,group)}<div class="form-actions"><button type="submit" class="button secondary" name="intent" value="draft">SAVE DRAFT</button><button type="submit" class="button" name="intent" value="publish">SAVE & PUBLISH <span>↗</span></button></div><p class="error-text" id="settings-feedback" role="status"></p></form></section><section class="admin-card"><h2>How publishing works</h2><p style="font-size:11px;color:#85847b;line-height:1.8">Draft values stay private in the admin. Publishing replaces the shared public settings record and refreshes the public pages. No redeployment is needed for content changes.</p></section>`;
 }
 function adminTour() {
-  return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>STEP TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(step.title_ar||'')}"></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div><div class="field full"><label>STEP DESCRIPTION · ARABIC</label><textarea name="body_ar" dir="rtl" lang="ar">${esc(step.body_ar||'')}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
+  return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>STEP TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(step.title_ar||'')}"></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>HIGHLIGHT TARGET (CSS SELECTOR)</label><input name="target_selector" value="${esc(step.target_selector||'')}" placeholder=".home-hero"><small>Examples: .home-hero, .moon-book-chapters, .offer-grid, .visit-band. Leave blank to use the suggested target.</small></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div><div class="field full"><label>STEP DESCRIPTION · ARABIC</label><textarea name="body_ar" dir="rtl" lang="ar">${esc(step.body_ar||'')}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
+}
+
+async function loadAdminInsights(force=false) {
+  if(!client||!canManageContent()||state.insightsLoading)return;
+  if(state.insightsLoaded&&!force&&state.adminSection!=='insights')return;
+  state.insightsLoading=true;
+  try{
+    const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
+    const [eventsResult,reviewsResult]=await Promise.all([
+      client.from('site_analytics_events').select('event_type,page_path,menu_item_id,session_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),
+      client.from('customer_reviews').select('id,display_name,rating,message,locale,status,created_at').order('created_at',{ascending:false}).limit(300)
+    ]);
+    if(eventsResult.error)throw eventsResult.error;
+    if(reviewsResult.error)throw reviewsResult.error;
+    state.analyticsEvents=eventsResult.data||[];
+    state.adminReviews=reviewsResult.data||[];
+    state.insightsLoaded=true;
+  }catch(error){
+    toast('Insights could not be refreshed: '+(error.message||'unknown error'),'error');
+  }finally{state.insightsLoading=false;}
+}
+function adminInsights() {
+  const events=state.analyticsEvents||[];
+  const reviews=state.adminReviews||[];
+  const views=events.filter(event=>event.event_type==='page_view');
+  const menuViews=views.filter(event=>event.page_path==='/menu').length;
+  const itemViews=events.filter(event=>event.event_type==='product_view');
+  const uniqueSessions=new Set(views.map(event=>event.session_id)).size;
+  const approved=reviews.filter(review=>review.status==='approved');
+  const pending=reviews.filter(review=>review.status==='pending');
+  const average=approved.length?approved.reduce((sum,review)=>sum+Number(review.rating),0)/approved.length:0;
+  const itemViewsById=new Map();
+  itemViews.forEach(event=>itemViewsById.set(event.menu_item_id,(itemViewsById.get(event.menu_item_id)||0)+1));
+  const viewedItems=[...itemViewsById.entries()].map(([id,count])=>({item:state.items.find(item=>item.id===id),count})).filter(row=>row.item).sort((a,b)=>b.count-a.count).slice(0,5);
+  const bestSellers=state.items.slice().sort((a,b)=>(Number(b.sales_count)||0)-(Number(a.sales_count)||0)).filter(item=>Number(item.sales_count)>0).slice(0,5);
+  const today=new Date();const days=[];
+  for(let offset=6;offset>=0;offset--){
+    const day=new Date(today.getFullYear(),today.getMonth(),today.getDate()-offset);
+    const key=day.toLocaleDateString('en-CA');
+    days.push({key,label:new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{weekday:'short'}).format(day),
+      count:views.filter(event=>new Date(event.created_at).toLocaleDateString('en-CA')===key).length});
+  }
+  const maxDaily=Math.max(1,...days.map(day=>day.count));
+  const reviewRows=reviews.slice(0,30).map(review=>`<tr><td><strong>${esc(review.display_name||'MOON Guest')}</strong><small>${esc(review.message||'—')}</small></td><td><span class="moon-review-stars">${'★'.repeat(Number(review.rating))}${'☆'.repeat(5-Number(review.rating))}</span></td><td><span class="status ${review.status==='approved'?'':'draft'}">${esc(review.status)}</span></td><td>${esc(new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium'}).format(new Date(review.created_at)))}</td><td>${review.status==='pending'?`<button class="button ghost small" data-action="review-approve" data-id="${esc(review.id)}">APPROVE</button> <button class="confirm-delete" data-action="review-hide" data-id="${esc(review.id)}">HIDE</button>`:review.status==='approved'?'<span class="status">Public</span>':'<span class="status off">Hidden</span>'}</td></tr>`).join('');
+  return `<div class="admin-welcome"><div><h1>Insights & reviews</h1><p>Understand visits and menu interest; manage customer feedback and recorded sales.</p></div><button type="button" class="button secondary small" data-action="refresh-insights">${state.insightsLoading?'REFRESHING…':'REFRESH INSIGHTS ↻'}</button></div>
+    <div class="admin-insights-period"><span>LAST 30 DAYS</span><small>${events.length} recorded events · anonymous session counts · no personal visitor profiles</small></div>
+    <section class="admin-metrics moon-insight-metrics">
+      <article class="metric-card"><div class="metric-head"><span>Website visits</span><span class="metric-icon">↗</span></div><div class="metric-value">${views.length.toLocaleString()}</div><div class="metric-caption">${uniqueSessions.toLocaleString()} distinct anonymous browsers</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Menu views</span><span class="metric-icon">☰</span></div><div class="metric-value">${menuViews.toLocaleString()}</div><div class="metric-caption">Visits to the menu route</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Product interest</span><span class="metric-icon">◐</span></div><div class="metric-value">${itemViews.length.toLocaleString()}</div><div class="metric-caption">Product detail opens, not purchases</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Guest rating</span><span class="metric-icon">★</span></div><div class="metric-value">${average?average.toFixed(1):'—'}<small class="metric-denom"> / 5</small></div><div class="metric-caption">${approved.length} approved reviews</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Reviews waiting</span><span class="metric-icon">✉</span></div><div class="metric-value">${pending.length}</div><div class="metric-caption">Awaiting owner or manager approval</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Recorded sales</span><span class="metric-icon">▤</span></div><div class="metric-value">${state.items.reduce((sum,item)=>sum+(Number(item.sales_count)||0),0).toLocaleString()}</div><div class="metric-caption">Staff-entered tally / imported POS totals</div></article>
+    </section>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Daily visits</h2><p>Website page views by day over the last week.</p></div></div><div class="moon-insights-bars">${days.map(day=>`<div class="moon-insight-bar"><strong>${day.count}</strong><span><i style="height:${Math.max(day.count?8:2,day.count/maxDaily*100)}%"></i></span><small>${esc(day.label)}</small></div>`).join('')}</div></section>
+    <div class="moon-insights-columns"><section class="admin-card"><div class="admin-card-head"><div><h2>Most viewed products</h2><p>Product detail opens, not sales.</p></div></div>${viewedItems.length?`<div class="admin-list">${viewedItems.map(row=>`<div class="admin-list-row"><div style="flex:1"><h3>${esc(localizedContent(row.item,'name','name_ar'))}</h3><p>${row.count} detail views</p></div><span class="status">${row.count}</span></div>`).join('')}</div>`:'<p class="moon-insight-empty">Product interest appears here as visitors open item details.</p>'}</section>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Best sellers</h2><p>Based on recorded sales counts—not visitor interest.</p></div></div>${bestSellers.length?`<div class="admin-list">${bestSellers.map((item,index)=>`<div class="admin-list-row"><span class="moon-insight-rank">${index+1}</span><div style="flex:1"><h3>${esc(localizedContent(item,'name','name_ar'))}</h3><p>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id),'name','name_ar'))}</p></div><strong>${Number(item.sales_count).toLocaleString()}</strong></div>`).join('')}</div>`:'<p class="moon-insight-empty">Add real sales totals in each product editor or include sales_count in a POS CSV import.</p>'}</section></div>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Customer reviews</h2><p>Only approved reviews appear on the public Reviews page.</p></div><span class="status draft">${pending.length} pending</span></div><div class="admin-table-wrap"><table class="admin-table moon-review-admin-table"><thead><tr><th>Guest</th><th>Rating</th><th>Status</th><th>Date</th><th>Moderation</th></tr></thead><tbody>${reviewRows||'<tr><td colspan="5">No reviews yet.</td></tr>'}</tbody></table></div></section>`;
+}
+async function moderateReview(id,status) {
+  if(!canManageContent()||!['approved','hidden'].includes(status))throw new Error('You cannot moderate this review.');
+  const {error}=await client.from('customer_reviews').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)throw error;
+  await audit('moderate','customer_review',id,'Set review status to '+status);
+  state.insightsLoaded=false;
+  await loadAdminInsights(true);
+  if(status==='approved')await loadContent({silent:true});
+  renderPreservingViewport();
+  toast(status==='approved'?'Review approved and published.':'Review hidden from the public page.');
 }
 function adminAccess() {
   const owner=state.profile.role==='owner';
@@ -913,7 +1466,7 @@ function adminAccess() {
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
   switch(section) {
-    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); default: return adminOverview();
+    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); case 'insights': return adminInsights(); default: return adminOverview();
   }
 }
 
@@ -925,8 +1478,30 @@ function renderModal() {
     const itemDescription=localizedContent(item,'description','description_ar');
     const category=state.categories.find(c=>c.id===item.category_id)||state.categories.find(c=>c.slug===item.category_slug);
     const categoryName=category?localizedContent(category,'name','name_ar'):(state.language==='ar'?'من القائمة':'FROM THE MENU');
-    const labels=state.language==='ar'?{details:'تفاصيل الصنف',close:'إغلاق',size:'اختر الحجم',allergens:'معلومات مسببات الحساسية',available:'متوفر في المقهى. الطلب عبر الإنترنت غير متاح حاليًا.'}:{details:'details',close:'Close',size:'Choose a size',allergens:'Allergen information:',available:'Available at the café. Online ordering is not enabled on this website.'};
-    html=`<div class="modal-backdrop" data-action="close-modal"><section class="product-modal" role="dialog" aria-modal="true" aria-label="${esc(itemName)} ${labels.details}" data-stop-close><button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button><img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}"><div class="product-modal-copy"><div class="eyebrow">${esc(categoryName)}</div><h2 class="serif">${esc(itemName)}</h2><p>${esc(itemDescription)}</p><div class="modal-price">${item.variants?.length?esc(money(item.variants[0].price)):esc(money(item.base_price,item.currency))}</div>${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map(v=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${v===item.variants[0]?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}<small class="modal-note">${labels.available}</small></div></section></div>`;
+    const labels=state.language==='ar'
+      ? {details:'تفاصيل الصنف',close:'إغلاق',size:'اختر الحجم',allergens:'معلومات مسببات الحساسية',available:'متوفر في المقهى. الطلب عبر الإنترنت غير متاح حاليًا.',tags:'تفاصيل النكهة'}
+      : {details:'details',close:'Close',size:'Choose a size',allergens:'Allergen information:',available:'Available at the café. Online ordering is not enabled on this website.',tags:'FLAVOUR NOTES'};
+    const tags=(item.tags||[]).filter(Boolean);
+    const price=item.variants?.length?item.variants[0].price:item.base_price;
+    html=`<div class="modal-backdrop" data-action="close-modal">
+      <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="moon-product-title" aria-describedby="moon-product-description" data-stop-close>
+        <button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button>
+        <div class="product-modal-visual">
+          <img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" decoding="async" fetchpriority="high" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85">
+          <span class="product-modal-category">${esc(categoryName)}</span>
+        </div>
+        <div class="product-modal-copy">
+          <div class="eyebrow">${esc(categoryName)}</div>
+          <h2 class="serif" id="moon-product-title">${esc(itemName)}</h2>
+          <p id="moon-product-description">${esc(itemDescription)}</p>
+          <div class="product-modal-price-row"><span class="modal-price">${esc(money(price,item.currency))}</span><small>${state.language==='ar'?'السعر':'PRICE'}</small></div>
+          ${tags.length?`<div class="product-modal-tags"><strong>${labels.tags}</strong><div>${tags.map(tag=>`<span>${esc(translatedText(tag))}</span>`).join('')}</div></div>`:''}
+          ${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map((v,index)=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${index===0?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}
+          ${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}
+          <small class="modal-note">${labels.available}</small>
+        </div>
+      </section>
+    </div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
@@ -938,7 +1513,8 @@ function renderModal() {
 function renderItemForm(item) {
   const editing=Boolean(item); const i=item||{name:'',name_ar:'',description:'',description_ar:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:false,variants:[],currency:state.settings.currency};
   const variants=(i.variants||[]).map(v=>v.name+':'+v.price).join(', ');
-  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Add'} menu item" data-stop-close><div class="modal-heading"><div><div class="eyebrow">MENU MANAGEMENT</div><h2 class="serif">${editing?'Edit menu item':'Add menu item'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="item-form" data-id="${esc(i.id||'')}"><div class="form-grid"><div class="field"><label>PRODUCT NAME</label><input name="name" required value="${esc(i.name)}"></div><div class="field"><label>PRODUCT NAME · ARABIC</label><input name="name_ar" dir="rtl" lang="ar" value="${esc(i.name_ar||'')}"></div><div class="field"><label>CATEGORY</label><select name="category_id" required>${state.categories.map(c=>`<option value="${esc(c.id)}" ${(c.id===i.category_id||c.slug===i.category_slug)?'selected':''}>${esc(localizedContent(c,'name','name_ar'))}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(i.description)}</textarea></div><div class="field full"><label>DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar">${esc(i.description_ar||'')}</textarea></div><div class="field"><label>BASE PRICE (${esc(state.settings.currency)})</label><input name="base_price" type="number" min="0" step="0.01" required value="${esc(i.base_price)}"></div><div class="field"><label>CURRENCY</label><input name="currency" value="${esc(i.currency||state.settings.currency)}" maxlength="3" required></div>${imageField('image_url','PRODUCT IMAGE',i.image_url,'Upload a product image or paste a public URL.')}<div class="field full"><label>SIZES & VARIANT PRICES</label><input name="variants" value="${esc(variants)}" placeholder="Small:95, Medium:115, Large:135"><small>Optional. Separate each size and price with commas.</small></div><div class="field"><label>TAGS</label><input name="tags" value="${esc((i.tags||[]).join(', '))}" placeholder="popular, iced"></div><div class="field"><label>ALLERGENS</label><input name="allergens" value="${esc((i.allergens||[]).join(', '))}" placeholder="milk, nuts"></div></div><div class="form-checks"><label><input type="checkbox" name="is_available" ${i.is_available!==false?'checked':''}> Available</label><label><input type="checkbox" name="is_featured" ${i.is_featured?'checked':''}> Feature on homepage</label><label><input type="checkbox" name="is_published" ${i.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE ITEM':'CREATE ITEM'} ↗</button></div><p class="error-text" id="item-form-error" role="status"></p></form></section></div>`;
+  i.sales_count=Number(i.sales_count)||0;
+  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Add'} menu item" data-stop-close><div class="modal-heading"><div><div class="eyebrow">MENU MANAGEMENT</div><h2 class="serif">${editing?'Edit menu item':'Add menu item'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="item-form" data-id="${esc(i.id||'')}"><div class="form-grid"><div class="field"><label>PRODUCT NAME</label><input name="name" required value="${esc(i.name)}"></div><div class="field"><label>PRODUCT NAME · ARABIC</label><input name="name_ar" dir="rtl" lang="ar" value="${esc(i.name_ar||'')}"></div><div class="field"><label>CATEGORY</label><select name="category_id" required>${state.categories.map(c=>`<option value="${esc(c.id)}" ${(c.id===i.category_id||c.slug===i.category_slug)?'selected':''}>${esc(localizedContent(c,'name','name_ar'))}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(i.description)}</textarea></div><div class="field full"><label>DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar">${esc(i.description_ar||'')}</textarea></div><div class="field"><label>BASE PRICE (${esc(state.settings.currency)})</label><input name="base_price" type="number" min="0" step="0.01" required value="${esc(i.base_price)}"></div><div class="field"><label>CURRENCY</label><input name="currency" value="${esc(i.currency||state.settings.currency)}" maxlength="3" required></div><div class="field"><label>RECORDED SALES</label><input name="sales_count" type="number" min="0" step="1" value="${esc(i.sales_count)}"><small>Manual tally or imported POS total; not estimated from clicks.</small></div>${imageField('image_url','PRODUCT IMAGE',i.image_url,'Upload a product image or paste a public URL.')}<div class="field full"><label>SIZES & VARIANT PRICES</label><input name="variants" value="${esc(variants)}" placeholder="Small:95, Medium:115, Large:135"><small>Optional. Separate each size and price with commas.</small></div><div class="field"><label>TAGS</label><input name="tags" value="${esc((i.tags||[]).join(', '))}" placeholder="popular, iced"></div><div class="field"><label>ALLERGENS</label><input name="allergens" value="${esc((i.allergens||[]).join(', '))}" placeholder="milk, nuts"></div></div><div class="form-checks"><label><input type="checkbox" name="is_available" ${i.is_available!==false?'checked':''}> Available</label><label><input type="checkbox" name="is_featured" ${i.is_featured?'checked':''}> Feature on homepage</label><label><input type="checkbox" name="is_published" ${i.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE ITEM':'CREATE ITEM'} ↗</button></div><p class="error-text" id="item-form-error" role="status"></p></form></section></div>`;
 }
 function renderOfferForm(offer) {
   const editing=Boolean(offer); const o=offer||{title:'',title_ar:'',description:'',description_ar:'',offer_type:'bundle',offer_price:'',discount_amount:'',image_url:'',terms:'',terms_ar:'',status:'paused',is_published:false,starts_at:'',ends_at:'',timezone:'Africa/Cairo'};
@@ -955,14 +1531,59 @@ function maybeStartTour() {
   },1400);
 }
 function renderTourMarkup() {
-  const steps=state.tourSteps.filter(s=>s.is_published!==false); if(!steps.length)return '';
+  const steps=state.tourSteps.filter(step=>step.is_published!==false);if(!steps.length)return '';
   const step=steps[Math.max(0,Math.min(state.tourIndex,steps.length-1))];
-  return `<div class="tour-backdrop"><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"><div class="tour-top"><span class="tour-step">STEP ${state.tourIndex+1} OF ${steps.length}</span><button class="tour-close" data-action="tour-skip" aria-label="Close tour">×</button></div><div class="tour-orbit">${esc(step.icon||'◐')}</div><div class="tour-progress">${steps.map((s,i)=>`<span class="${i<=state.tourIndex?'active':''}"></span>`).join('')}</div><h2 id="tour-title" class="serif">${esc(localizedContent(step,'title','title_ar'))}</h2><p>${esc(localizedContent(step,'body','body_ar'))}</p><div class="tour-actions"><button class="button secondary" data-action="tour-back" ${state.tourIndex===0?'disabled':''}>BACK</button><button class="button" data-action="tour-next">${state.tourIndex===steps.length-1?'LET’S EXPLORE':'NEXT'} <span>↗</span></button></div><button class="tour-skip" data-action="tour-skip">Skip introduction</button></section></div>`;
+  const fallbackTargets={welcome:'.home-hero',menu:'.moon-menu-book,.product-grid',offers:'.offer-band,.offer-grid',visit:'.visit-band,.detail-list'};
+  const target=step.target_selector||fallbackTargets[step.step_key]||'';
+  return `<div class="tour-backdrop tour-spotlight-backdrop" aria-hidden="true"></div>
+    <div class="tour-spotlight-root" data-tour-target="${esc(target)}" aria-hidden="true"></div>
+    <section class="tour-card tour-spotlight-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-description">
+      <div class="tour-top"><span class="tour-step">${state.language==='ar'?'الخطوة':'STEP'} ${state.tourIndex+1} ${state.language==='ar'?'من':'OF'} ${steps.length}</span><button class="tour-close" data-action="tour-skip" aria-label="Close tour">×</button></div>
+      <div class="tour-card-kicker">${esc(step.icon||'◐')} <span>MOON GUIDE</span></div>
+      <div class="tour-progress">${steps.map((entry,index)=>`<span class="${index<=state.tourIndex?'active':''}"></span>`).join('')}</div>
+      <h2 id="tour-title" class="serif">${esc(localizedContent(step,'title','title_ar'))}</h2>
+      <p id="tour-description">${esc(localizedContent(step,'body','body_ar'))}</p>
+      <div class="tour-actions"><button class="button secondary" data-action="tour-back" ${state.tourIndex===0?'disabled':''}>${state.language==='ar'?'السابق':'BACK'}</button><button class="button" data-action="tour-next">${state.tourIndex===steps.length-1?(state.language==='ar'?'لنبدأ':'GOT IT'):(state.language==='ar'?'التالي':'NEXT')} <span>↗</span></button></div>
+      <button class="tour-skip" data-action="tour-skip">${state.language==='ar'?'تخطي الجولة':'Skip introduction'}</button>
+    </section>`;
 }
-function renderTour() { if(!state.tourVisible)return; let root=$('.tour-root'); if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);} root.innerHTML=renderTourMarkup(); applyLanguageToDOM(root); }
+function renderTour() {
+  if(!state.tourVisible)return;
+  let root=$('.tour-root');if(!root){root=document.createElement('div');root.className='tour-root';document.body.append(root);}
+  root.innerHTML=renderTourMarkup();
+  applyLanguageToDOM(root);
+  const targetSelector=$('.tour-spotlight-root')?.dataset.tourTarget;
+  let target=null;
+  if(targetSelector){
+    for(const selector of targetSelector.split(',').map(value=>value.trim()).filter(Boolean)){
+      try{target=document.querySelector(selector);}catch{}
+      if(target)break;
+    }
+  }
+  const spotlight=$('.tour-spotlight-root',root);
+  const card=$('.tour-spotlight-card',root);
+  if(target&&spotlight&&card){
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
+    requestAnimationFrame(()=>{
+      const rect=target.getBoundingClientRect();
+      const pad=10;
+      spotlight.style.setProperty('--tour-top',Math.max(8,rect.top-pad)+'px');
+      spotlight.style.setProperty('--tour-left',Math.max(8,rect.left-pad)+'px');
+      spotlight.style.setProperty('--tour-width',Math.min(window.innerWidth-16,rect.width+pad*2)+'px');
+      spotlight.style.setProperty('--tour-height',Math.min(window.innerHeight-16,rect.height+pad*2)+'px');
+      const cardHeight=card.offsetHeight||300;
+      const top=rect.bottom+cardHeight+30<window.innerHeight?rect.bottom+18:Math.max(12,rect.top-cardHeight-18);
+      card.style.top=Math.max(12,Math.min(window.innerHeight-cardHeight-12,top))+'px';
+    });
+  }else if(spotlight){
+    spotlight.classList.add('is-empty');
+  }
+  const close=$('.tour-close',root);close?.focus();
+}
 function completeTour() { localStorage.setItem(`moon-tour-v${state.settings.tourVersion||1}-done`,'1'); state.tourVisible=false; $('.tour-root')?.remove(); }
 
-async function ensureAdminSession() {
+async function ensureAdminSession({deferRender=false}={}) {
   if(!client||!state.route.startsWith('/moon-control'))return;
   state.adminLoading=true;
   $('#app').innerHTML=cupLoadingScreen('Checking your secure MOON session…');
@@ -989,9 +1610,10 @@ async function ensureAdminSession() {
     state.adminLoginMessage='Unable to verify the admin session. Check the Supabase connection and sign in again.';
   }
   state.adminLoading=false;
-  render();
+  if(deferRender)state.adminSection=sectionFromPath(state.route);
+  else render();
   subscribeToLiveUpdates();
-  if(state.session&&state.profile)await loadAdminData();
+  if(state.session&&state.profile)await loadAdminData({renderAfter:!deferRender});
 }
 async function loadAdminData({silent=false,renderAfter=true}={}) {
   if(!client||!state.session||!state.profile)return false;
@@ -1032,19 +1654,22 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
       if(!variantsByItem.has(variant.menu_item_id))variantsByItem.set(variant.menu_item_id,[]);
       variantsByItem.get(variant.menu_item_id).push(variant);
     });
-    state.items=databaseItems.map(item=>({...item,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
+    state.items=databaseItems.map(item=>({...item,sales_count:Number(item.sales_count)||0,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=requests[4].data||[];
     state.tourSteps=requests[5].data||[];
     state.sampleMode=false;state.connected=true;success=true;
     if(manager)await loadPromoCodes(false);
     else state.promoCodes=[];
+    if(manager&&state.adminSection==='insights')await loadAdminInsights();
   }catch(error){
     console.error('Admin data load failed:',error);
     if(!silent)toast('MOON Control could not refresh the latest café data. Your last saved data remains visible.','error');
   }finally{
     state.adminLoadBusy=false;
-    if(success&&renderAfter&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
-      state.realtimePending=false;applyBranding();renderPreservingViewport();
+    if(success&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
+      state.realtimePending=false;
+      applyBranding();
+      if(renderAfter)renderPreservingViewport();
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
@@ -1156,6 +1781,230 @@ async function markStaffPresence() {
 
 function parseList(value) { return String(value||'').split(',').map(x=>x.trim()).filter(Boolean); }
 function parseVariants(value) { return String(value||'').split(',').map(part=>{const idx=part.lastIndexOf(':'); if(idx<1)return null; const name=part.slice(0,idx).trim(); const price=Number(part.slice(idx+1).trim()); return name && Number.isFinite(price)&&price>=0?{name,price}:null;}).filter(Boolean); }
+
+function parseMenuImportCsv(source) {
+  const text=String(source||'').replace(/^\uFEFF/,'');
+  const firstLine=text.split(/\r?\n/,1)[0]||'';
+  const delimiter=(firstLine.match(/;/g)||[]).length>(firstLine.match(/,/g)||[]).length?';':',';
+  const matrix=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const char=text[i];
+    if(char==='"'){
+      if(quoted&&text[i+1]==='"'){cell+='"';i++;}
+      else quoted=!quoted;
+    } else if(char===delimiter&&!quoted){row.push(cell);cell='';}
+    else if((char==='\n'||char==='\r')&&!quoted){
+      if(char==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);cell='';
+      if(row.some(value=>String(value).trim()))matrix.push(row);
+      row=[];
+    } else cell+=char;
+  }
+  row.push(cell);if(row.some(value=>String(value).trim()))matrix.push(row);
+  if(matrix.length<2)return {rows:[],errors:['The CSV needs a header row and at least one product row.']};
+  const headers=matrix.shift().map(value=>String(value).trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''));
+  const get=(values,...keys)=>{
+    const index=keys.map(key=>headers.indexOf(key)).find(value=>value>=0);
+    return index===undefined?'':String(values[index]??'').trim();
+  };
+  const rows=[],errors=[];
+  matrix.forEach((values,index)=>{
+    const line=index+2;
+    const name=get(values,'name','product','product_name','item','item_name');
+    const category=get(values,'category','category_name','section')||'General';
+    const variantsRaw=get(values,'variants','sizes','options');
+    const variants=variantsRaw.split('|').map(part=>{
+      const pos=part.lastIndexOf(':');
+      if(pos<1)return null;
+      const variantName=part.slice(0,pos).trim(),price=Number(part.slice(pos+1).trim());
+      return variantName&&Number.isFinite(price)&&price>=0?{name:variantName,price}:null;
+    }).filter(Boolean);
+    const priceRaw=get(values,'price','base_price');
+    const price=priceRaw===''?(variants.length?Math.min(...variants.map(variant=>variant.price)):NaN):Number(priceRaw);
+    if(!name){errors.push(`Row ${line}: product name is missing.`);return;}
+    if(!Number.isFinite(price)||price<0){errors.push(`Row ${line}: add a valid price or size variants.`);return;}
+    if(variantsRaw&&variants.length!==variantsRaw.split('|').filter(part=>part.trim()).length){errors.push(`Row ${line}: check variants; use Small:95|Medium:115.`);return;}
+    rows.push({
+      line,name,category,category_ar:get(values,'category_ar','category_name_ar'),
+      name_ar:get(values,'name_ar','arabic_name'),description:get(values,'description','details'),
+      description_ar:get(values,'description_ar','arabic_description'),price,
+      currency:(get(values,'currency')||'EGP').toUpperCase(),
+      image:get(values,'image','image_url','photo','filename'),
+      variants,tags:get(values,'tags').split(/[|;]/).map(value=>value.trim()).filter(Boolean),
+      allergens:get(values,'allergens').split(/[|;]/).map(value=>value.trim()).filter(Boolean),
+      sales_count:Math.max(0,Number(get(values,'sales_count'))||0),
+      featured:/^(1|true|yes|y)$/i.test(get(values,'featured','is_featured')),
+      published:/^(1|true|yes|y)$/i.test(get(values,'published','is_published')),
+      available:/^(0|false|no|n)$/i.test(get(values,'available','is_available'))?false:true
+    });
+  });
+  return {rows,errors};
+}
+function downloadMenuImportTemplate() {
+  const headers='name,category,price,currency,image,description,name_ar,description_ar,category_ar,variants,tags,allergens,sales_count,featured,published,available';
+  const examples=[
+    headers,
+    '"Flat White","Coffee","95","EGP","","Double espresso with silky milk","","","","Small:95|Large:120","popular","milk",false,false,true',
+    '"Iced Spanish Latte","Coffee","125","EGP","","Espresso, chilled milk and a sweet finish","","","","Regular:125|Large:145","iced|signature","milk",true,false,true'
+  ];
+  const blob=new Blob(['\uFEFF'+examples.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='moon-menu-import-template.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+async function publishSourceMenuCatalog(button) {
+  if(!canManageContent())throw new Error('Only MOON owners and managers can publish the menu.');
+  const items=state.items.filter(item=>item.source_batch==='moon-menu-pdf-2026-10');
+  const categoryIds=[...new Set(items.map(item=>item.category_id))];
+  if(items.length!==114||categoryIds.length!==12)throw new Error('Expected exactly 114 source-menu products across 12 categories.');
+  const missing=items.filter(item=>!item.image_url);
+  if(missing.length)throw new Error(`${missing.length} product photos are still missing. Upload the complete ZIP first.`);
+  const confirmText='Publish all 114 products and their 12 categories from the supplied MOON menu? This does not publish sample items or offers. Review the four source labels and missing Arabic translations first.';
+  if(!confirm(confirmText))return;
+  button.disabled=true;button.textContent='PUBLISHING MENU…';
+  try{
+    const now=new Date().toISOString();
+    const {error:categoryError}=await client.from('menu_categories').update({is_published:true,updated_at:now}).in('id',categoryIds);
+    if(categoryError)throw categoryError;
+    const itemIds=items.map(item=>item.id);
+    const {data:publishedItems,error:itemError}=await client.from('menu_items').update({is_published:true,updated_at:now}).in('id',itemIds).select('id');
+    if(itemError)throw itemError;
+    if((publishedItems||[]).length!==114)throw new Error(`Only ${(publishedItems||[]).length} of 114 menu items were published.`);
+    await audit('publish','menu_catalog','moon-menu-pdf-2026-10','Published 114 source-menu items across 12 categories.');
+    await loadContent({silent:true});
+    await loadAdminData({silent:true,renderAfter:true});
+    toast('The 114-item MOON menu is now published. Offers remain under your admin control.');
+  }catch(error){button.disabled=false;button.textContent='RETRY MENU PUBLISH';throw error;}
+}
+async function importMenuPackageZip(button) {
+  if(!canManageContent())throw new Error('Only MOON owners and managers can import the menu package.');
+  const input=$('[data-menu-package-zip]');
+  const file=input?.files?.[0];
+  if(!file)throw new Error('Choose the supplied MOON menu package ZIP first.');
+  if(file.size>12*1024*1024)throw new Error('The ZIP must be smaller than 12 MB.');
+  const status=$('#moon-menu-zip-status');
+  const prior=button.textContent;
+  button.disabled=true;button.textContent='UPLOADING PACKAGE…';
+  if(status)status.textContent='Uploading the package. Keep this admin tab open; no products will be published.';
+  try{
+    const formData=new FormData();formData.append('package',file,file.name);
+    const {data,error}=await client.functions.invoke('import-menu-package',{body:formData});
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    if(!data?.photosUploaded&&!data?.success)throw new Error(data?.message||'No product photos were attached.');
+    const detail=`Attached ${data.photosUploaded} of ${data.products} product photos. Uploaded ${data.logosUploaded||0} logo files. Products remain unpublished.`;
+    if(status)status.textContent=detail+(data.photoErrors?.length?' '+data.photoErrors.join(' '):'');
+    state.draftSettings={...state.draftSettings,...(data.logoUrls||{})};
+    toast(data.success?'Menu photos and brand assets uploaded. Review the logo draft before publishing.':'Package partly imported. Review the report and retry to attach any missing files.',data.success?'success':'error');
+    await loadAdminData({silent:true,renderAfter:true});
+    if(data.brandDraftUpdated)toast('The primary logo, dark-theme logo and favicon are saved in Brand & appearance drafts.');
+    button.textContent=data.success?'PACKAGE UPLOADED ✓':'RETRY PACKAGE IMPORT';
+  }catch(error){
+    if(status)status.textContent=error.message||'The ZIP could not be imported.';
+    button.textContent='RETRY PACKAGE IMPORT';
+    throw error;
+  }finally{button.disabled=false;}
+}
+async function previewMenuImport() {
+  const file=$('[data-menu-import-csv]')?.files?.[0];
+  if(!file)throw new Error('Choose a CSV file first.');
+  if(file.size>2*1024*1024)throw new Error('The CSV file is too large. Keep it under 2 MB.');
+  const parsed=parseMenuImportCsv(await file.text());
+  state.menuImportRows=parsed.rows;state.menuImportErrors=parsed.errors;
+  const preview=$('#moon-menu-import-preview');
+  if(preview){
+    const sample=parsed.rows.slice(0,8);
+    preview.innerHTML=`<div class="moon-import-summary"><strong>${parsed.rows.length} valid item${parsed.rows.length===1?'':'s'} ready</strong><span>${parsed.errors.length} row issue${parsed.errors.length===1?'':'s'}</span></div>
+      ${sample.length?`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Sizes</th></tr></thead><tbody>${sample.map(row=>`<tr><td>${esc(row.name)}${row.name_ar?`<small dir="rtl">${esc(row.name_ar)}</small>`:''}</td><td>${esc(row.category)}</td><td>${esc(money(row.price,row.currency))}</td><td>${esc(row.variants.length?row.variants.map(v=>v.name).join(', '):'—')}</td></tr>`).join('')}</tbody></table></div>`:''}
+      ${parsed.rows.length>8?`<small>And ${parsed.rows.length-8} more rows…</small>`:''}
+      ${parsed.errors.length?`<ul class="moon-import-errors">${parsed.errors.slice(0,8).map(error=>`<li>${esc(error)}</li>`).join('')}${parsed.errors.length>8?`<li>And ${parsed.errors.length-8} more issues…</li>`:''}</ul>`:''}`;
+  }
+  const run=$('#moon-menu-import-run');if(run)run.disabled=!parsed.rows.length;
+  const status=$('#moon-menu-import-status');if(status)status.textContent=parsed.rows.length?'Preview ready. Imported items remain drafts unless you explicitly enable the publish option.':parsed.errors.join(' ');
+  if(!parsed.rows.length)throw new Error('No valid product rows found. Check the CSV preview.');
+}
+async function runMenuImport(button) {
+  if(!canManageContent())throw new Error('Only MOON owners and managers can import menu items.');
+  if(!state.menuImportRows.length)await previewMenuImport();
+  const rows=state.menuImportRows;
+  if(!rows.length)throw new Error('Validate a CSV with at least one valid product first.');
+  if(!confirm(`Import ${rows.length} menu items? Products will stay unpublished unless you checked the publish option.`))return;
+  button.disabled=true;button.textContent='IMPORTING…';
+  const errors=[...state.menuImportErrors];
+  const publishNow=Boolean($('#moon-menu-import-publish')?.checked);
+  const files=Array.from($('[data-menu-import-images]')?.files||[]);
+  const fileMap=new Map();
+  files.forEach(file=>{
+    const key=file.name.toLowerCase();
+    if(!fileMap.has(key))fileMap.set(key,file);
+    else fileMap.set(key,null);
+  });
+  const uploaded=new Map();
+  const categoryMap=new Map(state.categories.map(category=>[normalizeMenuSearch(category.name),category]));
+  const knownSlugs=new Set(state.items.map(item=>item.slug));
+  let imported=0,updated=0;
+  for(const row of rows){
+    try{
+      const categoryKey=normalizeMenuSearch(row.category);
+      let category=categoryMap.get(categoryKey)||null;
+      if(!category&&row.category_ar)category=state.categories.find(item=>normalizeMenuSearch(item.name_ar)===normalizeMenuSearch(row.category_ar))||null;
+      if(!category){
+        const categorySlug=slugify(row.category);
+        const {data,error}=await client.from('menu_categories').insert({
+          name:row.category,name_ar:row.category_ar,slug:categorySlug,
+          description:'',description_ar:'',image_url:'',sort_order:state.categories.length+categoryMap.size+1,
+          is_published:publishNow
+        }).select('*').single();
+        if(error)throw error;
+        category=data;categoryMap.set(categoryKey,category);
+      }
+      let imageUrl='';
+      if(row.image){
+        if(/^https?:\/\//i.test(row.image))imageUrl=safeImage(row.image);
+        else {
+          const filename=row.image.toLowerCase();
+          if(uploaded.has(filename))imageUrl=uploaded.get(filename);
+          else {
+            const file=fileMap.get(filename);
+            if(file===null)throw new Error(`Image filename "${row.image}" is ambiguous. Rename duplicate files.`);
+            if(!file)throw new Error(`Image file "${row.image}" was not selected. Attach it or clear the image column.`);
+            if(!MOON_IMAGE_TYPES.includes(file.type))throw new Error(`"${file.name}" is not a supported image type.`);
+            if(file.size>8*1024*1024)throw new Error(`"${file.name}" exceeds the 8 MB image limit.`);
+            const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-|-$/g,'');
+            const path=`menu/import/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName}`;
+            const {error:uploadError}=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,file,{cacheControl:'31536000',contentType:file.type,upsert:false});
+            if(uploadError)throw uploadError;
+            imageUrl=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+            uploaded.set(filename,imageUrl);
+          }
+        }
+      }
+      const existingItem=state.items.find(item=>item.category_id===category.id&&normalizeMenuSearch(item.name)===normalizeMenuSearch(row.name));
+      const base=slugify(row.name);
+      let slug=existingItem?.slug||base,suffix=2;
+      while(!existingItem&&knownSlugs.has(slug)){slug=`${base}-${suffix++}`;}
+      const payload={
+        category_id:category.id,name:row.name,name_ar:row.name_ar,slug,
+        description:row.description,description_ar:row.description_ar,image_url:imageUrl,
+        base_price:row.price,currency:row.currency,sales_count:row.sales_count,tags:row.tags,allergens:row.allergens,
+        is_available:row.available,is_featured:row.featured,is_published:publishNow&&row.published,
+        sort_order:existingItem?.sort_order??(state.items.length+imported+updated+1)
+      };
+      const {error}=await client.rpc('moon_save_menu_item',{p_item_id:existingItem?.id||null,p_item:payload,p_variants:row.variants});
+      if(error)throw error;
+      if(existingItem)updated++;else imported++;
+      knownSlugs.add(slug);
+      if(category&&!state.categories.some(item=>item.id===category.id))state.categories.push(category);
+    }catch(error){errors.push(`Row ${row.line} (${row.name}): ${error.message||'Import failed.'}`);}
+    const status=$('#moon-menu-import-status');
+    if(status)status.textContent=`Imported ${imported} of ${rows.length}…`;
+  }
+  await audit('bulk_import','menu_item','',`Bulk import created ${imported} and updated ${updated} menu items; ${errors.length} row issues.`);
+  state.menuImportRows=[];state.menuImportErrors=[];
+  await loadAdminData();
+  if(errors.length)toast(`Created ${imported}, updated ${updated} items. ${errors.length} rows need attention; check the import report before retrying.`,'error');
+  else toast(`Successfully processed ${imported+updated} menu items (${imported} new, ${updated} updated). Publication still follows the explicit review option.`);
+}
+
 function checked(form,name) { return Boolean(form.elements[name]?.checked); }
 function fieldVal(form,name) { return String(new FormData(form).get(name)||'').trim(); }
 async function saveItem(form) {
@@ -1167,8 +2016,10 @@ async function saveItem(form) {
   if(!state.categories.some(category=>category.id===category_id))throw new Error('That category is no longer available. Refresh the menu and try again.');
   const variants=parseVariants(fieldVal(form,'variants'));
   if(String(fieldVal(form,'variants')||'').trim()&&variants.length!==String(fieldVal(form,'variants')).split(',').filter(Boolean).length)throw new Error('Check the sizes field. Use a format such as Small:95, Medium:115.');
+  const sales_count=Number(fieldVal(form,'sales_count')||0);
+  if(!Number.isInteger(sales_count)||sales_count<0)throw new Error('Sales count must be a whole number of zero or greater.');
   const payload={
-    name,name_ar:fieldVal(form,'name_ar'),slug:slugify(name),category_id,
+    name,name_ar:fieldVal(form,'name_ar'),slug:slugify(name),category_id,sales_count,
     description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),
     image_url:fieldVal(form,'image_url'),base_price,
     currency:fieldVal(form,'currency').toUpperCase()||state.settings.currency||'EGP',
@@ -1217,8 +2068,8 @@ async function saveSettings(form,intent) {
   render();
 }
 async function saveTourStep(form) {
-  const id=form.closest('[data-step-id]').dataset.stepId; const title=fieldVal(form,'title');const title_ar=fieldVal(form,'title_ar');const body=fieldVal(form,'body');const body_ar=fieldVal(form,'body_ar'); const icon=fieldVal(form,'icon')||'✦';
-  const {error}=await client.from('tour_steps').update({title,title_ar,body,body_ar,icon,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Tour step saved.'); await loadAdminData();
+  const id=form.closest('[data-step-id]').dataset.stepId; const title=fieldVal(form,'title');const title_ar=fieldVal(form,'title_ar');const body=fieldVal(form,'body');const body_ar=fieldVal(form,'body_ar'); const icon=fieldVal(form,'icon')||'✦';const target_selector=fieldVal(form,'target_selector');
+  const {error}=await client.from('tour_steps').update({title,title_ar,body,body_ar,icon,target_selector,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error; await audit('update','tour_step',id,`Updated tour step ${title}`); form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Tour step saved.'); await loadAdminData();
 }
 async function saveTourSettings(form) {
   const fd=new FormData(form); state.draftSettings={...state.draftSettings,tourEnabled:checked(form,'tourEnabled'),tourVersion:Math.max(1,Number(fd.get('tourVersion'))||1)};
@@ -1259,7 +2110,18 @@ async function loadAudit() {
 }
 
 // Central, delegated event handling keeps the app small and works for dynamically rendered content.
+document.addEventListener('error', event => {
+  const image=event.target;
+  if(!(image instanceof HTMLImageElement))return;
+  const fallback=image.dataset.imageFallback;
+  if(!fallback||image.dataset.fallbackApplied==='true')return;
+  image.dataset.fallbackApplied='true';
+  image.src=fallback;
+}, true);
+
 document.addEventListener('click', async event => {
+  const openMobileNav=$('.main-nav.open');
+  if(openMobileNav&&!openMobileNav.contains(event.target)&&!event.target.closest('.mobile-toggle')) setMobileNavigation(false,$('.mobile-toggle'));
   const stop=event.target.closest('[data-stop-close]'); if(stop) event.stopPropagation();
   const link=event.target.closest('a[data-link]');
   if(link && !event.metaKey && !event.ctrlKey && !event.shiftKey && link.target!=='_blank') { event.preventDefault(); setRoute(link.getAttribute('href')); return; }
@@ -1271,11 +2133,43 @@ document.addEventListener('click', async event => {
     else if(action==='reload-team') { await Promise.all([loadProfiles(),loadAudit()]); }
     else if(action==='toggle-availability') { const nextAvailable=button.dataset.available!=='true';button.disabled=true;try{await setItemAvailability(button.dataset.id,nextAvailable);}finally{button.disabled=false;} }
     else if(action==='toggle-staff-active') await setStaffActive(button.dataset.id,button.dataset.active!=='true');
-    else if(action==='mobile-nav') { const nav=$('#main-nav');const open=nav.classList.toggle('open');button.setAttribute('aria-expanded',String(open));button.textContent=open?'×':'☰'; }
+    else if(action==='mobile-nav') {
+      const nav=$('#main-nav');
+      setMobileNavigation(!nav?.classList.contains('open'),button);
+    }
     else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
-    else if(action==='category-filter') { state.activeCategory=button.dataset.category; const search=state.menuSearch; const root=$('#app');root.innerHTML=menuPage();const input=$('#menu-search');if(input){input.value=search;} }
-    else if(action==='product-detail') { state.modal={type:'product',id:button.dataset.id};renderModal();$('.modal-close')?.focus(); }
-    else if(action==='close-modal') { if(button.closest('[data-stop-close]') && !button.classList.contains('modal-close'))return; state.modal=null;$('.modal-root')?.remove(); }
+    else if(action==='category-filter') {
+      state.activeCategory=button.dataset.category||'all';
+      updateMenuResults();
+      const selected=$('.category-pills [data-category]').find(element=>element.dataset.category===state.activeCategory);
+      selected?.scrollIntoView({block:'nearest',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    }
+    else if(action==='book-next') turnMenuBook('next');
+    else if(action==='book-prev') turnMenuBook('prev');
+    else if(action==='book-jump-category') {
+      const target=Math.max(0,Number(button.dataset.bookIndex)||0);
+      state.menuBookPageIndex=window.matchMedia('(max-width: 760px)').matches?target:Math.floor(target/2)*2;
+      updateMenuBook();
+    }
+    else if(action==='run-menu-zip-import') await importMenuPackageZip(button);
+    else if(action==='publish-source-menu') await publishSourceMenuCatalog(button);
+    else if(action==='download-menu-template') downloadMenuImportTemplate();
+    else if(action==='preview-menu-import') await previewMenuImport();
+    else if(action==='run-menu-import') await runMenuImport(button);
+    else if(action==='refresh-insights') { await loadAdminInsights(true);renderPreservingViewport(); }
+    else if(action==='review-approve') await moderateReview(button.dataset.id,'approved');
+    else if(action==='review-hide') await moderateReview(button.dataset.id,'hidden');
+    else if(action==='product-detail') {
+      trackSiteEvent('product_view',state.route,button.dataset.id);
+      modalReturnFocus=button;
+      state.modal={type:'product',id:button.dataset.id};
+      renderModal();
+      $('.modal-close')?.focus();
+    }
+    else if(action==='close-modal') {
+      if(button.closest('[data-stop-close]') && !button.classList.contains('modal-close'))return;
+      closeActiveModal();
+    }
     else if(action==='new-item') { state.modal={type:'item-form',item:null};renderModal(); }
     else if(action==='edit-item') { state.modal={type:'item-form',item:state.items.find(i=>i.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-item') await deleteItem(button.dataset.id);
@@ -1283,8 +2177,9 @@ document.addEventListener('click', async event => {
     else if(action==='new-offer') { state.modal={type:'offer-form',offer:null};renderModal(); }
     else if(action==='edit-offer') { state.modal={type:'offer-form',offer:state.offers.find(o=>o.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-offer') await deleteOffer(button.dataset.id);
-    else if(action==='admin-nav') { state.adminSection=button.dataset.section;setRoute(adminPath(state.adminSection)); if(state.adminSection==='access'){await loadProfiles();await loadAudit();} }
+    else if(action==='admin-nav') { state.adminSection=button.dataset.section;setRoute(adminPath(state.adminSection)); if(state.adminSection==='access'){await loadProfiles();await loadAudit();} if(state.adminSection==='insights'){await loadAdminInsights(true);renderPreservingViewport();} }
     else if(action==='sign-out') await signOut();
+    else if(action==='tour-replay') { sessionStorage.setItem('moon-tour-session-skip','1');if(state.route!=='/')setRoute('/');state.tourIndex=0;state.tourVisible=true;window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});renderTour(); }
     else if(action==='tour-next') { const steps=state.tourSteps.filter(s=>s.is_published!==false);if(state.tourIndex>=steps.length-1)completeTour();else{state.tourIndex++;renderTour();} }
     else if(action==='tour-back') { state.tourIndex=Math.max(0,state.tourIndex-1);renderTour(); }
     else if(action==='tour-skip') { sessionStorage.setItem('moon-tour-session-skip','1');completeTour(); }
@@ -1295,14 +2190,44 @@ document.addEventListener('click', async event => {
 
 document.addEventListener('input', event => {
   if(event.target.matches('form input,form textarea,form select')){const form=event.target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
-  if(event.target.id==='menu-search') { state.menuSearch=event.target.value;const visible=state.items.filter(item=>item.is_available!==false&&(state.activeCategory==='all'||item.category_slug===state.activeCategory)&&(!state.menuSearch||`${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));const results=$('#menu-results');if(results)results.innerHTML=productGrid(visible,'Try another search or select a different category.');const count=$('.menu-result-count');if(count)count.textContent=`${visible.length} ${visible.length===1?'item':'items'} to explore`; }
-  if(event.target.name==='product-variant') { const price=event.target.dataset.variantPrice;const modal=$('.product-modal-copy .modal-price');if(modal)modal.textContent=money(price); }
+  if(event.target.id==='menu-search') {
+    state.menuSearch=event.target.value;
+    updateMenuResults();
+    clearTimeout(moonSearchAnalyticsTimer);
+    if(state.menuSearch.trim().length>1)moonSearchAnalyticsTimer=window.setTimeout(()=>trackSiteEvent('menu_search',state.route),1100);
+  }
+  if(event.target.name==='product-variant') {
+    const price=event.target.dataset.variantPrice;
+    const currency=state.items.find(item=>item.id===state.modal?.id)?.currency||state.settings.currency;
+    const modal=$('.product-modal-copy .modal-price');
+    if(modal)modal.textContent=money(price,currency);
+  }
   if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
 });
 
 document.addEventListener('submit', async event => {
   const form=event.target;
   if(!(form instanceof HTMLFormElement))return;
+  if(form.id==='customer-review-form'){
+    event.preventDefault();
+    const feedback=$('#review-feedback');
+    const honeypot=fieldVal(form,'website');
+    if(honeypot)return;
+    const rating=Number(fieldVal(form,'rating'));
+    if(!Number.isInteger(rating)||rating<1||rating>5){if(feedback)feedback.textContent='Choose a star rating first.';return;}
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    try{
+      const payload={display_name:fieldVal(form,'display_name')||'MOON Guest',rating,message:fieldVal(form,'message'),locale:state.language,status:'pending'};
+      const {error}=await client.from('customer_reviews').insert(payload);
+      if(error)throw error;
+      form.reset();
+      if(feedback)feedback.textContent=state.language==='ar'?'شكرًا لك. تم إرسال تقييمك للمراجعة قبل النشر.':'Thank you. Your review has been submitted for approval.';
+      toast(state.language==='ar'?'شكرًا لمشاركة رأيك.':'Thanks for sharing your feedback.');
+    }catch(error){
+      if(feedback)feedback.textContent=error.message||'Unable to submit your review right now.';
+    }finally{if(submit)submit.disabled=false;}
+    return;
+  }
   if(form.id==='staff-invite-form'){
     event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
     try{await inviteStaff(form);}
@@ -1354,27 +2279,81 @@ document.addEventListener('submit', async event => {
   }
 });
 
+document.addEventListener('keydown', event => {
+  if(event.key==='Escape'&&$('.main-nav.open')&&!$('.modal-root [role="dialog"],.moon-palette-overlay.is-open,.moon-command-overlay.is-open')) {
+    setMobileNavigation(false,$('.mobile-toggle'));
+  }
+  const dialog=$('.modal-root [role="dialog"]');
+  if(!dialog && state.route==='/menu' && !$('.moon-palette-overlay.is-open,.moon-command-overlay.is-open')) {
+    const typing=/input|textarea|select/i.test(event.target?.tagName||'')||event.target?.isContentEditable;
+    if(!typing && (event.key==='ArrowRight'||event.key==='ArrowLeft')) {
+      event.preventDefault();
+      const forward=state.language==='ar'?event.key==='ArrowLeft':event.key==='ArrowRight';
+      turnMenuBook(forward?'next':'prev');
+      return;
+    }
+  }
+  if(!dialog)return;
+  if(event.key==='Escape') {
+    event.preventDefault();
+    closeActiveModal();
+    return;
+  }
+  if(event.key!=='Tab')return;
+  const focusable=[...dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+    .filter(element=>!element.hidden && element.getClientRects().length);
+  if(!focusable.length){event.preventDefault();return;}
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(!dialog.contains(document.activeElement)) {
+    event.preventDefault();first.focus();
+  } else if(event.shiftKey&&document.activeElement===first) {
+    event.preventDefault();last.focus();
+  } else if(!event.shiftKey&&document.activeElement===last) {
+    event.preventDefault();first.focus();
+  }
+});
+
 document.addEventListener('change', async event => {
   const target=event.target;
   if(target.matches('[data-action="staff-role"]')) {try{await updateStaffRole(target.dataset.id,target.value);}catch(error){toast(error.message||'Unable to update team rank.','error');await loadProfiles();}}
   if(target.matches('form input,form textarea,form select')){const form=target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
 });
+
+let moonBookSwipeStart=null;
+document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('#moon-book-stage'))return;
+  moonBookSwipeStart={x:event.clientX,y:event.clientY,pointerType:event.pointerType};
+},{passive:true});
+document.addEventListener('pointerup',event=>{
+  if(!moonBookSwipeStart)return;
+  const start=moonBookSwipeStart;moonBookSwipeStart=null;
+  if(start.pointerType!=='touch'||!event.target.closest('#moon-book-stage'))return;
+  const dx=event.clientX-start.x,dy=event.clientY-start.y;
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  const forward=state.language==='ar'?dx>0:dx<0;
+  turnMenuBook(forward?'next':'prev');
+},{passive:true});
 window.addEventListener('popstate', async () => {
   state.route=currentRoute();state.modal=null;state.tourVisible=false;
   if(state.route.startsWith('/moon-control')){render();if(client)await ensureAdminSession();}
-  else{subscribeToLiveUpdates();await loadContent({silent:true});render();}
+  else{subscribeToLiveUpdates();await loadContent({silent:true});render();trackSiteEvent('page_view',state.route);}
 });
 
 async function boot() {
+  const introStartedAt=Date.now();
   // Translate the static cup loader immediately for returning Arabic visitors.
   if(state.language==='ar')applyLanguageToDOM(document.body);
   state.route=currentRoute();
   if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
   if(state.route.startsWith('/moon-control')) {
-    if(client)await ensureAdminSession();
-    else {state.adminLoading=false;render();}
-  } else render();
+    if(client)await ensureAdminSession({deferRender:true});
+    else state.adminLoading=false;
+  }
+  await waitForMoonBootIntro(introStartedAt);
+  await dismissMoonBootLoader();
+  render();
+  if(!state.route.startsWith('/moon-control'))trackSiteEvent('page_view',state.route);
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
@@ -1534,21 +2513,53 @@ async function uploadImageForField(input,file){
   if(!client||!state.session||!state.profile)throw new Error("Sign in to MOON Control before uploading images.");
   if(!MOON_IMAGE_TYPES.includes(file.type))throw new Error("Upload a JPG, PNG, WebP, GIF or AVIF image.");
   if(file.size>8*1024*1024)throw new Error("Image is larger than 8 MB. Choose a smaller image.");
-  const target=input.dataset.imageTarget;const field=input.form?.elements.namedItem(target);if(!field)throw new Error("Could not find the image URL field.");
-  const status=input.closest(".image-field")?.querySelector(".upload-status");if(status)status.textContent="Uploading image…";input.disabled=true;
+  const target=input.dataset.imageTarget,form=input.form,field=form?.elements.namedItem(target);
+  if(!field)throw new Error("Could not find the image URL field.");
+  const status=input.closest(".image-field")?.querySelector(".upload-status");if(status)status.textContent=target==='logoUrl'?'Preparing logo for MOON themes…':"Uploading image…";
+  input.disabled=true;
   try{
+    if(target==='logoUrl'){
+      let canvas=await logoCanvasFromFile(file);
+      const remove=$('[data-logo-remove-background]',form)?.checked!==false;
+      const background=remove?removePlainLogoBackground(canvas):{removed:false,reason:'Original background retained by choice.'};
+      const accent=logoAccentFromCanvas(canvas);
+      const darkCanvas=createDarkLogoVariant(canvas);
+      const faviconCanvas=createLogoFavicon(canvas,accent);
+      const [lightBlob,darkBlob,faviconBlob]=await Promise.all([logoCanvasBlob(canvas),logoCanvasBlob(darkCanvas),logoCanvasBlob(faviconCanvas)]);
+      if(status)status.textContent='Uploading theme-ready logo versions…';
+      const [lightUrl,darkUrl,faviconUrl]=await Promise.all([
+        storeLogoAsset(lightBlob,'logo-light'),storeLogoAsset(darkBlob,'logo-dark'),storeLogoAsset(faviconBlob,'favicon')
+      ]);
+      field.value=lightUrl;
+      const darkField=form.elements.namedItem('logoDarkUrl');if(darkField)darkField.value=darkUrl;
+      const faviconField=form.elements.namedItem('faviconUrl');if(faviconField)faviconField.value=faviconUrl;
+      const accentField=form.elements.namedItem('accent');if(accentField)accentField.value=accent;
+      const inkField=form.elements.namedItem('ink');if(inkField)inkField.value='#242622';
+      const paperField=form.elements.namedItem('paper');if(paperField)paperField.value='#f7f5f0';
+      const preview=input.closest('.image-field')?.querySelector('[data-image-preview]');if(preview){preview.src=lightUrl;preview.hidden=false;}
+      const faviconPreview=$('[data-image-preview="faviconUrl"]',form);if(faviconPreview){faviconPreview.src=faviconUrl;faviconPreview.hidden=false;}
+      updateLogoStudio(form,lightUrl,darkUrl,accent,(background.removed?'Plain background removed. ':'')+'Accent matched from the logo · calm ivory/charcoal surfaces prepared.');
+      if(status)status.textContent='Logo prepared and uploaded. Check both theme previews, then Save & Publish.';
+      toast('Smart logo prepared for light and dark themes. Review the branding, then publish.');
+      canvas.width=canvas.height=0;darkCanvas.width=darkCanvas.height=0;faviconCanvas.width=faviconCanvas.height=0;
+      return;
+    }
     const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/avif":"avif"})[file.type];
     const randomId=(globalThis.crypto&&globalThis.crypto.randomUUID)?globalThis.crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
     const path=state.session.user.id+"/"+Date.now()+"-"+randomId+"."+ext;
     const result=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:false});if(result.error)throw result.error;
-    const publicData=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(result.data.path);field.value=publicData.data.publicUrl;
-    const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicData.data.publicUrl;preview.hidden=false;}
+    const publicUrl=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(result.data.path).data.publicUrl;field.value=publicUrl;
+    const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicUrl;preview.hidden=false;}
     if(status)status.textContent="Uploaded. Save the form to use this image.";toast("Image uploaded. Save the form to publish its URL.");
-  }catch(error){if(status)status.textContent=error.message||"Upload failed. Paste an image URL instead.";throw error;}
+  }catch(error){if(status)status.textContent=error.message||"Upload failed. Choose another image or paste a public URL.";throw error;}
   finally{input.disabled=false;}
 }
 
 document.addEventListener('click', event => {
+  if(event.target.closest('[data-moon-skip-loader]')) {
+    skipMoonBootIntro();
+    return;
+  }
   const button = event.target.closest('[data-moon-language-toggle]');
   if (!button) return;
   event.preventDefault();

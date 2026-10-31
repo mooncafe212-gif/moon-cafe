@@ -5,13 +5,15 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 ## What's included
 
 - Home, Menu, Offers, Our Story, and Visit pages.
-- Mobile navigation, menu search/categories, item details, price/variant formatting, and availability labels.
+- Mobile navigation, bilingual menu search/categories, item details, price/variant formatting, and availability labels.
+- Responsive digital menu book: cover, table of contents, category chapters, desktop two-page spreads, mobile single-page swipes/taps, page-turn animation, keyboard navigation, and multi-page print layout.
+- MOON Control bulk menu importer: CSV template/download, validation and preview, category creation, size variants, Arabic fields, and matching multiple product-image uploads. New items remain drafts unless explicitly approved.
 - First-visit guided tour with progress, skip, back/next, replay, and versioned completion.
 - Admin UI at `/moon-control` for editable menu items/prices/sizes, categories, offers, promo codes, global branding, public-page copy, images, café details, first-visit tour, staff access, and activity.
 - Premium interaction layer: persistent light/dark mode with a coffee-spill transition, pointer halo/trail on fine pointers, subtle magnetic and tilt interactions, scroll reveals, reading progress, back-to-top, keyboard command palette (`Ctrl/Cmd + K` or `/`), and admin quick-create shortcuts.
 - Direct image uploads to the `moon-media` Supabase Storage bucket (JPG/PNG/WebP/GIF/AVIF; 8 MB maximum), with public read access and staff-only upload/update/delete policies.
 - Dedicated `promo_codes` table with RLS, date windows, percentage/fixed/free-item display types, optional offer links, minimum spend, planned usage limits, and public copy-code display.
-- Supabase migration with tables, row-level security (RLS), default preview records, roles, publication state, and audit logs.
+- Supabase tables with row-level security (RLS), staff roles, publication state, audit logs, public-safe live update signals, moderated guest reviews, anonymous analytics events, and staff-entered sales counts.
 - Vercel client-side routing and security headers.
 - GitHub Actions quality checks on push, pull request, and manual dispatch.
 
@@ -19,7 +21,7 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 
 - The full static site is linked to the existing Vercel `moon-cafe` project and a Git-backed production deployment from private GitHub `main` reached `READY`. Deployment URL: https://moon-cafe-ten.vercel.app
 - GitHub repository: https://github.com/mooncafe212-gif/moon-cafe (private). GitHub Actions quality checks pass on push and pull requests.
-- Supabase project `moon-cafe` exists in the `eu-central-1` region on the quoted $0/month project-cost path. The initial schema and RLS-hardening migration are applied; all 10 public tables have RLS enabled. Project dashboard: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
+- Supabase project `moon-cafe` exists in the `eu-central-1` region on the Free plan. The schema and security-hardening migrations are applied; the current backend audit confirmed RLS on all 13 exposed public tables. Project dashboard: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
 - `config.js` is connected using the public publishable key (safe for browser use). No service-role or secret key is stored in browser code or the repository.
 - Admin sign-in is not ready until the owner account is created in Supabase Auth, public sign-ups are disabled, and the owner profile is bootstrapped. Starter menu items and offers remain unpublished so unverified example prices and terms are not presented as real café details.
 
@@ -82,14 +84,19 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 
 - Open **THEMES** beside the day/night control to choose Moonlight, Espresso, Matcha, Rosewood or Blue Hour.
 - Palette and day/night selections are saved per visitor/browser; they do not publish a global brand palette.
-- The customer menu is styled like a printed paper sheet and includes a print action for a clean café menu printout.
+- The customer menu is a generated digital book with a cover, contents, category chapters, page numbers, 3D page-turns on desktop, swipe/page controls on mobile, searchable entries and a full-page print layout. Its content comes from the editable Supabase categories and menu items.
+- A flat 2D coffee-cup loading state with gentle steam and a short rotating drink label. The browser tab title is simply “MOON Café”.
+- A first-visit guided spotlight tour, editable in MOON Control with a CSS selector for each highlighted section and a public replay action.
+- A public guest Reviews page where visitors can leave a 1–5 star rating and optional feedback; new reviews remain pending until a MOON owner/manager approves them.
+- An Insights & Reviews dashboard for owners/managers with page views, menu views, product-detail interest, daily visitor trends, review moderation, rating summaries, and best sellers based on staff-entered/imported sales counts.
+- Privacy-light analytics store random anonymous browser IDs and page/item event metadata only; search text, IP addresses, and visitor profile details are not recorded.
 - See [the expanded MOON 2.0 blueprint](./REDESIGN_PLAN.md) for shipped items, roadmap, visual rules and release gates.
 
 
 ## Usability rebuild update
 
 - The repeating announcement strip is retired and its brand-settings input removed.
-- The menu page now opens directly into the printed-paper menu; its separate hero is removed, while search, category filtering and product detail interactions remain.
+- The menu page now opens directly into the page-flip digital book; its separate hero is removed, while search, category filtering and product detail interactions remain.
 - The custom cursor has a READ state for ordinary text as well as contextual interaction states.
 - Admin sign-in styling is being refined without changing the Supabase authentication requirement. There are no default owner credentials; create the owner account privately in Supabase Auth and assign the MOON role.
 
@@ -132,3 +139,50 @@ The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). 
 - Menu item and variant writes use one transaction through the SECURITY INVOKER function public.moon_save_menu_item. Authenticated managers/owners can execute it; anon cannot.
 - Staff access change broadcasts now include is_active changes but ignore ordinary last-seen pings. Admin background refreshes preserve scroll/focus; form saving state only applies to app-owned submission handlers.
 - Cursor and sentence hover calculations are coalesced to animation frames to reduce repeated layout work. No extra runtime library or paid service is introduced.
+
+
+## Digital menu book and bulk menu entry
+
+The public `/menu` route generates its pages from the saved Supabase menu data; it is not a static image or a separate hard-coded menu. Category names/order/descriptions, item names/descriptions, photos, prices, size variants, availability and Arabic fields are maintained through MOON Control. The book reflows as those records change.
+
+For a large existing menu, open **MOON Control → Menu management → Bulk import menu items**. Download the CSV template, fill it in a spreadsheet, export to CSV, and upload it. Product image files can be selected together; put each exact filename in the CSV `image` column. Variants use `Small:95|Medium:115`. The importer validates and previews rows, creates missing categories, and can upload the matching images to the staff-only upload workflow. It keeps imported products unpublished by default; review them before publishing. CSV import supports English and Arabic fields.
+
+The menu title/introduction are editable under **Pages & content**. Category titles and descriptions and each item's Arabic name/description are editable in the corresponding category/item forms. Arabic uses dedicated Noto Arabic UI/display typefaces and right-to-left page layout. Review Arabic product terminology before publication.
+
+## Authentication security note
+
+The connected Supabase organization is currently on the Free plan. Supabase's leaked-password checking (Have I Been Pwned password list check) requires Pro or above, so the corresponding Auth setting is not available on this Free project. Do not paste project secrets into the browser. Use strong owner/staff passwords, and consider enabling the leaked-password check if the project is upgraded to a paid plan. Public customer browsing remains anonymous.
+
+
+## MOON reviews and Insights
+
+The public **/reviews** page accepts 1–5 star ratings and an optional guest name/comment. Submissions go into `customer_reviews` with status `pending`; only approved submissions are visible to anonymous website visitors. An Owner or Manager reviews the queue in **MOON Control → Insights & reviews** and may approve or hide each review.
+
+The same admin section provides a 30-day snapshot of page views, menu route views, product-detail opens, approved-review rating, pending reviews and a 7-day visit chart. Event rows use a random anonymous browser ID and store page path, event type, optional product ID and timestamp. They do not collect IP addresses, search text, or named visitor profiles.
+
+**Best sellers are not guessed from clicks.** Each menu item now has a recorded sales count field, and CSV import accepts `sales_count`. Add a tally from the café's POS or staff records; product-detail opens are shown separately as product interest, not purchases. The current site has no online ordering or POS integration, so sales counts are manual/imported totals.
+
+The first-visit tutorial now highlights actual page sections. Each step's CSS selector is editable under **MOON Control → First-visit tour**; visitors can replay the introduction from the footer. The admin workspace intentionally omits the public cursor, text-hover, magnetic, tilt, and theme-studio decorations.
+
+
+## Smart logo studio
+
+Open **MOON Control → Brand & appearance** and upload the logo once in the LOGO IMAGE field. The browser prepares a transparent PNG (when a plain edge-connected background can be identified), generates a light-colour logo for the dark theme, creates a matching favicon, and suggests an accent colour from the logo artwork. It also prepares calm ivory and charcoal base colours.
+
+Both theme variants are previewed before publication. MOON uses `logoUrl` for light mode and `logoDarkUrl` for dark mode, so the full logo keeps its proportions with `object-fit: contain`; it is not forced into a circular crop. The favicon URL is prepared automatically but remains editable. The changes are saved with the normal brand settings draft and only reach the public site when the owner/manager selects **SAVE & PUBLISH**.
+
+Background cleanup is performed locally in the browser and only targets a reasonably uniform colour connected to the image edges. It preserves transparency and leaves complex/mixed backgrounds untouched. For product photos, textured backgrounds, or logos with a detailed photographic background, use a dedicated manual/AI cleanup before uploading. Source logo processing is capped at 8 MB, like the existing media uploader.
+
+
+## MOON source menu batch — loaded as drafts
+
+The original 12-page MOON menu has been parsed into 114 product records across 12 categories in the connected Supabase project. All 114 records have `is_published=false`; the four prior demo/sample menu entries remain untouched. Size variants were saved for Water (Small 10 / Big 15) and all four ice creams (1 scoop 25 / 2 scoops 45 / 3 scoops 65). The current import stores product image URLs as blank placeholders pending the bulk image-upload step.
+
+The bulk CSV importer now matches existing items by normalized product name within their category and calls the atomic save function with their existing record ID. Re-uploading the same CSV with all matching image files therefore attaches the real photos to those existing draft records instead of creating duplicate products. The exact image filenames in the CSV must match the 114 JPG filenames in the package `images/` directory. Keep the publish checkbox disabled during photo attachment and review.
+
+
+## One-file menu and branding upload
+
+The original MOON menu package ZIP can be uploaded directly from **MOON Control → Menu management → Bulk import menu items → One-click menu package import**. Choose `moon-cafe-menu-import-package-v2.zip` and select **UPLOAD 114 PHOTOS + LOGO**. The browser sends the ZIP to the JWT-protected `import-menu-package` Edge Function; that function verifies an active Owner/Manager session, reads the included CSV, matches each photo to its existing product slug, uploads images to the public `moon-media` bucket, and updates only those existing product `image_url` fields. It also uploads the transparent primary logo, dark-theme logo and favicon, then saves their URLs to `site_settings_drafts` without changing public settings. Upload is retryable/idempotent, limited to a 12 MB ZIP and 20 MB total extracted product images. No product, category, offer, or branding content is published during upload.
+
+The 114 records extracted from the supplied PDF have a dedicated `source_batch='moon-menu-pdf-2026-10'` marker. After all 114 product image URLs exist and all twelve expected categories are present, MOON Control unlocks **PUBLISH 114 PRODUCTS**. This action requires an explicit confirmation, publishes only the marked source records and their twelve categories, and leaves the eight sample/demo products and all offers untouched. Review the four uncertain source labels and missing Arabic names before using it.

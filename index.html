@@ -6,47 +6,32 @@
   <meta name="theme-color" content="#f6f3ed">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="index, follow">
-  <meta name="description" content="MOON Café — thoughtful coffee, quiet moments, and something good on the menu.">
-  <meta property="og:title" content="MOON Café — A little slower. A little better.">
+  <meta name="description" content="Thoughtfully made coffee, fresh favourites, and a calm place to pause at MOON Café.">
+  <meta property="og:title" content="MOON Café">
   <meta property="og:description" content="Explore the menu, discover current offers, and find your next favourite at MOON.">
   <meta property="og:type" content="website">
-  <title>MOON Café — A little slower. A little better.</title>
+  <title>MOON Café</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script src="/config.js"></script>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/premium.js"></script>
 </head>
 <body>
-  <div id="app"><main class="moon-cup-loader boot-screen" aria-live="polite">
-    <div class="moon-cup-stage">
-      <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
-      <button type="button" class="moon-brew-cup" data-brew-cup aria-label="Tap the cup to stir your coffee" aria-pressed="false">
-        <svg viewBox="0 0 240 190" role="img" aria-label="A warm cup of coffee with steam">
-          <defs>
-            <linearGradient id="moonCupCeramic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e7d8c5"/><stop offset="1" stop-color="#bba58d"/></linearGradient>
-            <linearGradient id="moonCupCoffee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d6b46"/><stop offset="1" stop-color="#3b2419"/></linearGradient>
-            <linearGradient id="moonCupHandle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7eddf"/><stop offset="1" stop-color="#ad9479"/></linearGradient>
-          </defs>
-          <ellipse class="moon-cup-shadow" cx="112" cy="164" rx="78" ry="13" fill="#39291d" opacity=".15"/>
-          <path d="M172 74h18c23 0 28 17 20 35-6 13-19 19-39 17" fill="none" stroke="url(#moonCupHandle)" stroke-width="15" stroke-linecap="round"/>
-          <path d="M36 62h137l-12 75c-2 13-13 22-27 22H78c-14 0-25-9-27-22z" fill="url(#moonCupCeramic)" stroke="#a58b70" stroke-width="2"/>
-          <ellipse cx="104" cy="63" rx="69" ry="14" fill="#f8efe2" stroke="#a58b70" stroke-width="2"/>
-          <ellipse class="moon-cup-liquid" cx="104" cy="62" rx="58" ry="9" fill="url(#moonCupCoffee)"/>
-          <path class="moon-cup-swirl" d="M78 61c11-10 26-7 29 1 4 8-8 11-14 5-5-5 1-10 9-9 11 2 16 9 28 5" fill="none" stroke="#e4ba8e" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M54 129c18 9 75 12 109 1" fill="none" stroke="#fffaf1" stroke-width="3" opacity=".7" stroke-linecap="round"/>
-          <path d="M75 148h57" stroke="#a98c6f" stroke-width="2" opacity=".42" stroke-linecap="round"/>
-          <ellipse cx="105" cy="166" rx="78" ry="9" fill="none" stroke="#bca68e" stroke-width="4"/>
-        </svg>
-        <span class="moon-cup-tap">TAP TO STIR</span>
-      </button>
-    </div>
-    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>Brewing a little MOON magic…</strong><small>GOOD THINGS TAKE A MOMENT</small></div>
-  </main></div>
+  <div id="app">
+    <main class="moon-cup-loader boot-screen" aria-live="polite">
+      <div class="moon-flat-cup" role="img" aria-label="A warm steaming coffee cup">
+        <span class="moon-flat-steam steam-one"></span><span class="moon-flat-steam steam-two"></span><span class="moon-flat-steam steam-three"></span>
+        <span class="moon-flat-handle"></span><span class="moon-flat-cup-body"><i></i></span><span class="moon-flat-saucer"></span>
+      </div>
+      <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong>Getting MOON ready…</strong><div class="moon-loader-drinks" aria-hidden="true"><span>ESPRESSO</span><span>LATTE</span><span>MATCHA</span><span>TEA</span><span>MOON</span></div></div>
+      <span class="moon-loader-line" aria-hidden="true"><i></i></span>
+    </main>
+  </div>
   <noscript>This website needs JavaScript enabled to show the menu and interactive features.</noscript>
 </body>
 </html>
