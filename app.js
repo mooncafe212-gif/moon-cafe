@@ -1590,9 +1590,19 @@ document.addEventListener('click', async event => {
     else if(action==='category-filter') {
       state.activeCategory=button.dataset.category||'all';
       updateMenuResults();
-      const selected=$$('.category-pills [data-category]').find(element=>element.dataset.category===state.activeCategory);
+      const selected=$('.category-pills [data-category]').find(element=>element.dataset.category===state.activeCategory);
       selected?.scrollIntoView({block:'nearest',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
+    else if(action==='book-next') turnMenuBook('next');
+    else if(action==='book-prev') turnMenuBook('prev');
+    else if(action==='book-jump-category') {
+      const target=Math.max(0,Number(button.dataset.bookIndex)||0);
+      state.menuBookPageIndex=window.matchMedia('(max-width: 760px)').matches?target:Math.floor(target/2)*2;
+      updateMenuBook();
+    }
+    else if(action==='download-menu-template') downloadMenuImportTemplate();
+    else if(action==='preview-menu-import') await previewMenuImport();
+    else if(action==='run-menu-import') await runMenuImport(button);
     else if(action==='product-detail') {
       modalReturnFocus=button;
       state.modal={type:'product',id:button.dataset.id};
@@ -1694,6 +1704,15 @@ document.addEventListener('keydown', event => {
     setMobileNavigation(false,$('.mobile-toggle'));
   }
   const dialog=$('.modal-root [role="dialog"]');
+  if(!dialog && state.route==='/menu' && !$('.moon-palette-overlay.is-open,.moon-command-overlay.is-open')) {
+    const typing=/input|textarea|select/i.test(event.target?.tagName||'')||event.target?.isContentEditable;
+    if(!typing && (event.key==='ArrowRight'||event.key==='ArrowLeft')) {
+      event.preventDefault();
+      const forward=state.language==='ar'?event.key==='ArrowLeft':event.key==='ArrowRight';
+      turnMenuBook(forward?'next':'prev');
+      return;
+    }
+  }
   if(!dialog)return;
   if(event.key==='Escape') {
     event.preventDefault();
@@ -1719,6 +1738,21 @@ document.addEventListener('change', async event => {
   if(target.matches('[data-action="staff-role"]')) {try{await updateStaffRole(target.dataset.id,target.value);}catch(error){toast(error.message||'Unable to update team rank.','error');await loadProfiles();}}
   if(target.matches('form input,form textarea,form select')){const form=target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
 });
+
+let moonBookSwipeStart=null;
+document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('#moon-book-stage'))return;
+  moonBookSwipeStart={x:event.clientX,y:event.clientY,pointerType:event.pointerType};
+},{passive:true});
+document.addEventListener('pointerup',event=>{
+  if(!moonBookSwipeStart)return;
+  const start=moonBookSwipeStart;moonBookSwipeStart=null;
+  if(start.pointerType!=='touch'||!event.target.closest('#moon-book-stage'))return;
+  const dx=event.clientX-start.x,dy=event.clientY-start.y;
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  const forward=state.language==='ar'?dx>0:dx<0;
+  turnMenuBook(forward?'next':'prev');
+},{passive:true});
 window.addEventListener('popstate', async () => {
   state.route=currentRoute();state.modal=null;state.tourVisible=false;
   if(state.route.startsWith('/moon-control')){render();if(client)await ensureAdminSession();}
