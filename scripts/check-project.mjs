@@ -347,4 +347,7 @@ assert.match(packageImportFunction, /Oreo Milkshake/, 'The importer must normali
 assert.match(packageImportFunction, /Recover deleted menu categories\/items from the bilingual source package/, 'A package retry must recreate deleted source items and categories.');
 assert.match(packageImportFunction, /name_ar: record\.nameAr/, 'The importer must refresh bilingual product labels.');
 assert.match(packageImportFunction, /source_batch: "moon-menu-pdf-2026-10"/, 'Restored items must retain their protected source batch marker.');
+assert.match(packageImportFunction, /from\("menu_variants"\)\.delete\(\)\.eq\("menu_item_id", item\.id\)/, 'The ZIP importer must refresh existing source-product variants.');
+assert.match(packageImportFunction, /from\("menu_variants"\)\.insert\(variantRows\)/, 'The ZIP importer must restore water sizes and ice-cream scoop prices.');
+assert.match(packageImportFunction, /categoryErrors/, 'The ZIP importer must repair source category labels in both languages.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
