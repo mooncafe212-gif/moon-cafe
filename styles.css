@@ -1487,3 +1487,159 @@ html[dir="rtl"] .moon-back-top {left:14px;right:auto}
   .moon-cup-progress i {transform:scaleX(1)}
   .moon-cup-loader.is-exiting {opacity:0;filter:none}
 }
+
+
+/* MOON menu browsing — clear touch targets, category counts, and product affordance. */
+.moon-menu-paper .category-pills {align-items:center;gap:8px}
+.moon-menu-paper .category-pills button {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:42px;padding:8px 13px;border:1px solid var(--menu-paper-rule);
+  background:transparent;color:var(--menu-paper-muted);font-size:9px;
+  letter-spacing:.06em;white-space:nowrap;transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease;
+}
+.moon-menu-paper .category-pills button small {
+  min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px;
+  border-radius:999px;background:color-mix(in srgb,var(--menu-paper-ink) 8%,transparent);
+  color:inherit;font:700 8px/1 var(--sans);letter-spacing:0;font-variant-numeric:tabular-nums;
+}
+.moon-menu-paper .category-pills button.active small {
+  background:color-mix(in srgb,var(--menu-paper-bg) 18%,transparent);
+}
+.moon-menu-paper .category-pills button:focus-visible,
+.moon-menu-paper .product-card:focus-visible,
+.moon-menu-print:focus-visible {
+  outline:2px solid var(--accent);outline-offset:3px;
+}
+.moon-menu-paper .product-card {
+  position:relative;display:grid;grid-template-columns:82px minmax(0,1fr);
+  width:100%;min-height:116px;align-items:center;gap:15px;padding:17px 7px;
+  border:0;border-bottom:1px dashed var(--menu-paper-rule);border-radius:3px;
+  background:transparent;color:var(--menu-paper-ink);font:inherit;text-align:left;
+  cursor:pointer;transition:background .24s ease,transform .24s ease,border-color .24s ease;
+}
+.moon-menu-paper .product-card:hover,
+.moon-menu-paper .product-card:focus-visible {
+  background:color-mix(in srgb,var(--accent) 6%,transparent);
+  transform:translateY(-1px);
+}
+.moon-menu-paper .product-image {
+  position:relative;display:block;width:82px;aspect-ratio:1;flex:none;
+  border-radius:50%;overflow:hidden;background:var(--paper-2);
+}
+.moon-menu-paper .product-image img {width:100%;height:100%;object-fit:cover;transition:transform .55s var(--moon-ease)}
+.moon-menu-paper .product-card:hover .product-image img,
+.moon-menu-paper .product-card:focus-visible .product-image img {transform:scale(1.07)}
+.moon-menu-paper .product-info {display:block;min-width:0;padding:0}
+.moon-menu-paper .product-top {display:flex;align-items:baseline;gap:8px;min-width:0}
+.moon-menu-paper .product-name {
+  order:1;min-width:0;color:var(--menu-paper-ink);
+  font:600 15px/1.3 var(--serif);letter-spacing:0;overflow-wrap:anywhere;
+}
+.moon-menu-paper .product-top:after {
+  content:"";order:2;flex:1;min-width:8px;border-bottom:1px dotted var(--menu-paper-rule);transform:translateY(-3px)
+}
+.moon-menu-paper .product-price {order:3;color:var(--menu-paper-ink);font-size:11px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.moon-menu-paper .product-description {display:block;margin-top:6px;color:var(--menu-paper-muted);font-size:10px;line-height:1.65}
+.moon-menu-paper .product-open {
+  display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+  color:var(--accent);font:700 8px/1 var(--sans);letter-spacing:.13em;
+  opacity:.84;transition:gap .2s ease,opacity .2s ease;
+}
+.moon-menu-paper .product-open span {font-size:11px;transition:transform .2s ease}
+.moon-menu-paper .product-card:hover .product-open,
+.moon-menu-paper .product-card:focus-visible .product-open {opacity:1;gap:9px}
+.moon-menu-paper .product-card:hover .product-open span,
+.moon-menu-paper .product-card:focus-visible .product-open span {transform:translate(2px,-2px)}
+.moon-menu-paper .product-tag {pointer-events:none}
+.moon-menu-paper .menu-tools .search-wrap {transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
+.moon-menu-paper .menu-tools .search-wrap:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 11%,transparent)}
+.moon-menu-paper .menu-tools .search-wrap input {min-width:0;min-height:44px}
+.moon-menu-paper .menu-result-count {font-variant-numeric:tabular-nums}
+
+/* Customer product detail dialog: editorial on desktop, comfortable bottom sheet on phones. */
+.modal-root .modal-backdrop {z-index:10080;padding:clamp(14px,3vw,34px)}
+.modal-root .product-modal {
+  position:relative;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+  width:min(940px,100%);max-height:min(88svh,780px);overflow:auto;
+  padding:0;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);color:var(--ink);
+  box-shadow:0 35px 110px rgba(0,0,0,.32);
+  animation:moon-product-dialog-in .38s var(--moon-ease) both;
+}
+.product-modal-visual {position:relative;min-height:440px;overflow:hidden;background:var(--paper-2)}
+.product-modal-visual img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.product-modal-category {
+  position:absolute;left:22px;bottom:22px;max-width:calc(100% - 44px);
+  padding:8px 12px;background:rgba(25,25,22,.78);color:#fff;
+  font:700 8px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase;
+  backdrop-filter:blur(10px);
+}
+.product-modal-copy {min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(26px,4vw,48px)}
+.product-modal-copy .eyebrow {margin-bottom:14px}
+.product-modal-copy h2 {margin:0 0 14px;font:500 clamp(34px,4vw,50px)/1.05 var(--serif);letter-spacing:-.055em}
+.product-modal-copy>p {margin:0;color:var(--muted);font-size:13px;line-height:1.85}
+.product-modal-price-row {display:flex;align-items:baseline;gap:12px;margin:24px 0 20px;padding-bottom:18px;border-bottom:1px solid var(--line);width:100%}
+.product-modal-price-row .modal-price {color:var(--accent);font:600 clamp(23px,3vw,31px)/1 var(--serif);font-variant-numeric:tabular-nums}
+.product-modal-price-row small {color:var(--muted);font:700 8px/1 var(--sans);letter-spacing:.16em}
+.product-modal-tags {width:100%;display:grid;gap:9px;margin:0 0 17px}
+.product-modal-tags>strong {font:700 8px/1 var(--sans);letter-spacing:.16em;color:var(--muted)}
+.product-modal-tags>div {display:flex;flex-wrap:wrap;gap:7px}
+.product-modal-tags span {padding:6px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:9px}
+.product-modal-copy .variant-list {width:100%;display:grid;gap:8px;margin:2px 0 17px}
+.product-modal-copy .variant-list>strong {font:700 8px/1 var(--sans);letter-spacing:.16em;color:var(--muted);margin-bottom:3px}
+.product-modal-copy .variant-list label {
+  display:flex;align-items:center;gap:11px;min-height:46px;padding:9px 12px;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--paper-2) 54%,transparent);
+  color:var(--ink);font-size:11px;cursor:pointer;transition:border-color .2s ease,background .2s ease;
+}
+.product-modal-copy .variant-list label:has(input:checked) {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--paper))}
+.product-modal-copy .variant-list input {accent-color:var(--accent)}
+.product-modal-copy .variant-list label b {margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.product-modal-copy .modal-allergens {margin:0 0 14px!important;font-size:10px!important;line-height:1.7!important;color:var(--muted)!important}
+.product-modal-copy .modal-allergens strong {color:var(--ink)}
+.product-modal-copy .modal-note {margin-top:auto;padding-top:15px;border-top:1px solid var(--line);width:100%;color:var(--muted);font-size:9px;line-height:1.7}
+.modal-root .product-modal .modal-close {
+  position:absolute;z-index:3;top:14px;right:14px;width:40px;height:40px;
+  display:grid;place-items:center;border:1px solid rgba(32,33,31,.14);
+  background:rgba(250,247,241,.9);color:#25231f;font-size:23px;line-height:1;
+  box-shadow:0 4px 14px rgba(0,0,0,.1);backdrop-filter:blur(9px);
+}
+@keyframes moon-product-dialog-in {from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.moon-dark .product-modal {background:#232822;color:var(--ink)}
+.moon-dark .product-modal-copy .variant-list label {background:#1b201b;color:var(--ink)}
+.moon-dark .product-modal-copy .variant-list label:has(input:checked) {background:rgba(169,110,73,.15)}
+.moon-dark .product-modal-tags span {border-color:var(--line)}
+.moon-dark .product-modal .modal-close {background:rgba(25,28,24,.88);border-color:rgba(255,255,255,.12);color:#f5eee4}
+@media(max-width:760px) {
+  .moon-menu-paper .product-card {grid-template-columns:70px minmax(0,1fr);min-height:112px;padding:14px 4px;gap:12px}
+  .moon-menu-paper .product-image {width:70px}
+  .moon-menu-paper .product-name {font-size:14px}
+  .moon-menu-paper .product-description {font-size:10px}
+  .moon-menu-paper .product-open {margin-top:6px;font-size:7px}
+  .modal-root .modal-backdrop {display:flex;align-items:flex-end;justify-content:center;padding:8px}
+  .modal-root .product-modal {
+    display:grid;grid-template-columns:minmax(0,1fr);width:100%;
+    max-height:min(91svh,860px);border-radius:12px 12px 6px 6px;
+    overflow-y:auto;overscroll-behavior:contain;
+  }
+  .product-modal-visual {min-height:0;height:clamp(175px,31svh,280px)}
+  .product-modal-copy {padding:22px 20px 26px}
+  .product-modal-copy h2 {font-size:35px}
+  .product-modal-price-row {margin:17px 0 15px;padding-bottom:14px}
+  .product-modal-copy .modal-note {margin-top:8px}
+}
+@media(max-width:420px) {
+  .moon-menu-paper .category-pills button {padding-inline:10px;gap:7px;font-size:8px}
+  .moon-menu-paper .category-pills button small {min-width:17px;height:17px;font-size:7px}
+  .moon-menu-paper .product-card {grid-template-columns:64px minmax(0,1fr);min-height:104px;gap:10px}
+  .moon-menu-paper .product-image {width:64px}
+  .moon-menu-paper .product-description {font-size:9px}
+  .product-modal-copy {padding:19px 17px 22px}
+  .product-modal-copy h2 {font-size:31px}
+  .product-modal-visual {height:clamp(155px,27svh,220px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .moon-menu-paper .product-card,.moon-menu-paper .product-image img,.moon-menu-paper .product-open,
+  .moon-menu-paper .product-open span,.moon-menu-paper .category-pills button,.modal-root .product-modal,
+  .product-modal-copy .variant-list label {animation:none!important;transition:none!important}
+}
