@@ -673,7 +673,7 @@ function updateMenuResults() {
   if(count)count.textContent=state.language==='ar'
     ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
     : `${visible.length} ${visible.length===1?'item':'items'} to explore`;
-  $('.category-pills [data-category]').forEach(button=>{
+  $$('.category-pills [data-category]').forEach(button=>{
     const selected=button.dataset.category===state.activeCategory;
     button.classList.toggle('active',selected);
     button.setAttribute('aria-pressed',String(selected));
