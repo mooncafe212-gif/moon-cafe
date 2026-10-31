@@ -497,6 +497,7 @@ const state = {
   realtimePending: false, hasLiveContent: false, publicLoadError: ''
 };
 
+let modalReturnFocus = null;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -627,14 +628,65 @@ function sampleNotice() {
   return state.sampleMode ? `<div class="preview-ribbon"><span class="preview-dot"></span><span>Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.</span></div>` : '';
 }
 function productTag(item) { const tags=item.tags||[]; const t=tags.find(x=>['bestseller','popular','signature','new','seasonal','fresh'].includes(String(x).toLowerCase())); const shown=t&&state.language==='ar'?translatedText(t):t; return item.is_featured ? `<span class="product-tag">${esc(shown||(state.language==='ar'?'من اختيارات MOON':'MOON favourite'))}</span>` : (t?`<span class="product-tag">${esc(shown)}</span>`:''); }
+function normalizeMenuSearch(value) {
+  return String(value||'').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+    .toLocaleLowerCase().replace(/\s+/g,' ').trim();
+}
+function menuSearchCorpus(item) {
+  const category=state.categories.find(c=>c.id===item.category_id)||state.categories.find(c=>c.slug===item.category_slug);
+  return normalizeMenuSearch([
+    item.name,item.name_ar,item.description,item.description_ar,item.slug,
+    ...(item.tags||[]),...(item.allergens||[]),
+    category?.name,category?.name_ar,category?.description,category?.description_ar
+  ].filter(Boolean).join(' '));
+}
+function visibleMenuItems() {
+  const query=normalizeMenuSearch(state.menuSearch);
+  return state.items.filter(item=>item.is_available!==false &&
+    (state.activeCategory==='all'||item.category_slug===state.activeCategory) &&
+    (!query||menuSearchCorpus(item).includes(query)));
+}
 function productCard(item) {
   const itemName=localizedContent(item,'name','name_ar');
   const itemDescription=localizedContent(item,'description','description_ar');
-  const price = item.variants?.length ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(v=>Number(v.price)))) : money(item.base_price,item.currency||state.settings.currency);
+  const price=item.variants?.length
+    ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(v=>Number(v.price))))
+    : money(item.base_price,item.currency||state.settings.currency);
   const accessibleName=state.language==='ar'?'عرض تفاصيل '+itemName:'View '+itemName+' details';
-  return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-label="${esc(accessibleName)}"><div class="product-image"><img loading="lazy" src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80'">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</div><div class="product-info"><div class="product-top"><h3>${esc(itemName)}</h3><span class="product-price">${esc(price)}</span></div><p>${esc(itemDescription)}</p><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'Explore details'} <span>↗</span></span></div></button>`;
+  return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}">
+    <span class="product-image"><img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80'">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
+    <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${esc(price)}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
+  </button>`;
 }
-function productGrid(items, emptyText='No menu items to show yet.') { return items.length ? `<div class="product-grid">${items.map(productCard).join('')}</div>` : `<div class="empty-state"><span>◐</span><h3>Nothing here just yet</h3><p>${esc(emptyText)}</p></div>`; }
+function productGrid(items, emptyText='No menu items to show yet.') {
+  return items.length
+    ? `<div class="product-grid">${items.map(productCard).join('')}</div>`
+    : `<div class="empty-state"><span>◐</span><h3>${state.language==='ar'?'لا توجد أصناف هنا بعد':'Nothing here just yet'}</h3><p>${esc(emptyText)}</p></div>`;
+}
+function updateMenuResults() {
+  const visible=visibleMenuItems();
+  const results=$('#menu-results');
+  if(results)results.innerHTML=productGrid(visible,state.language==='ar'?'جرّب البحث مجددًا أو اختر قسمًا آخر.':'Try another search or select a different category.');
+  const count=$('.menu-result-count');
+  if(count)count.textContent=state.language==='ar'
+    ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
+    : `${visible.length} ${visible.length===1?'item':'items'} to explore`;
+  $('.category-pills [data-category]').forEach(button=>{
+    const selected=button.dataset.category===state.activeCategory;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-pressed',String(selected));
+  });
+  return visible;
+}
+function closeActiveModal() {
+  state.modal=null;
+  $('.modal-root')?.remove();
+  const opener=modalReturnFocus;
+  modalReturnFocus=null;
+  if(opener?.isConnected)window.requestAnimationFrame(()=>opener.focus());
+}
 function liveOffers() { const now=Date.now(); return state.offers.filter(o=>o.is_published!==false && o.status!=='paused' && (!o.starts_at || Date.parse(o.starts_at)<=now) && (!o.ends_at || Date.parse(o.ends_at)>=now)); }
 function offerCard(offer) {
   const title=localizedContent(offer,'title','title_ar');
@@ -648,7 +700,10 @@ function offerCard(offer) {
 function formatDate(value) { try { return new Intl.DateTimeFormat(state.language === 'ar' ? 'ar-EG' : (state.settings.locale||'en-EG'),{day:'numeric',month:'short'}).format(new Date(value)); } catch { return ''; } }
 function categoryPills() {
   const allLabel=state.language==='ar'?'كل القائمة':'All menu';
-  return `<div class="category-pills"><button class="${state.activeCategory==='all'?'active':''}" data-action="category-filter" data-category="all">${allLabel}</button>${state.categories.map(c=>`<button class="${state.activeCategory===c.slug?'active':''}" data-action="category-filter" data-category="${esc(c.slug)}">${esc(localizedContent(c,'name','name_ar'))}</button>`).join('')}</div>`;
+  const available=state.items.filter(item=>item.is_available!==false);
+  const number=value=>new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(value);
+  const button=(slug,label,count)=>`<button type="button" class="${state.activeCategory===slug?'active':''}" data-action="category-filter" data-category="${esc(slug)}" aria-pressed="${String(state.activeCategory===slug)}"><span>${esc(label)}</span><small>${number(count)}</small></button>`;
+  return `<div class="category-pills" role="group" aria-label="${state.language==='ar'?'تصفية أصناف القائمة':'Filter menu categories'}">${button('all',allLabel,available.length)}${state.categories.map(c=>button(c.slug,localizedContent(c,'name','name_ar'),available.filter(item=>item.category_slug===c.slug).length)).join('')}</div>`;
 }
 function homePage() {
   const s=localizedSettings(state.settings); const featured=state.items.filter(i=>i.is_featured && i.is_available!==false).slice(0,4); const picks=featured.length?featured:state.items.filter(i=>i.is_available!==false).slice(0,4); const offers=liveOffers(); const firstOffer=offers[0];
@@ -660,9 +715,9 @@ function homePage() {
 }
 function menuPage() {
   const s=localizedSettings(state.settings);
-  const visible=state.items.filter(item=>item.is_available!==false && (state.activeCategory==='all' || item.category_slug===state.activeCategory) && (!state.menuSearch || `${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));
+  const visible=visibleMenuItems();
   const year=new Date().getFullYear();
-  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section"><div class="moon-menu-paper"><div class="moon-menu-paper-head"><span class="moon-menu-brand"><span class="moon-menu-mark" aria-hidden="true">◐</span><span><strong>${esc(s.brandName||'MOON')}</strong><small>COFFEE · KITCHEN · SLOW MOMENTS</small></span></span><span class="moon-menu-edition">THE MENU <i>NO. ${String(year).slice(-2)}</i></span><button type="button" class="moon-menu-print" data-moon-print-menu>PRINT MENU ↗</button></div><div class="moon-menu-ornament" aria-hidden="true"><span>✳</span></div><div class="moon-menu-paper-intro"><span>MADE WITH CARE</span><span class="menu-result-count">${visible.length} ${visible.length===1?'item':'items'} TO EXPLORE</span><span>TAKE YOUR TIME</span></div><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="Find a drink, a treat, a favourite…" aria-label="Search the menu"><kbd>SEARCH</kbd></div><div class="menu-tools-note">PRICES IN ${esc(s.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results" aria-live="polite">${productGrid(visible,'Try another search or select a different category.')}</div><div class="moon-menu-paper-footer"><span>GOOD COFFEE. UNHURRIED MOMENTS.</span><span>${esc(s.brandName||'MOON')} CAFÉ · ${year}</span></div></div></section></main>${footer()}`;
+  return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section"><div class="moon-menu-paper"><div class="moon-menu-paper-head"><span class="moon-menu-brand"><span class="moon-menu-mark" aria-hidden="true">◐</span><span><strong>${esc(s.brandName||'MOON')}</strong><small>COFFEE · KITCHEN · SLOW MOMENTS</small></span></span><span class="moon-menu-edition">THE MENU <i>NO. ${String(year).slice(-2)}</i></span><button type="button" class="moon-menu-print" data-moon-print-menu>PRINT MENU ↗</button></div><div class="moon-menu-ornament" aria-hidden="true"><span>✳</span></div><div class="moon-menu-paper-intro"><span>MADE WITH CARE</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${visible.length} ${visible.length===1?'item':'items'} TO EXPLORE</span><span>TAKE YOUR TIME</span></div><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>SEARCH</kbd></div><div class="menu-tools-note">PRICES IN ${esc(s.currency||'EGP')}</div></div>${categoryPills()}<div id="menu-results" aria-live="polite">${productGrid(visible,'Try another search or select a different category.')}</div><div class="moon-menu-paper-footer"><span>GOOD COFFEE. UNHURRIED MOMENTS.</span><span>${esc(s.brandName||'MOON')} CAFÉ · ${year}</span></div></div></section></main>${footer()}`;
 }
 function offersPage() {
   const s=localizedSettings(state.settings);
@@ -967,8 +1022,30 @@ function renderModal() {
     const itemDescription=localizedContent(item,'description','description_ar');
     const category=state.categories.find(c=>c.id===item.category_id)||state.categories.find(c=>c.slug===item.category_slug);
     const categoryName=category?localizedContent(category,'name','name_ar'):(state.language==='ar'?'من القائمة':'FROM THE MENU');
-    const labels=state.language==='ar'?{details:'تفاصيل الصنف',close:'إغلاق',size:'اختر الحجم',allergens:'معلومات مسببات الحساسية',available:'متوفر في المقهى. الطلب عبر الإنترنت غير متاح حاليًا.'}:{details:'details',close:'Close',size:'Choose a size',allergens:'Allergen information:',available:'Available at the café. Online ordering is not enabled on this website.'};
-    html=`<div class="modal-backdrop" data-action="close-modal"><section class="product-modal" role="dialog" aria-modal="true" aria-label="${esc(itemName)} ${labels.details}" data-stop-close><button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button><img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}"><div class="product-modal-copy"><div class="eyebrow">${esc(categoryName)}</div><h2 class="serif">${esc(itemName)}</h2><p>${esc(itemDescription)}</p><div class="modal-price">${item.variants?.length?esc(money(item.variants[0].price)):esc(money(item.base_price,item.currency))}</div>${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map(v=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${v===item.variants[0]?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}<small class="modal-note">${labels.available}</small></div></section></div>`;
+    const labels=state.language==='ar'
+      ? {details:'تفاصيل الصنف',close:'إغلاق',size:'اختر الحجم',allergens:'معلومات مسببات الحساسية',available:'متوفر في المقهى. الطلب عبر الإنترنت غير متاح حاليًا.',tags:'تفاصيل النكهة'}
+      : {details:'details',close:'Close',size:'Choose a size',allergens:'Allergen information:',available:'Available at the café. Online ordering is not enabled on this website.',tags:'FLAVOUR NOTES'};
+    const tags=(item.tags||[]).filter(Boolean);
+    const price=item.variants?.length?item.variants[0].price:item.base_price;
+    html=`<div class="modal-backdrop" data-action="close-modal">
+      <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="moon-product-title" aria-describedby="moon-product-description" data-stop-close>
+        <button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button>
+        <div class="product-modal-visual">
+          <img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85'">
+          <span class="product-modal-category">${esc(categoryName)}</span>
+        </div>
+        <div class="product-modal-copy">
+          <div class="eyebrow">${esc(categoryName)}</div>
+          <h2 class="serif" id="moon-product-title">${esc(itemName)}</h2>
+          <p id="moon-product-description">${esc(itemDescription)}</p>
+          <div class="product-modal-price-row"><span class="modal-price">${esc(money(price,item.currency))}</span><small>${state.language==='ar'?'السعر':'PRICE'}</small></div>
+          ${tags.length?`<div class="product-modal-tags"><strong>${labels.tags}</strong><div>${tags.map(tag=>`<span>${esc(translatedText(tag))}</span>`).join('')}</div></div>`:''}
+          ${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map((v,index)=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${index===0?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}
+          ${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}
+          <small class="modal-note">${labels.available}</small>
+        </div>
+      </section>
+    </div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
@@ -1324,9 +1401,22 @@ document.addEventListener('click', async event => {
       button.textContent=open?'×':'☰';
     }
     else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
-    else if(action==='category-filter') { state.activeCategory=button.dataset.category; const search=state.menuSearch; const root=$('#app');root.innerHTML=menuPage();const input=$('#menu-search');if(input){input.value=search;} }
-    else if(action==='product-detail') { state.modal={type:'product',id:button.dataset.id};renderModal();$('.modal-close')?.focus(); }
-    else if(action==='close-modal') { if(button.closest('[data-stop-close]') && !button.classList.contains('modal-close'))return; state.modal=null;$('.modal-root')?.remove(); }
+    else if(action==='category-filter') {
+      state.activeCategory=button.dataset.category||'all';
+      updateMenuResults();
+      const selected=$$('.category-pills [data-category]').find(element=>element.dataset.category===state.activeCategory);
+      selected?.scrollIntoView({block:'nearest',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    }
+    else if(action==='product-detail') {
+      modalReturnFocus=button;
+      state.modal={type:'product',id:button.dataset.id};
+      renderModal();
+      $('.modal-close')?.focus();
+    }
+    else if(action==='close-modal') {
+      if(button.closest('[data-stop-close]') && !button.classList.contains('modal-close'))return;
+      closeActiveModal();
+    }
     else if(action==='new-item') { state.modal={type:'item-form',item:null};renderModal(); }
     else if(action==='edit-item') { state.modal={type:'item-form',item:state.items.find(i=>i.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-item') await deleteItem(button.dataset.id);
@@ -1346,8 +1436,16 @@ document.addEventListener('click', async event => {
 
 document.addEventListener('input', event => {
   if(event.target.matches('form input,form textarea,form select')){const form=event.target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
-  if(event.target.id==='menu-search') { state.menuSearch=event.target.value;const visible=state.items.filter(item=>item.is_available!==false&&(state.activeCategory==='all'||item.category_slug===state.activeCategory)&&(!state.menuSearch||`${item.name} ${item.description} ${(item.tags||[]).join(' ')}`.toLowerCase().includes(state.menuSearch.toLowerCase())));const results=$('#menu-results');if(results)results.innerHTML=productGrid(visible,'Try another search or select a different category.');const count=$('.menu-result-count');if(count)count.textContent=`${visible.length} ${visible.length===1?'item':'items'} to explore`; }
-  if(event.target.name==='product-variant') { const price=event.target.dataset.variantPrice;const modal=$('.product-modal-copy .modal-price');if(modal)modal.textContent=money(price); }
+  if(event.target.id==='menu-search') {
+    state.menuSearch=event.target.value;
+    updateMenuResults();
+  }
+  if(event.target.name==='product-variant') {
+    const price=event.target.dataset.variantPrice;
+    const currency=state.items.find(item=>item.id===state.modal?.id)?.currency||state.settings.currency;
+    const modal=$('.product-modal-copy .modal-price');
+    if(modal)modal.textContent=money(price,currency);
+  }
   if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
 });
 
@@ -1402,6 +1500,28 @@ document.addEventListener('submit', async event => {
     try{await saveTourStep(form);}
     catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';toast(error.message||'Unable to save tour step.','error');if(submit)submit.disabled=false;}
     return;
+  }
+});
+
+document.addEventListener('keydown', event => {
+  const dialog=$('.modal-root [role="dialog"]');
+  if(!dialog)return;
+  if(event.key==='Escape') {
+    event.preventDefault();
+    closeActiveModal();
+    return;
+  }
+  if(event.key!=='Tab')return;
+  const focusable=[...dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+    .filter(element=>!element.hidden && element.getClientRects().length);
+  if(!focusable.length){event.preventDefault();return;}
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(!dialog.contains(document.activeElement)) {
+    event.preventDefault();first.focus();
+  } else if(event.shiftKey&&document.activeElement===first) {
+    event.preventDefault();last.focus();
+  } else if(!event.shiftKey&&document.activeElement===last) {
+    event.preventDefault();first.focus();
   }
 });
 
