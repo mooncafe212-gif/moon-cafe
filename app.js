@@ -1196,6 +1196,9 @@ function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<s
 
 function menuBulkImportPanel() {
   const ar=state.language==='ar';
+  const sourceItems=state.items.filter(item=>item.source_batch==='moon-menu-pdf-2026-10');
+  const sourceCategories=state.categories.filter(category=>sourceItems.some(item=>item.category_id===category.id));
+  const sourcePhotosReady=sourceItems.length===114&&sourceCategories.length===12&&sourceItems.every(item=>Boolean(item.image_url));
   return `<section class="admin-card moon-menu-import"><div class="admin-card-head"><div><h2>${ar?'استيراد أصناف القائمة دفعة واحدة':'Bulk import menu items'}</h2><p>${ar?'ارفع ملف CSV واحدًا، ويمكنك إرفاق صور المنتجات بأسمائها الأصلية.':'Upload one CSV and optionally attach matching product images by filename.'}</p></div><span class="status">${ar?'معاينة قبل الاستيراد':'PREVIEW FIRST'}</span></div>
     <div class="moon-import-guide"><strong>${ar?'طريقة العمل':'How it works'}</strong><p>${ar?'ننشئ الأقسام غير الموجودة تلقائيًا. تبقى الأصناف غير منشورة حتى تراجعها وتوافق عليها.':'Missing categories are created automatically. Imported products stay unpublished until you review and approve them.'}</p><small>${ar?'استخدم عمود variants بهذا الشكل: Small:95|Medium:115. وفي image اكتب رابطًا عامًا أو اسم ملف الصورة المرفق.':'Use variants like Small:95|Medium:115. In image, enter a public URL or the exact filename of an attached image.'}</small></div>
     <div class="moon-import-zip-panel">
@@ -1203,6 +1206,11 @@ function menuBulkImportPanel() {
       <label class="moon-import-zip-file"><span>${ar?'ملف حزمة MOON':'MOON MENU PACKAGE (.ZIP)'}</span><input type="file" accept=".zip,application/zip" data-menu-package-zip></label>
       <button type="button" class="button" data-action="run-menu-zip-import">${ar?'رفع صور القائمة والشعار':'UPLOAD 114 PHOTOS + LOGO'} ↗</button>
       <p id="moon-menu-zip-status" class="error-text" role="status"></p>
+    </div>
+    <div class="moon-source-publish-card">
+      <div><strong>${ar?'نشر قائمة MOON بعد المراجعة':'PUBLISH THE VERIFIED MOON MENU'}</strong><p>${sourceItems.length}/114 ${ar?'منتج من القائمة المصدرية':'source products'} · ${sourcePhotosReady?'114/114 photos attached · 12 categories ready':'Waiting for all product photos'}.</p><small>${ar?'ينشر هذا الإجراء الأصناف الـ114 من ملف القائمة فقط، ولا ينشر المنتجات التجريبية أو العروض.':'This publishes only the 114 products marked from your supplied menu PDF. It does not publish sample items or offers.'}</small></div>
+      <button type="button" class="button" data-action="publish-source-menu" ${sourcePhotosReady?'':'disabled'}>${ar?'نشر قائمة المنتجات':'PUBLISH 114 PRODUCTS'} ↗</button>
+      <p class="moon-source-publish-note">${sourcePhotosReady?'Ready for your final approval. Four source labels and eight missing Arabic names should be reviewed before publishing.':'Upload the complete ZIP package first. The publish control unlocks only when all 114 records have photos.'}</p>
     </div>
     <div class="moon-import-manual-divider"><span>OR USE THE MANUAL CSV METHOD</span></div>
     <div class="form-grid moon-import-fields">
@@ -1843,6 +1851,30 @@ function downloadMenuImportTemplate() {
   const url=URL.createObjectURL(blob),link=document.createElement('a');
   link.href=url;link.download='moon-menu-import-template.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
 }
+async function publishSourceMenuCatalog(button) {
+  if(!canManageContent())throw new Error('Only MOON owners and managers can publish the menu.');
+  const items=state.items.filter(item=>item.source_batch==='moon-menu-pdf-2026-10');
+  const categoryIds=[...new Set(items.map(item=>item.category_id))];
+  if(items.length!==114||categoryIds.length!==12)throw new Error('Expected exactly 114 source-menu products across 12 categories.');
+  const missing=items.filter(item=>!item.image_url);
+  if(missing.length)throw new Error(`${missing.length} product photos are still missing. Upload the complete ZIP first.`);
+  const confirmText='Publish all 114 products and their 12 categories from the supplied MOON menu? This does not publish sample items or offers. Review the four source labels and missing Arabic translations first.';
+  if(!confirm(confirmText))return;
+  button.disabled=true;button.textContent='PUBLISHING MENU…';
+  try{
+    const now=new Date().toISOString();
+    const {error:categoryError}=await client.from('menu_categories').update({is_published:true,updated_at:now}).in('id',categoryIds);
+    if(categoryError)throw categoryError;
+    const itemIds=items.map(item=>item.id);
+    const {data:publishedItems,error:itemError}=await client.from('menu_items').update({is_published:true,updated_at:now}).in('id',itemIds).select('id');
+    if(itemError)throw itemError;
+    if((publishedItems||[]).length!==114)throw new Error(`Only ${(publishedItems||[]).length} of 114 menu items were published.`);
+    await audit('publish','menu_catalog','moon-menu-pdf-2026-10','Published 114 source-menu items across 12 categories.');
+    await loadContent({silent:true});
+    await loadAdminData({silent:true,renderAfter:true});
+    toast('The 114-item MOON menu is now published. Offers remain under your admin control.');
+  }catch(error){button.disabled=false;button.textContent='RETRY MENU PUBLISH';throw error;}
+}
 async function importMenuPackageZip(button) {
   if(!canManageContent())throw new Error('Only MOON owners and managers can import the menu package.');
   const input=$('[data-menu-package-zip]');
@@ -2120,6 +2152,7 @@ document.addEventListener('click', async event => {
       updateMenuBook();
     }
     else if(action==='run-menu-zip-import') await importMenuPackageZip(button);
+    else if(action==='publish-source-menu') await publishSourceMenuCatalog(button);
     else if(action==='download-menu-template') downloadMenuImportTemplate();
     else if(action==='preview-menu-import') await previewMenuImport();
     else if(action==='run-menu-import') await runMenuImport(button);
