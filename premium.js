@@ -615,6 +615,13 @@
   }
 
   document.addEventListener("click", (event) => {
+    const skipLoader = event.target.closest("[data-moon-skip-loader]");
+    if (skipLoader) {
+      event.preventDefault();
+      if (typeof window.MOON_SKIP_INTRO === "function") window.MOON_SKIP_INTRO();
+      else document.documentElement.dataset.moonSkipIntro = "1";
+      return;
+    }
     const cup = event.target.closest("[data-brew-cup]");
     if (cup) {
       event.preventDefault();
