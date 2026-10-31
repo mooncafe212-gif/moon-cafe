@@ -180,13 +180,20 @@ Deno.serve(async (req: Request) => {
       filesByName.set(record.imageName, { bytes, mime });
     }
 
-    const logos: Record<string, { entry: typeof entries[number]; key: string; mime: string }> = {};
+    const logos: Record<string, { bytes: Uint8Array; key: string; mime: string }> = {};
     const logoPrefix = "moon_menu_import_package/logo/";
-    for (const entry of entries.filter(entry => !entry.directory && entry.filename.replace(/\\/g, "/").includes(logoPrefix))) {
+    for (const entry of entries.filter(entry => !entry.directory && entry.filename.replace(/\\/g, "/").startsWith(logoPrefix))) {
       const filename = entry.filename.replace(/\\/g, "/").split("/").pop()!.toLowerCase();
-      if (filename === "moon-logo-transparent.png") logos.primary = { entry, key: "logoUrl", mime: "image/png" };
-      if (filename === "moon-logo-dark.png") logos.dark = { entry, key: "logoDarkUrl", mime: "image/png" };
-      if (filename === "moon-favicon.png") logos.favicon = { entry, key: "faviconUrl", mime: "image/png" };
+      const key = filename === "moon-logo-transparent.png" ? "logoUrl"
+        : filename === "moon-logo-dark.png" ? "logoDarkUrl"
+        : filename === "moon-favicon.png" ? "faviconUrl" : "";
+      if (!key) continue;
+      const blob = await entry.getData(new BlobWriter());
+      if (blob.size > 8 * 1024 * 1024) { preflightErrors.push(filename + " exceeds 8 MB."); continue; }
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      if (!bytesMatchType(bytes, "image/png")) { preflightErrors.push(filename + " is not a valid PNG."); continue; }
+      const variant = key === "logoUrl" ? "primary" : key === "logoDarkUrl" ? "dark" : "favicon";
+      logos[variant] = { bytes, key, mime: "image/png" };
     }
     await reader.close();
     if (preflightErrors.length) return fail(preflightErrors.slice(0, 10).join(" "));
@@ -209,13 +216,9 @@ Deno.serve(async (req: Request) => {
 
     const logoUrls: Record<string, string> = {};
     const logoErrors = await withConcurrency(Object.entries(logos), 3, async ([variant, value]) => {
-      const blob = await value.entry.getData(new BlobWriter());
-      if (blob.size > 8 * 1024 * 1024) throw new Error(variant + " logo exceeds 8 MB.");
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      if (!bytesMatchType(bytes, "image/png")) throw new Error(variant + " logo is not a PNG.");
       const filename = variant === "primary" ? "logo-primary.png" : variant === "dark" ? "logo-dark.png" : "favicon.png";
       const path = "brand/" + filename;
-      const { error } = await admin.storage.from(bucket).upload(path, bytes, { contentType: "image/png", cacheControl: "31536000", upsert: true });
+      const { error } = await admin.storage.from(bucket).upload(path, value.bytes, { contentType: value.mime, cacheControl: "31536000", upsert: true });
       if (error) throw new Error(variant + " logo upload failed — " + error.message);
       logoUrls[value.key] = admin.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     });
