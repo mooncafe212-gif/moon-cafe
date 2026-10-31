@@ -253,7 +253,7 @@ const csp = vercel.headers.find(h => h.headers?.some(x => x.key === 'Content-Sec
 assert.match(csp, /object-src 'none'/, 'The content security policy must block embedded plugin objects.');
 assert.match(gitignore, /\.env/);
 
-assert.match(html, /<title>MOON Café<\\/title>/, 'The browser tab must display only the café name.');
+assert.ok(html.includes('<title>MOON Café</title>'), 'The browser tab must display only the café name.');
 assert.match(app, /function trackSiteEvent\(/, 'Public activity must be tracked through privacy-light events.');
 assert.match(app, /event_type:eventType,page_path:[^,]*,session_id:/, 'Analytics events must use anonymous browser-session identifiers only.');
 assert.doesNotMatch(app, /navigator\.userAgent|request\.headers\.get\(['"]x-forwarded-for/i, 'Analytics must not store identifying browser/IP metadata.');
