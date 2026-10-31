@@ -174,6 +174,8 @@ assert.match(styles, /body\[data-moon-palette="matcha"\]/, 'Matcha palette must 
 assert.match(styles, /body\[data-moon-palette="rosewood"\]/, 'Rosewood palette must be available.');
 assert.match(styles, /body\[data-moon-palette="blue-hour"\]/, 'Blue Hour palette must be available.');
 assert.match(styles, /\.moon-menu-paper \.product-top:after/, 'Printed menu rows must have dotted price leaders.');
+assert.match(styles, /\.product-grid \.product-card/, 'Shared product cards must be reset and styled consistently on every page.');
+assert.match(styles, /\.product-grid \.product-description/, 'Shared product descriptions must remain visible after the menu markup update.');
 assert.match(styles, /\.moon-home-page \.hero-copy h1/, 'The homepage must use the new visual hierarchy.');
 assert.match(styles, /\.login-form-card \.field input:focus/, 'Admin sign-in fields must have clear focus styling.');
 assert.match(app, /No default username or password exists/, 'Admin sign-in must explain there are no default credentials.');
