@@ -193,6 +193,10 @@ assert.match(app, /function settingsFields\(settings, group\)/, 'Shared public-p
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upload must be available.');
 assert.match(app, /function adminPromoCodes\(\)/, 'Promotional codes must have an admin manager.');
 assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be editable.');
+assert.match(app, /function setMobileNavigation\(open, button=/, 'Mobile navigation must have a single accessible state controller.');
+assert.match(app, /aria-controls="main-nav"/, 'The mobile menu button must identify its controlled navigation.');
+assert.match(app, /nav\.querySelector\('a\[href\]'\)\?\.focus\(\)/, 'Opening the mobile menu must place keyboard focus inside it.');
+assert.match(app, /event\.key==='Escape'&&\$\('\.main-nav\.open'\)/, 'Escape must close the mobile navigation.');
 assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize English and Arabic text.');
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
