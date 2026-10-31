@@ -553,13 +553,106 @@ function applyBranding() {
   if (s.faviconUrl) { let icon = $('link[rel="icon"]'); if (!icon) { icon=document.createElement('link'); icon.rel='icon'; document.head.append(icon); } icon.href=safeImage(s.faviconUrl); }
 }
 function validColor(value, fallback) { return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : fallback; }
-function brandMark() {
+function brandMark(extraClass='') {
   const s=state.settings;
   if(!s.logoUrl)return '<span class="brand-symbol" aria-hidden="true">◐</span>';
   const light=safeImage(s.logoUrl),dark=safeImage(s.logoDarkUrl||s.logoUrl);
-  return `<span class="moon-brand-logo" aria-hidden="true"><img class="moon-brand-logo-light" src="${esc(light)}" alt="" decoding="async"><img class="moon-brand-logo-dark" src="${esc(dark)}" alt="" decoding="async"></span>`;
+  return `<span class="moon-brand-logo ${esc(extraClass)}" aria-hidden="true"><img class="moon-brand-logo-light" src="${esc(light)}" alt="" decoding="async"><img class="moon-brand-logo-dark" src="${esc(dark)}" alt="" decoding="async"></span>`;
 }
-function brandBlock(extraClass='') { const s=localizedSettings(state.settings); return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName)} homepage">${brandMark()}<span><span class="brand-name">${esc(s.brandName || 'MOON')}</span><span class="brand-sub">${esc(s.tagline || 'CAFÉ · COFFEE · SLOW MOMENTS')}</span></span></a>`; }
+function brandBlock(extraClass='') {
+  const s=localizedSettings(state.settings);
+  return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName||'MOON')} Café homepage">${brandMark()}<span class="brand-copy"><span class="brand-tagline">${esc(s.tagline || 'DRINKS · LITTLE TREATS · SLOW MOMENTS')}</span><span class="brand-subline">GOOD DRINKS · GOOD MOOD</span></span></a>`;
+}
+let moonProductArtworkSequence=0;
+function productArtwork(item) {
+  const name=String(item?.name||'').toLowerCase();
+  const category=String(item?.category_slug||state.categories.find(c=>c.id===item?.category_id)?.slug||'').toLowerCase();
+  const isIceCream=category==='ice-cream';
+  const isBottle=/water|red bull|pepsi|7up|mirinda|birell|fayrouz|schweppes|sting|fury/.test(name);
+  const isMilkshake=category==='milkshakes'||/milk shake|milkshake/.test(name);
+  const isHot=/coffee|latte|cappuccino|tea-hot-drinks/.test(category);
+  const isTea=/tea|anise|hibiscus|cinnamon|herbal|sahlab/.test(name)||category==='tea-hot-drinks';
+  const isMojito=/mojito|italian soda/.test(name);
+  const themes=[
+    [/pistachio|avocado|kiwi|mint|green tea/,'#73995f','#b6c987','#436b49'],
+    [/blueberry/,'#6871a9','#a1a7d0','#414d85'],
+    [/raspberry/,'#ae476b','#e18aa0','#7b2f50'],
+    [/strawberry|flamingo|baby girl/,'#d65c78','#f19ab0','#973c5b'],
+    [/mango|orange|sun shine|sun rise|baby love/,'#e3a12c','#ffd16b','#a95d1d'],
+    [/passion|guava/,'#c99d3b','#efca73','#805a2a'],
+    [/lemon/,'#d2ad42','#f3df8c','#96752a'],
+    [/watermelon/,'#cb4b59','#f48e83','#8d3947'],
+    [/grape/,'#725187','#a78bb9','#51345e'],
+    [/lotus|caramel/,'#bf874d','#e4bb84','#83512f'],
+    [/oreo|kitkat|snicker|brownie|nutella|mocha|chocolate|cocoa/,'#80533e','#c28d66','#493026'],
+    [/vanilla|classic|banana|cashew|milk/,'#c6a778','#ead9b8','#8a6b47']
+  ];
+  let colors=['#9b6a46','#caa77f','#5d4432'];
+  for(const [pattern,a,b,c] of themes){if(pattern.test(name)){colors=[a,b,c];break;}}
+  if(isHot&&!isTea&&!/pistachio|hazelnut|nutella|lotus|caramel|vanilla|spanish/.test(name)) colors=['#744d36','#b1825e','#422b20'];
+  if(isTea&&!/hibiscus/.test(name)) colors=['#b98b43','#ead19a','#80602b'];
+  if(/hibiscus/.test(name)) colors=['#98485d','#d78b91','#652c44'];
+  if(/hibiscus/.test(name)) colors=['#98485d','#d78b91','#652c44'];
+  const [liquid,light,deep]=colors;
+  const uid='moon-art-'+(++moonProductArtworkSequence);
+  const cookie=/oreo|kitkat|snicker|brownie|twinkies/.test(name);
+  const nut=/cashew|pistachio|hazelnut|avocado/.test(name);
+  const citrus=/lemon|orange|mojito|italian soda/.test(name);
+  const berry=/strawberry|raspberry|blueberry|flamingo|baby girl/.test(name);
+  const fruitGarnish=citrus
+    ? `<g><circle cx="222" cy="78" r="23" fill="#f3ce73" stroke="#e3a52e" stroke-width="5"/><path d="M222 58V98M202 78H242M208 64L236 92M236 64L208 92" stroke="#fff6d8" stroke-width="3"/><path d="M224 50q17-22 31-12q-7 17-28 20" fill="#789564"/></g>`
+    : berry
+    ? `<g><circle cx="225" cy="78" r="18" fill="${light}" stroke="${deep}" stroke-width="4"/><circle cx="251" cy="90" r="12" fill="${liquid}"/><path d="M225 59q-12-15-18-3q8 10 18 10q8-12 18-8" fill="#6f9258"/></g>`
+    : nut
+    ? `<g><ellipse cx="225" cy="80" rx="17" ry="22" fill="${light}" stroke="${deep}" stroke-width="3" transform="rotate(28 225 80)"/><path d="M225 62q-8 18 0 36" fill="none" stroke="${deep}" stroke-width="2"/><path d="M238 55q15-18 26-8q-7 15-22 18" fill="#789564"/></g>`
+    : `<g><circle cx="225" cy="82" r="16" fill="${light}" stroke="${deep}" stroke-width="3"/><path d="M214 75l22 14M236 72l-20 20" stroke="#fff5df" stroke-width="3" opacity=".7"/></g>`;
+  const topping=cookie
+    ? `<g><circle cx="121" cy="87" r="17" fill="#4d3327" stroke="#d0b08b" stroke-width="4"/><circle cx="115" cy="81" r="3" fill="#ebddc8"/><circle cx="128" cy="91" r="3" fill="#ebddc8"/><path d="M104 96q-15 7-14 18q16 3 22-9" fill="#6a4631"/></g>`
+    : `<g><circle cx="120" cy="88" r="13" fill="${light}" opacity=".95"/><circle cx="124" cy="82" r="3" fill="#fff" opacity=".7"/></g>`;
+  const whip=(isMilkshake||/frappe|hot chocolate/.test(name))
+    ? `<path d="M106 111q-13-15 2-25q1-24 25-21q8-22 28-9q27-2 28 25q13 8 4 22q-39 19-87 8Z" fill="#fff5e9" stroke="#e7d9c7" stroke-width="3"/><path d="M132 87q7-23 24-13q15-11 25 7" fill="none" stroke="${liquid}" stroke-width="5" stroke-linecap="round"/>`
+    : '';
+  let art='';
+  if(isIceCream){
+    art=`<ellipse cx="160" cy="257" rx="93" ry="13" fill="#72563d" opacity=".12"/>
+      <path d="M72 181q88 60 176 0l-20 53q-68 45-136 0Z" fill="#f5f0e7" stroke="#c8b7a1" stroke-width="6"/>
+      <path d="M73 181q87 60 174 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="113" cy="161" r="50" fill="${liquid}" stroke="#fff5e8" stroke-width="5"/><circle cx="165" cy="136" r="57" fill="${light}" stroke="#fff5e8" stroke-width="5"/><circle cx="210" cy="164" r="43" fill="${deep}" stroke="#fff5e8" stroke-width="5"/>
+      <path d="M96 139q18-19 32-3M153 116q18-22 34-4M198 151q15-14 25-2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+      ${berry?fruitGarnish:topping}`;
+  } else if(isBottle){
+    const can=/red bull|pepsi|7up|mirinda|sting|fury/.test(name);
+    art=can
+      ? `<ellipse cx="160" cy="257" rx="51" ry="10" fill="#72563d" opacity=".12"/><rect x="112" y="57" width="96" height="188" rx="23" fill="url(#${uid}-liquid)" stroke="#b9ad9c" stroke-width="5"/><ellipse cx="160" cy="61" rx="46" ry="9" fill="#e9e6dc" stroke="#b9ad9c" stroke-width="4"/><path d="M129 81v137" stroke="#fff" stroke-width="9" opacity=".35" stroke-linecap="round"/><path d="M118 127h84" stroke="#fff" stroke-width="3" opacity=".5"/><circle cx="160" cy="155" r="22" fill="#fff" opacity=".65"/>`
+      : `<ellipse cx="160" cy="257" rx="48" ry="10" fill="#72563d" opacity=".12"/><path d="M138 39h44v25q0 12 17 24v136q0 18-18 18h-42q-18 0-18-18V88q17-12 17-24Z" fill="url(#${uid}-liquid)" stroke="#bdc8c5" stroke-width="5"/><path d="M141 39h38v19h-38Z" fill="#d7e8e8" stroke="#a9c0c0" stroke-width="4"/><path d="M137 100v110" stroke="#fff" stroke-width="8" opacity=".38" stroke-linecap="round"/><rect x="128" y="129" width="64" height="37" rx="8" fill="#fff" opacity=".68"/><path d="M140 148h40" stroke="${deep}" stroke-width="4" opacity=".65"/>`;
+  } else if(isHot) {
+    art=`<ellipse cx="159" cy="254" rx="94" ry="13" fill="#72563d" opacity=".12"/>
+      <ellipse cx="151" cy="224" rx="92" ry="17" fill="#eee5d8" stroke="#c6b6a1" stroke-width="5"/>
+      <path d="M87 116h123v83q0 25-26 29h-71q-26-4-26-29Z" fill="#f7f3eb" stroke="#bcae9b" stroke-width="6"/>
+      <path d="M210 134h25q36 0 29 38q-5 28-54 22" fill="none" stroke="#bcae9b" stroke-width="10" stroke-linecap="round"/>
+      <path d="M96 128h105v68q0 18-21 21h-63q-21-3-21-21Z" fill="url(#${uid}-liquid)"/>
+      <ellipse cx="148" cy="128" rx="52" ry="12" fill="${light}" opacity=".9"/>${isTea?'<path d="M119 127q20-15 39 0q-18 14-39 0Zm33 0q19-15 39 0q-18 14-39 0Z" fill="#fff0d5" opacity=".7"/>':'<path d="M144 123q-24-22-31 0q15 21 31 0Zm0 0q23-23 32 0q-16 21-32 0Zm0 0q-3 29 0 30q11-14 0-30Z" fill="#fff0df" opacity=".85"/>'}
+      <path d="M125 95q-15-18 0-34M159 92q-15-18 0-34M190 96q-15-18 0-34" stroke="#d8c9b6" fill="none" stroke-width="5" stroke-linecap="round" opacity=".8"/>`;
+  } else {
+    art=`<ellipse cx="160" cy="256" rx="80" ry="12" fill="#72563d" opacity=".13"/>
+      <path d="M91 76h138l-18 157q-51 30-102 0Z" fill="#fff" fill-opacity=".24" stroke="#b8b0a4" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M100 115h120l-16 111q-44 23-88 0Z" fill="url(#${uid}-liquid)"/>
+      <ellipse cx="160" cy="115" rx="60" ry="11" fill="${light}" opacity=".85"/>
+      <path d="M179 99l25-74" stroke="#9b6a46" stroke-width="8" stroke-linecap="round"/><path d="M184 100l18-57" stroke="#f6e8d6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <path d="M121 134l14 14-14 14-14-14Zm61 33l14 14-14 14-14-14Z" fill="#fff" opacity=".42" stroke="#fff" stroke-width="3"/>
+      <path d="M114 101v108" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".45"/>${whip}${isMojito?'<path d="M108 101q-18-25-27-5q11 19 27 12q-8-24 11-28" fill="#71965d" stroke="#496e48" stroke-width="3"/>':''}${fruitGarnish}${isMilkshake?topping:''}`;
+  }
+  return `<svg class="moon-product-artwork" viewBox="0 0 320 300" role="img" aria-label="${esc(item?.name||'MOON menu item')} illustration" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="${uid}-liquid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".55" stop-color="${liquid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+      <linearGradient id="${uid}-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
+      <radialGradient id="${uid}-glow"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="160" cy="145" r="118" fill="url(#${uid}-glow)" opacity=".7"/>
+    ${art}
+    <path d="M88 230q72 28 144 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".28"/>
+  </svg>`;
+}
 function localizedSettings(source) {
   return new Proxy(source || {}, { get(target, prop) {
     if (typeof prop === 'string' && state.language === 'ar' && !prop.endsWith('Ar') && target[prop + 'Ar']) return target[prop + 'Ar'];
@@ -753,7 +846,7 @@ function menuBookProduct(item) {
   const description=localizedContent(item,'description','description_ar');
   const tags=(item.tags||[]).slice(0,2).map(tag=>translatedText(tag,state.language)).filter(Boolean);
   return `<button type="button" class="moon-book-item" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(state.language==='ar'?'عرض تفاصيل '+name:'View '+name+' details')}">
-    <span class="moon-book-item-image">${item.image_url?`<img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=75">`:'<span aria-hidden="true">◐</span>'}</span>
+    <span class="moon-book-item-image">${productArtwork(item)}</span>
     <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
     <span class="moon-book-item-price">${esc(menuBookPrice(item))}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
   </button>`;
@@ -776,7 +869,7 @@ function menuBookPageMarkup(page,index,total,settings,pages) {
     const intro=settings.menuPageIntro|| (state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.');
     return `<article class="moon-book-page moon-book-page-cover" aria-label="${state.language==='ar'?'غلاف وفهرس القائمة':'Menu cover and contents'}">
       <div class="moon-book-page-kicker"><span>${brand} / ${state.language==='ar'?'قائمة المقهى':'CAFÉ MENU'}</span><span>${state.language==='ar'?'إصدار':'EDITION'} · ${new Date().getFullYear()}</span></div>
-      <div class="moon-book-cover-art"><span class="moon-book-moon" aria-hidden="true">◐</span><span class="moon-book-orbit" aria-hidden="true"></span><span class="moon-book-star" aria-hidden="true">✳</span></div>
+      <div class="moon-book-cover-art">${brandMark('moon-book-cover-logo')}<span class="moon-book-orbit" aria-hidden="true"></span><span class="moon-book-star" aria-hidden="true">✳</span></div>
       <div class="moon-book-cover-copy"><span class="moon-book-overline">${state.language==='ar'?'القائمة':'THE MENU'}</span><h2>${esc(title)}</h2><p>${esc(intro)}</p></div>
       <div class="moon-book-contents"><div class="moon-book-contents-head"><span>${state.language==='ar'?'دليل الأقسام':'TABLE OF CONTENTS'}</span><i>${menuBookNumber(contents.length)} ${state.language==='ar'?'أقسام':'SECTIONS'}</i></div>${contents.length?contents.join(''):`<p>${state.language==='ar'?'ستظهر الأقسام هنا عند إضافة الأصناف.':'Menu chapters will appear here as items are added.'}</p>`}</div>
       ${footer}
@@ -878,7 +971,7 @@ function productCard(item) {
     : money(item.base_price,item.currency||state.settings.currency);
   const accessibleName=state.language==='ar'?'عرض تفاصيل '+itemName:'View '+itemName+' details';
   return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}">
-    <span class="product-image"><img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
+    <span class="product-image">${productArtwork(item)}${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
     <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${esc(price)}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
   </button>`;
 }
@@ -1236,7 +1329,7 @@ function menuBulkImportPanel() {
 }
 function adminMenu() {
   const manager=canManageContent();
-  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(item.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><span class="table-thumb moon-admin-product-art">${productArtwork(item)}</span><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
 }
 function adminOffers() {
   const offers=state.offers;
@@ -1498,7 +1591,7 @@ function renderModal() {
       <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="moon-product-title" aria-describedby="moon-product-description" data-stop-close>
         <button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button>
         <div class="product-modal-visual">
-          <img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" decoding="async" fetchpriority="high" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85">
+          ${productArtwork(item)}
           <span class="product-modal-category">${esc(categoryName)}</span>
         </div>
         <div class="product-modal-copy">
