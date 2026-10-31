@@ -210,6 +210,23 @@ assert.match(app, /event\.key==='Escape'/, 'Product dialogs must close on Escape
 assert.match(app, /options\.instant\|\|reduceMotion\?'auto':'smooth'/, 'Route scrolling must respect reduced-motion preferences.');
 assert.match(app, /moon-route-arrive/, 'In-site navigation must provide a restrained route transition.');
 assert.match(styles, /@keyframes moon-route-arrival/, 'Route transitions must be styled without adding a motion dependency.');
+assert.match(app, /function menuBookPages\(/, 'The customer menu must be generated from the saved categories and products as book pages.');
+assert.match(app, /function menuBookMarkup\(/, 'The menu book must render page spreads and navigation controls.');
+assert.match(app, /function turnMenuBook\(/, 'The menu book must provide animated page turning.');
+assert.match(app, /data-action="book-jump-category"/, 'The book contents must jump directly to category chapters.');
+assert.match(app, /menuPageTitleAr/, 'The public menu book title and introduction must support Arabic admin content.');
+assert.match(styles, /\.moon-book-flip-sheet\.turn-next\.is-turning/, 'Book page turns must use a 3D transform animation.');
+assert.match(styles, /\.moon-book-print-layout/, 'The book must expose all generated pages to print layout.');
+assert.match(html, /Noto\+Sans\+Arabic/, 'A dedicated Arabic UI font must be loaded for the bilingual experience.');
+assert.match(html, /Noto\+Naskh\+Arabic/, 'A dedicated Arabic display font must be loaded for editorial menu headings.');
+assert.match(app, /function menuBulkImportPanel\(/, 'MOON Control must provide a bulk menu import panel.');
+assert.match(app, /function parseMenuImportCsv\(/, 'Bulk menu import must parse quoted CSV safely.');
+assert.match(app, /function previewMenuImport\(/, 'Bulk menu import must validate and preview before writing.');
+assert.match(app, /data-menu-import-images/, 'Bulk import must accept matching product image files.');
+assert.match(app, /client\.storage\.from\(MOON_MEDIA_BUCKET\)\.upload\(/, 'Bulk product images must upload to the staff-managed media bucket.');
+assert.match(app, /is_published:publishNow&&row\.published/, 'Bulk imported products must remain unpublished unless explicitly approved.');
+assert.match(app, /function downloadMenuImportTemplate\(/, 'Bulk import must provide a CSV template.');
+
 
 assert.match(adminSql, /create table if not exists public\.promo_codes/i, 'Promo code schema must exist.');
 assert.match(adminSql, /create policy "MOON staff upload media"/i, 'Media uploads must be staff-restricted.');
