@@ -323,7 +323,8 @@ assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided int
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*2600/, 'The intro should show the full drinks sequence without becoming a long delay.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*900/, 'The intro should stay brief and avoid delaying access to the menu.');
+assert.match(app, /const MOON_BOOT_EXIT_MS = 220/, 'The compact loading intro should exit promptly.');
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
 assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorative cursor/theme overlays must be removed from MOON Control.');
 assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
