@@ -1350,3 +1350,140 @@ html[dir="rtl"] .moon-back-top {left:14px;right:auto}
   .moon-brew-cup.is-brewing::after {animation:none!important}
   .moon-interactive-copy,.moon-interactive-copy.is-copy-active {transition:none;transform:none}
 }
+
+
+/* MOON public launch — intentional intro, accessible skip, and responsive refinements. */
+.moon-cup-loader {
+  min-height:100svh;
+  min-height:100dvh;
+  padding:clamp(24px,5vh,52px) 20px;
+  gap:14px;
+  background:
+    radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--accent) 18%,var(--paper)) 0,transparent 52%),
+    linear-gradient(145deg,color-mix(in srgb,var(--paper) 92%,#fff) 0%,var(--paper) 58%,color-mix(in srgb,var(--paper-2) 75%,var(--paper)) 100%);
+  transition:opacity .46s ease,filter .46s ease,transform .46s cubic-bezier(.18,.72,.22,1);
+}
+.moon-cup-loader:before,
+.moon-cup-loader:after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:43%;
+  width:min(620px,92vw);
+  aspect-ratio:1;
+  border:1px solid color-mix(in srgb,var(--accent) 13%,transparent);
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.moon-cup-loader:after {
+  width:min(760px,112vw);
+  border-style:dashed;
+  opacity:.48;
+  animation:moon-loader-orbit 48s linear infinite;
+}
+.moon-cup-loader.is-exiting {opacity:0;filter:blur(5px);transform:translateY(-9px) scale(1.012);pointer-events:none}
+.moon-cup-stage {width:min(390px,88vw);height:clamp(238px,35vh,300px);z-index:1}
+.moon-cup-steam {top:-5px;width:148px;height:166px;filter:blur(.35px)}
+.moon-cup-steam i {border-left-color:color-mix(in srgb,var(--accent) 62%,transparent);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent) 15%,transparent))}
+.moon-cup-steam i:nth-child(2) {border-left-color:color-mix(in srgb,var(--moon-copper-bright) 72%,transparent)}
+.moon-brew-cup {width:min(305px,80vw);height:clamp(205px,27vh,236px);cursor:pointer}
+.moon-brew-cup svg {filter:drop-shadow(0 12px 18px rgba(66,43,27,.07))}
+.moon-brew-cup.is-brewing svg {animation-duration:1.55s}
+.moon-cup-copy {z-index:1;gap:9px;margin-top:4px}
+.moon-cup-brand {font-size:15px;letter-spacing:.38em}
+.moon-cup-copy strong {font-size:clamp(13px,2vw,15px);line-height:1.5}
+.moon-cup-copy small {font-size:8px;letter-spacing:.22em}
+.moon-cup-footer {z-index:1;display:grid;justify-items:center;gap:17px;width:min(290px,78vw);margin-top:12px}
+.moon-cup-progress {position:relative;display:block;width:100%;height:2px;overflow:hidden;background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.moon-cup-progress i {display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--accent-soft),var(--accent),var(--moon-copper-bright));transform:scaleX(0);transform-origin:left center;animation:moon-loader-progress 3.4s cubic-bezier(.18,.72,.22,1) forwards}
+.moon-cup-progress:after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--paper) 85%,transparent),transparent);transform:translateX(-100%);animation:moon-loader-shimmer 1.8s ease-in-out 1.1s infinite}
+.moon-cup-skip {min-height:40px;padding:8px 14px;display:inline-flex;align-items:center;gap:11px;border:1px solid color-mix(in srgb,var(--accent) 27%,transparent);background:color-mix(in srgb,var(--paper) 88%,transparent);color:var(--muted);font:700 8px/1 var(--sans);letter-spacing:.18em;transition:background .22s ease,border-color .22s ease,color .22s ease,transform .22s ease}
+.moon-cup-skip span {color:var(--accent);font-size:12px;transition:transform .22s ease}
+.moon-cup-skip:hover {background:var(--paper-2);border-color:var(--accent);color:var(--ink);transform:translateY(-2px)}
+.moon-cup-skip:hover span {transform:translate(2px,-2px)}
+@keyframes moon-loader-progress {to{transform:scaleX(1)}}
+@keyframes moon-loader-shimmer {to{transform:translateX(100%)}}
+@keyframes moon-loader-orbit {to{transform:translate(-50%,-50%) rotate(360deg)}}
+.moon-dark .moon-cup-loader {
+  background:
+    radial-gradient(ellipse at 50% 42%,rgba(194,143,103,.16) 0,transparent 49%),
+    linear-gradient(145deg,#22221d 0%,var(--paper) 58%,#171a17 100%);
+}
+.moon-dark .moon-cup-loader:before,.moon-dark .moon-cup-loader:after {border-color:rgba(206,164,125,.13)}
+.moon-dark .moon-cup-skip {background:rgba(30,28,24,.7);border-color:rgba(206,164,125,.28);color:#c9bba9}
+.moon-dark .moon-cup-skip:hover {background:#302820;color:#f5ebdf}
+@media(max-width:760px) {
+  .site-header {height:68px;padding-inline:16px;gap:10px}
+  .brand {min-width:0;gap:8px}
+  .brand-symbol {width:34px;height:34px;font-size:20px}
+  .brand-name {font-size:13px}
+  .brand-sub {font-size:7px;letter-spacing:.18em}
+  .header-right {gap:7px;flex:0 0 auto}
+  .header-right .moon-language-toggle {min-width:48px;min-height:40px;padding-inline:9px}
+  .mobile-toggle {width:42px;height:42px;min-width:42px;min-height:42px;border-radius:50%;font-size:18px}
+  .main-nav {
+    display:flex;
+    max-height:0;
+    padding:0 20px;
+    overflow:hidden;
+    visibility:hidden;
+    opacity:0;
+    pointer-events:none;
+    transform:translateY(-8px);
+    box-shadow:0 18px 28px rgba(35,28,22,.08);
+    transition:max-height .32s cubic-bezier(.18,.72,.22,1),padding .32s ease,opacity .22s ease,transform .32s ease,visibility .32s;
+  }
+  .main-nav.open {
+    display:flex;
+    max-height:min(72svh,420px);
+    padding:13px 20px 20px;
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+    transform:translateY(0);
+  }
+  .main-nav a {min-height:46px;display:flex;align-items:center;font-size:12px}
+  .moon-menu-section,.menu-section {padding:30px 12px 54px}
+  .moon-menu-paper {width:100%;padding:18px 14px}
+  .moon-menu-paper-head {gap:10px}
+  .moon-menu-paper .menu-tools {display:grid;grid-template-columns:1fr;gap:10px}
+  .moon-menu-paper .search-wrap {width:100%;max-width:none;min-height:48px}
+  .moon-menu-paper .menu-tools-note {justify-self:end}
+  .moon-menu-paper .category-pills {
+    display:flex;
+    flex-wrap:nowrap;
+    max-width:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:0 0 15px;
+    scrollbar-width:thin;
+    scroll-snap-type:x proximity;
+    overscroll-behavior-inline:contain;
+  }
+  .moon-menu-paper .category-pills button {flex:0 0 auto;min-height:40px;scroll-snap-align:start}
+  .moon-menu-paper .product-card {min-height:94px;grid-template-columns:76px minmax(0,1fr);gap:13px}
+  .moon-menu-paper .product-image {width:76px}
+  .moon-menu-paper .product-info p {font-size:10px;line-height:1.6}
+  .moon-menu-paper .product-top h3 {font-size:14px}
+  .moon-menu-paper .product-price {font-size:11px}
+  .moon-cup-stage {height:238px}
+  .moon-cup-footer {margin-top:8px}
+}
+@media(max-width:420px) {
+  .site-header {padding-inline:12px}
+  .brand-sub {letter-spacing:.12em}
+  .header-right {gap:5px}
+  .moon-menu-paper {padding:16px 11px}
+  .moon-menu-paper .product-card {grid-template-columns:66px minmax(0,1fr);gap:11px}
+  .moon-menu-paper .product-image {width:66px}
+  .moon-menu-paper .product-info p {font-size:9px}
+  .moon-cup-loader {padding-inline:16px}
+  .moon-cup-stage {height:220px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .moon-cup-loader,.moon-cup-loader:after,.moon-cup-progress i,.moon-cup-progress:after,
+  .moon-cup-skip,.moon-cup-skip span {animation:none!important;transition:none!important}
+  .moon-cup-progress i {transform:scaleX(1)}
+  .moon-cup-loader.is-exiting {opacity:0;filter:none}
+}
