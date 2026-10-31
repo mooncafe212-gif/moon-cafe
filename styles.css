@@ -247,8 +247,8 @@ body.moon-dark{
 .moon-reveal.moon-revealed{opacity:1;transform:translateY(0)}
 .moon-magnetic{--moon-mx:0px;--moon-my:0px;transition:transform .22s var(--moon-ease),background .25s,color .25s,border-color .25s,box-shadow .25s}
 .moon-magnetic:hover{transform:translate3d(var(--moon-mx),calc(var(--moon-my) - 2px),0)}
-.moon-tilt{--moon-rx:0deg;--moon-ry:0deg;transform-style:preserve-3d;will-change:transform}
-.moon-tilt-active{transition:transform .12s ease-out}
+.moon-tilt{--moon-rx:0deg;--moon-ry:0deg;transform-style:preserve-3d;transition:transform .2s ease-out}
+.moon-tilt-active{will-change:transform;transition:transform .12s ease-out}
 .product-card.moon-tilt-active,.offer-card.moon-tilt-active,.promo-code-card.moon-tilt-active,.metric-card.moon-tilt-active,.hero-visual.moon-tilt-active{transform:perspective(1000px) rotateX(var(--moon-rx)) rotateY(var(--moon-ry)) translateY(-3px)}
 .moon-cursor-orbit,.moon-cursor-dot{position:fixed;left:0;top:0;z-index:10050;pointer-events:none;opacity:0;will-change:transform;transition:opacity .2s}
 .moon-cursor-orbit{width:34px;height:34px;margin:-17px 0 0 -17px;border:1px solid rgba(169,110,73,.9);border-radius:50%;mix-blend-mode:difference}
