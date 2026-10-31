@@ -191,6 +191,9 @@ assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update re
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
 assert.match(app, /function closeActiveModal\(/, 'Product dialogs must return keyboard focus when closed.');
 assert.match(app, /event\.key==='Escape'/, 'Product dialogs must close on Escape.');
+assert.match(app, /options\.instant\|\|reduceMotion\?'auto':'smooth'/, 'Route scrolling must respect reduced-motion preferences.');
+assert.match(app, /moon-route-arrive/, 'In-site navigation must provide a restrained route transition.');
+assert.match(styles, /@keyframes moon-route-arrival/, 'Route transitions must be styled without adding a motion dependency.');
 
 assert.match(adminSql, /create table if not exists public\.promo_codes/i, 'Promo code schema must exist.');
 assert.match(adminSql, /create policy "MOON staff upload media"/i, 'Media uploads must be staff-restricted.');
