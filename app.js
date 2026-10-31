@@ -1873,7 +1873,7 @@ async function runMenuImport(button) {
   const uploaded=new Map();
   const categoryMap=new Map(state.categories.map(category=>[normalizeMenuSearch(category.name),category]));
   const knownSlugs=new Set(state.items.map(item=>item.slug));
-  let imported=0;
+  let imported=0,updated=0;
   for(const row of rows){
     try{
       const categoryKey=normalizeMenuSearch(row.category);
@@ -1910,30 +1910,31 @@ async function runMenuImport(button) {
           }
         }
       }
+      const existingItem=state.items.find(item=>item.category_id===category.id&&normalizeMenuSearch(item.name)===normalizeMenuSearch(row.name));
       const base=slugify(row.name);
-      let slug=base,suffix=2;
-      while(knownSlugs.has(slug)){slug=`${base}-${suffix++}`;}
+      let slug=existingItem?.slug||base,suffix=2;
+      while(!existingItem&&knownSlugs.has(slug)){slug=`${base}-${suffix++}`;}
       const payload={
         category_id:category.id,name:row.name,name_ar:row.name_ar,slug,
         description:row.description,description_ar:row.description_ar,image_url:imageUrl,
         base_price:row.price,currency:row.currency,sales_count:row.sales_count,tags:row.tags,allergens:row.allergens,
         is_available:row.available,is_featured:row.featured,is_published:publishNow&&row.published,
-        sort_order:state.items.length+imported+1
+        sort_order:existingItem?.sort_order??(state.items.length+imported+updated+1)
       };
-      const {data:itemId,error}=await client.rpc('moon_save_menu_item',{p_item_id:null,p_item:payload,p_variants:row.variants});
+      const {error}=await client.rpc('moon_save_menu_item',{p_item_id:existingItem?.id||null,p_item:payload,p_variants:row.variants});
       if(error)throw error;
-      imported++;
+      if(existingItem)updated++;else imported++;
       knownSlugs.add(slug);
       if(category&&!state.categories.some(item=>item.id===category.id))state.categories.push(category);
     }catch(error){errors.push(`Row ${row.line} (${row.name}): ${error.message||'Import failed.'}`);}
     const status=$('#moon-menu-import-status');
     if(status)status.textContent=`Imported ${imported} of ${rows.length}…`;
   }
-  await audit('bulk_import','menu_item','',`Bulk imported ${imported} menu items; ${errors.length} row issues.`);
+  await audit('bulk_import','menu_item','',`Bulk import created ${imported} and updated ${updated} menu items; ${errors.length} row issues.`);
   state.menuImportRows=[];state.menuImportErrors=[];
   await loadAdminData();
-  if(errors.length)toast(`Imported ${imported} items. ${errors.length} rows need attention; check the import report before retrying.`,'error');
-  else toast(`Successfully imported ${imported} menu items. They are saved as drafts unless published explicitly.`);
+  if(errors.length)toast(`Created ${imported}, updated ${updated} items. ${errors.length} rows need attention; check the import report before retrying.`,'error');
+  else toast(`Successfully processed ${imported+updated} menu items (${imported} new, ${updated} updated). Publication still follows the explicit review option.`);
 }
 
 function checked(form,name) { return Boolean(form.elements[name]?.checked); }
