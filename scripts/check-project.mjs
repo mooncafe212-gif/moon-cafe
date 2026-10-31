@@ -97,7 +97,7 @@ assert.match(app, /function inviteStaff\(/, 'MOON Control must support email-bas
 assert.match(app, /functions\.invoke\('manage-staff'/, 'Privileged staff operations must go through the server function.');
 assert.match(app, /function setItemAvailability\(/, 'Workers must have a controlled availability action.');
 assert.match(app, /data-action="staff-role"/, 'Owner role controls must be present in the team manager.');
-assert.match(app, /function removeStaffMember\(/, 'Authorized staff removal must be available.');
+assert.match(app, /async function setStaffActive\(/, 'Staff access must be reversibly paused and restored rather than deleting accounts.');
 assert.match(premium, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
 assert.match(premium, /data-brew-cup/, 'The cup loader must respond to a real pointer/tap interaction.');
 assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
