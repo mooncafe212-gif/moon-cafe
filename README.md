@@ -13,7 +13,7 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 - Premium interaction layer: persistent light/dark mode with a coffee-spill transition, pointer halo/trail on fine pointers, subtle magnetic and tilt interactions, scroll reveals, reading progress, back-to-top, keyboard command palette (`Ctrl/Cmd + K` or `/`), and admin quick-create shortcuts.
 - Direct image uploads to the `moon-media` Supabase Storage bucket (JPG/PNG/WebP/GIF/AVIF; 8 MB maximum), with public read access and staff-only upload/update/delete policies.
 - Dedicated `promo_codes` table with RLS, date windows, percentage/fixed/free-item display types, optional offer links, minimum spend, planned usage limits, and public copy-code display.
-- Supabase migration with tables, row-level security (RLS), default preview records, roles, publication state, and audit logs.
+- Supabase tables with row-level security (RLS), staff roles, publication state, audit logs, public-safe live update signals, moderated guest reviews, anonymous analytics events, and staff-entered sales counts.
 - Vercel client-side routing and security headers.
 - GitHub Actions quality checks on push, pull request, and manual dispatch.
 
@@ -85,13 +85,18 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 - Open **THEMES** beside the day/night control to choose Moonlight, Espresso, Matcha, Rosewood or Blue Hour.
 - Palette and day/night selections are saved per visitor/browser; they do not publish a global brand palette.
 - The customer menu is a generated digital book with a cover, contents, category chapters, page numbers, 3D page-turns on desktop, swipe/page controls on mobile, searchable entries and a full-page print layout. Its content comes from the editable Supabase categories and menu items.
+- A flat 2D coffee-cup loading state with gentle steam and a short rotating drink label. The browser tab title is simply “MOON Café”.
+- A first-visit guided spotlight tour, editable in MOON Control with a CSS selector for each highlighted section and a public replay action.
+- A public guest Reviews page where visitors can leave a 1–5 star rating and optional feedback; new reviews remain pending until a MOON owner/manager approves them.
+- An Insights & Reviews dashboard for owners/managers with page views, menu views, product-detail interest, daily visitor trends, review moderation, rating summaries, and best sellers based on staff-entered/imported sales counts.
+- Privacy-light analytics store random anonymous browser IDs and page/item event metadata only; search text, IP addresses, and visitor profile details are not recorded.
 - See [the expanded MOON 2.0 blueprint](./REDESIGN_PLAN.md) for shipped items, roadmap, visual rules and release gates.
 
 
 ## Usability rebuild update
 
 - The repeating announcement strip is retired and its brand-settings input removed.
-- The menu page now opens directly into the printed-paper menu; its separate hero is removed, while search, category filtering and product detail interactions remain.
+- The menu page now opens directly into the page-flip digital book; its separate hero is removed, while search, category filtering and product detail interactions remain.
 - The custom cursor has a READ state for ordinary text as well as contextual interaction states.
 - Admin sign-in styling is being refined without changing the Supabase authentication requirement. There are no default owner credentials; create the owner account privately in Supabase Auth and assign the MOON role.
 
@@ -147,3 +152,14 @@ The menu title/introduction are editable under **Pages & content**. Category tit
 ## Authentication security note
 
 The connected Supabase organization is currently on the Free plan. Supabase's leaked-password checking (Have I Been Pwned password list check) requires Pro or above, so the corresponding Auth setting is not available on this Free project. Do not paste project secrets into the browser. Use strong owner/staff passwords, and consider enabling the leaked-password check if the project is upgraded to a paid plan. Public customer browsing remains anonymous.
+
+
+## MOON reviews and Insights
+
+The public **/reviews** page accepts 1–5 star ratings and an optional guest name/comment. Submissions go into `customer_reviews` with status `pending`; only approved submissions are visible to anonymous website visitors. An Owner or Manager reviews the queue in **MOON Control → Insights & reviews** and may approve or hide each review.
+
+The same admin section provides a 30-day snapshot of page views, menu route views, product-detail opens, approved-review rating, pending reviews and a 7-day visit chart. Event rows use a random anonymous browser ID and store page path, event type, optional product ID and timestamp. They do not collect IP addresses, search text, or named visitor profiles.
+
+**Best sellers are not guessed from clicks.** Each menu item now has a recorded sales count field, and CSV import accepts `sales_count`. Add a tally from the café's POS or staff records; product-detail opens are shown separately as product interest, not purchases. The current site has no online ordering or POS integration, so sales counts are manual/imported totals.
+
+The first-visit tutorial now highlights actual page sections. Each step's CSS selector is editable under **MOON Control → First-visit tour**; visitors can replay the introduction from the footer. The admin workspace intentionally omits the public cursor, text-hover, magnetic, tilt, and theme-studio decorations.
