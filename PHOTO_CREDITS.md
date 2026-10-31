@@ -19,6 +19,7 @@ The public menu uses the following real stock photographs. Images are rendered f
 | Soda water | prasannabaarathi / Pexels | [Pexels photo 4045205](https://www.pexels.com/photo/photograph-of-a-glass-with-soda-water-4045205/) — Pexels Free to Use |
 | Citrus juice | AS Photography / Pexels | [Pexels photo 96974](https://www.pexels.com/photo/lemon-fruits-96974/) — Pexels Free to Use |
 | Orange juice | Charlotte May / Pexels | [Pexels photo 5946599](https://www.pexels.com/photo/orange-pieces-with-glass-of-juice-5946599/) — Pexels Free to Use |
-| Ice cream | PxHere | [PxHere photo 1127029](https://pxhere.com/en/photo/1127029) — CC0 public domain |
+| Ice cream | minchephoto photography / Pexels | [Pexels photo 7491892](https://www.pexels.com/photo/close-up-of-scoops-of-ice-cream-in-bowls-7491892/) — Pexels Free to Use |
+| Hot chocolate | azra melek / Pexels | [Pexels photo 36010230](https://www.pexels.com/photo/cozy-ceramic-cup-of-hot-chocolate-36010230/) — Pexels Free to Use |
 
 The page applies a shared crop, neutral warm frame, restrained saturation/contrast adjustment, responsive sizing, and the same source photo in both the menu and product detail dialog. Source photographs remain credited here for provenance.
