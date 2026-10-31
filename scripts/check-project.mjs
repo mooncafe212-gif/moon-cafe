@@ -243,7 +243,7 @@ assert.match(packageImportFunction, /auth\.getUser\(/, 'The ZIP import endpoint 
 assert.match(packageImportFunction, /\["owner", "manager"\]/, 'Only MOON owners and managers may run package imports.');
 assert.match(packageImportFunction, /new ZipReader\(new BlobReader\(archive\)\)/, 'The server must safely inspect the uploaded ZIP archive.');
 assert.match(packageImportFunction, /moon-menu-import\.csv/, 'The package importer must read the included source CSV.');
-assert.match(packageImportFunction, /menu_items.*select\("id,slug,image_url"\)/, 'The package importer must match existing menu records.');
+assert.match(packageImportFunction, /menu_items"[\s\S]*?\.select\("id,slug,image_url"\)/, 'The package importer must match existing menu records.');
 assert.match(packageImportFunction, /upsert: true/, 'Package photo uploads must be safe to retry without duplicate objects.');
 assert.match(packageImportFunction, /published: false/, 'The ZIP import must never publish draft products.');
 assert.match(packageImportFunction, /logos\[variant\] = \{ bytes, key, mime: "image\/png" \}/, 'Logo files must be buffered before the ZIP reader is closed.');
