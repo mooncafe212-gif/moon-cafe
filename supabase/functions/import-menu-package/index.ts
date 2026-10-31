@@ -140,6 +140,12 @@ Deno.serve(async (req: Request) => {
       imageByName.set(basename, entry);
     }
 
+    const categoryOrder: Record<string, number> = {
+      "smoothies": 1, "milkshakes": 2, "fresh-juice": 3, "coffee": 4,
+      "tea-hot-drinks": 5, "soft-drinks-mojito": 6, "iced-coffee-frappe": 7,
+      "ice-cream": 8, "lattes": 9, "cappuccino-hot-drinks": 10,
+      "signature-smoothies": 11, "fruit-milk-smoothies": 12
+    };
     const records = rows.map((row, index) => {
       const sourceName = row.name || row.product || row.item_name || "";
       const category = row.category || row.section || "";
@@ -244,7 +250,7 @@ Deno.serve(async (req: Request) => {
     const missingCategories = records.filter(record => !categoryBySlug.has(record.categorySlug));
     const categorySeeds = [...new Map(missingCategories.map(record => [record.categorySlug, {
       name: record.category, name_ar: record.categoryAr, slug: record.categorySlug,
-      description: "", sort_order: record.sortOrder, is_published: false
+      description: "", sort_order: categoryOrder[record.categorySlug] || record.sortOrder, is_published: false
     }])).values()];
     if (categorySeeds.length) {
       const { error } = await admin.from("menu_categories").upsert(categorySeeds, { onConflict: "slug", ignoreDuplicates: true });
@@ -279,13 +285,30 @@ Deno.serve(async (req: Request) => {
       for (const item of restoredItems || []) itemBySlug.set(item.slug, item);
     }
 
+    // Reconcile source category labels without changing their publication state.
+    const categoryRecords = [...new Map(records.map(record => [record.categorySlug, record])).values()];
+    const categoryErrors = await withConcurrency(categoryRecords, 5, async record => {
+      const category = categoryBySlug.get(record.categorySlug);
+      if (!category) throw new Error("Could not restore category " + record.category + ".");
+      const patch: Record<string, unknown> = {
+        name: record.category, sort_order: categoryOrder[record.categorySlug] || record.sortOrder,
+        updated_at: new Date().toISOString()
+      };
+      if (record.categoryAr) patch.name_ar = record.categoryAr;
+      const { error } = await admin.from("menu_categories").update(patch).eq("id", category.id);
+      if (error) throw new Error(record.category + ": category details could not be repaired — " + error.message);
+    });
+    if (categoryErrors.length) throw new Error(categoryErrors.slice(0, 10).join(" "));
+
     // Keep English/Arabic labels and source prices aligned while preserving publication and availability flags.
     const metadataErrors = await withConcurrency(records, 6, async record => {
       const item = itemBySlug.get(record.slug);
       if (!item) throw new Error("Could not restore menu item " + record.name + ".");
       const patch: Record<string, unknown> = {
+        category_id: categoryBySlug.get(record.categorySlug)?.id,
         name: record.name, base_price: record.price, currency: record.currency,
-        sort_order: record.sortOrder, updated_at: new Date().toISOString()
+        sort_order: record.sortOrder, source_batch: "moon-menu-pdf-2026-10",
+        updated_at: new Date().toISOString()
       };
       if (record.nameAr) patch.name_ar = record.nameAr;
       if (record.description) patch.description = record.description;
@@ -294,6 +317,22 @@ Deno.serve(async (req: Request) => {
       if (error) throw new Error(record.name + ": menu details could not be repaired — " + error.message);
     });
     if (metadataErrors.length) throw new Error(metadataErrors.slice(0, 10).join(" "));
+
+    // Restore item sizes/scoops from the CSV as well as the 114 main menu records.
+    const variantErrors = await withConcurrency(records, 5, async record => {
+      const item = itemBySlug.get(record.slug);
+      if (!item) throw new Error("Could not restore variants for " + record.name + ".");
+      const { error: deleteError } = await admin.from("menu_variants").delete().eq("menu_item_id", item.id);
+      if (deleteError) throw new Error(record.name + ": existing variants could not be refreshed — " + deleteError.message);
+      if (!record.variants.length) return;
+      const variantRows = record.variants.map((variant: {name:string;price:number}, index: number) => ({
+        menu_item_id: item.id, name: variant.name, price: variant.price,
+        sort_order: index + 1, is_available: true
+      }));
+      const { error: insertError } = await admin.from("menu_variants").insert(variantRows);
+      if (insertError) throw new Error(record.name + ": variants could not be restored — " + insertError.message);
+    });
+    if (variantErrors.length) throw new Error(variantErrors.slice(0, 10).join(" "));
 
     const bucket = "moon-media";
     const now = new Date().toISOString();
