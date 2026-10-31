@@ -211,7 +211,14 @@ assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize 
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
 assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
-assert.match(app, /data-image-fallback=/, 'Product images must declare a safe fallback source.');
+assert.match(app, /function productArtwork\(item\)[\s\S]*aria-label/, 'Product artwork must be self-contained, accessible and not depend on blurry external fallbacks.');
+assert.match(app, /function productVisual\(item,alt[\s\S]*?return productArtwork\(item\)/, 'Every public product surface must use clean scalable product artwork instead of legacy photos.');
+assert.doesNotMatch(app, /legacyPackageImage/, 'Public product surfaces must not fall back to blurry or price-stamped source photos.');
+assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image uploads must remain available for administrators.');
+assert.doesNotMatch(app, /class="product-modal-category"/, 'Product detail artwork must not have category or price overlays baked over it.');
+assert.doesNotMatch(app, /class="moon-loader-orbit"/, 'The first-paint loader must not render the oversized orbit ring.');
+assert.match(styles, /MOON final product art treatment/, 'Product images must share the final neutral art treatment.');
+
 assert.match(app, /document\.addEventListener\('error'/, 'Image fallback handling must use delegated event listeners.');
 assert.match(app, /if\(!available\.length\)return ''/, 'Empty category filters must stay hidden when no menu items are published.');
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
@@ -316,7 +323,8 @@ assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided int
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*2600/, 'The intro should show the full drinks sequence without becoming a long delay.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*900/, 'The intro should stay brief and avoid delaying access to the menu.');
+assert.match(app, /const MOON_BOOT_EXIT_MS = 220/, 'The compact loading intro should exit promptly.');
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
 assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorative cursor/theme overlays must be removed from MOON Control.');
 assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
@@ -350,4 +358,11 @@ assert.match(packageImportFunction, /source_batch: "moon-menu-pdf-2026-10"/, 'Re
 assert.match(packageImportFunction, /from\("menu_variants"\)\.delete\(\)\.eq\("menu_item_id", item\.id\)/, 'The ZIP importer must refresh existing source-product variants.');
 assert.match(packageImportFunction, /from\("menu_variants"\)\.insert\(variantRows\)/, 'The ZIP importer must restore water sizes and ice-cream scoop prices.');
 assert.match(packageImportFunction, /categoryErrors/, 'The ZIP importer must repair source category labels in both languages.');
+
+assert.match(app, /function productArtwork\(item\)/, 'Every menu product must use scalable MOON artwork instead of low-resolution source thumbnails.');
+assert.match(app, /moon-book-cover-logo/, 'The printed menu cover must reuse the same logo component as the website header.');
+assert.match(app, /useMoonVectorFavicon/, 'The refreshed vector MOON favicon must replace the old raster default while preserving custom admin favicons.');
+assert.match(app, /productArtwork\(item\)/, 'Product cards and product detail views must share the same product artwork renderer.');
+assert.match(styles, /\.moon-product-artwork/, 'Product artwork must render crisply at responsive sizes.');
+assert.match(styles, /\.moon-menu-cover-logo/, 'The menu cover logo must receive the same brand treatment as the header.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
