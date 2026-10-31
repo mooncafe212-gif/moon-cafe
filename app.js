@@ -554,8 +554,19 @@ function toast(message, tone='success') {
   el.textContent=message; el.dataset.tone=tone; el.classList.add('show'); clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
 }
 function setRoute(route, options={}) {
-  const target=pathFor(route); if (target!==location.pathname) history.pushState({},'',target);
-  state.route=normalizePath(target); state.modal=null; state.tourVisible=false; render(); window.scrollTo({top:0,behavior:options.instant?'auto':'smooth'});
+  const target=pathFor(route);
+  if(target!==location.pathname)history.pushState({},'',target);
+  state.route=normalizePath(target);
+  state.modal=null;
+  modalReturnFocus=null;
+  state.tourVisible=false;
+  render();
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduceMotion&&!options.instant) {
+    const arrivingPage=$('#app main:not(.moon-cup-loader)');
+    arrivingPage?.classList.add('moon-route-arrive');
+  }
+  window.scrollTo({top:0,behavior:options.instant||reduceMotion?'auto':'smooth'});
 }
 async function audit(action, entityType, entityId='', summary='') {
   if (!client || !state.session?.user?.id) return;
