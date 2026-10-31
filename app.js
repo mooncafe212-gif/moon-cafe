@@ -1136,9 +1136,24 @@ function adminOverview() {
   return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Important before launch</h2><p>These starter values are not verified details about the real café.</p></div></div><div class="notice">Review every menu item, price, contact detail, opening hour, image and offer before publishing publicly. The database seed content is illustrative until MOON confirms it.</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">REVIEW CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
 }
 function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
+
+function menuBulkImportPanel() {
+  const ar=state.language==='ar';
+  return `<section class="admin-card moon-menu-import"><div class="admin-card-head"><div><h2>${ar?'استيراد أصناف القائمة دفعة واحدة':'Bulk import menu items'}</h2><p>${ar?'ارفع ملف CSV واحدًا، ويمكنك إرفاق صور المنتجات بأسمائها الأصلية.':'Upload one CSV and optionally attach matching product images by filename.'}</p></div><span class="status">${ar?'معاينة قبل الاستيراد':'PREVIEW FIRST'}</span></div>
+    <div class="moon-import-guide"><strong>${ar?'طريقة العمل':'How it works'}</strong><p>${ar?'ننشئ الأقسام غير الموجودة تلقائيًا. تبقى الأصناف غير منشورة حتى تراجعها وتوافق عليها.':'Missing categories are created automatically. Imported products stay unpublished until you review and approve them.'}</p><small>${ar?'استخدم عمود variants بهذا الشكل: Small:95|Medium:115. وفي image اكتب رابطًا عامًا أو اسم ملف الصورة المرفق.':'Use variants like Small:95|Medium:115. In image, enter a public URL or the exact filename of an attached image.'}</small></div>
+    <div class="form-grid moon-import-fields">
+      <div class="field full"><label>${ar?'ملف القائمة CSV':'MENU CSV FILE'}</label><input type="file" accept=".csv,text/csv" data-menu-import-csv><small>${ar?'يمكنك تنزيل نموذج جاهز ثم تعبئته في Excel أو Google Sheets.':'Download the template, fill it in Excel or Google Sheets, then export as CSV.'}</small></div>
+      <div class="field full"><label>${ar?'صور المنتجات (اختياري)':'PRODUCT IMAGES (OPTIONAL)'}</label><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple data-menu-import-images><small>${ar?'حد أقصى 8 ميجابايت للصورة. يجب أن يطابق اسم الملف قيمة عمود image.':'JPG, PNG, WebP, GIF or AVIF; maximum 8 MB each. Filenames must match the CSV image column.'}</small></div>
+    </div>
+    <div class="moon-import-actions"><button type="button" class="button ghost small" data-action="download-menu-template">${ar?'تنزيل نموذج CSV':'DOWNLOAD CSV TEMPLATE'} ↓</button><button type="button" class="button secondary small" data-action="preview-menu-import">${ar?'فحص الملف ومعاينته':'VALIDATE & PREVIEW'} ↗</button></div>
+    <div id="moon-menu-import-preview" class="moon-import-preview" aria-live="polite"><p>${ar?'اختر ملف CSV ثم اضغط فحص الملف لمعاينة الأصناف قبل حفظها.':'Choose a CSV file and validate it to preview the products before saving them.'}</p></div>
+    <div class="moon-import-publish"><label><input type="checkbox" id="moon-menu-import-publish"> ${ar?'السماح بنشر الأصناف المحددة بعمود published = true':'Allow rows marked published=true in the CSV to publish immediately'}</label><small>${ar?'اتركه غير محدد للاحتفاظ بكل الأصناف كمسودات آمنة.':'Leave unchecked to keep every imported item safely unpublished.'}</small></div>
+    <button type="button" class="button" data-action="run-menu-import" id="moon-menu-import-run" disabled>${ar?'استيراد الأصناف':'IMPORT MENU ITEMS'} ↗</button><p id="moon-menu-import-status" class="error-text" role="status"></p>
+  </section>`;
+}
 function adminMenu() {
   const manager=canManageContent();
-  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(item.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>`:''}`;
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><img class="table-thumb" src="${esc(safeImage(item.image_url))}" alt="" loading="lazy"><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
 }
 function adminOffers() {
   const offers=state.offers;
@@ -1456,6 +1471,175 @@ async function markStaffPresence() {
 
 function parseList(value) { return String(value||'').split(',').map(x=>x.trim()).filter(Boolean); }
 function parseVariants(value) { return String(value||'').split(',').map(part=>{const idx=part.lastIndexOf(':'); if(idx<1)return null; const name=part.slice(0,idx).trim(); const price=Number(part.slice(idx+1).trim()); return name && Number.isFinite(price)&&price>=0?{name,price}:null;}).filter(Boolean); }
+
+function parseMenuImportCsv(source) {
+  const text=String(source||'').replace(/^\uFEFF/,'');
+  const firstLine=text.split(/\r?\n/,1)[0]||'';
+  const delimiter=(firstLine.match(/;/g)||[]).length>(firstLine.match(/,/g)||[]).length?';':',';
+  const matrix=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const char=text[i];
+    if(char==='"'){
+      if(quoted&&text[i+1]==='"'){cell+='"';i++;}
+      else quoted=!quoted;
+    } else if(char===delimiter&&!quoted){row.push(cell);cell='';}
+    else if((char==='\n'||char==='\r')&&!quoted){
+      if(char==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);cell='';
+      if(row.some(value=>String(value).trim()))matrix.push(row);
+      row=[];
+    } else cell+=char;
+  }
+  row.push(cell);if(row.some(value=>String(value).trim()))matrix.push(row);
+  if(matrix.length<2)return {rows:[],errors:['The CSV needs a header row and at least one product row.']};
+  const headers=matrix.shift().map(value=>String(value).trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''));
+  const get=(values,...keys)=>{
+    const index=keys.map(key=>headers.indexOf(key)).find(value=>value>=0);
+    return index===undefined?'':String(values[index]??'').trim();
+  };
+  const rows=[],errors=[];
+  matrix.forEach((values,index)=>{
+    const line=index+2;
+    const name=get(values,'name','product','product_name','item','item_name');
+    const category=get(values,'category','category_name','section')||'General';
+    const variantsRaw=get(values,'variants','sizes','options');
+    const variants=variantsRaw.split('|').map(part=>{
+      const pos=part.lastIndexOf(':');
+      if(pos<1)return null;
+      const variantName=part.slice(0,pos).trim(),price=Number(part.slice(pos+1).trim());
+      return variantName&&Number.isFinite(price)&&price>=0?{name:variantName,price}:null;
+    }).filter(Boolean);
+    const priceRaw=get(values,'price','base_price');
+    const price=priceRaw===''?(variants.length?Math.min(...variants.map(variant=>variant.price)):NaN):Number(priceRaw);
+    if(!name){errors.push(`Row ${line}: product name is missing.`);return;}
+    if(!Number.isFinite(price)||price<0){errors.push(`Row ${line}: add a valid price or size variants.`);return;}
+    if(variantsRaw&&variants.length!==variantsRaw.split('|').filter(part=>part.trim()).length){errors.push(`Row ${line}: check variants; use Small:95|Medium:115.`);return;}
+    rows.push({
+      line,name,category,category_ar:get(values,'category_ar','category_name_ar'),
+      name_ar:get(values,'name_ar','arabic_name'),description:get(values,'description','details'),
+      description_ar:get(values,'description_ar','arabic_description'),price,
+      currency:(get(values,'currency')||'EGP').toUpperCase(),
+      image:get(values,'image','image_url','photo','filename'),
+      variants,tags:get(values,'tags').split(/[|;]/).map(value=>value.trim()).filter(Boolean),
+      allergens:get(values,'allergens').split(/[|;]/).map(value=>value.trim()).filter(Boolean),
+      featured:/^(1|true|yes|y)$/i.test(get(values,'featured','is_featured')),
+      published:/^(1|true|yes|y)$/i.test(get(values,'published','is_published')),
+      available:/^(0|false|no|n)$/i.test(get(values,'available','is_available'))?false:true
+    });
+  });
+  return {rows,errors};
+}
+function downloadMenuImportTemplate() {
+  const headers='name,category,price,currency,image,description,name_ar,description_ar,category_ar,variants,tags,allergens,featured,published,available';
+  const examples=[
+    headers,
+    '"Flat White","Coffee","95","EGP","flat-white.webp","Double espresso with silky milk","","","","Small:95|Large:120","popular","milk",false,false,true',
+    '"Iced Spanish Latte","Coffee","125","EGP","","Espresso, chilled milk and a sweet finish","","","","Regular:125|Large:145","iced|signature","milk",true,false,true'
+  ];
+  const blob=new Blob(['\uFEFF'+examples.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='moon-menu-import-template.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+async function previewMenuImport() {
+  const file=$('[data-menu-import-csv]')?.files?.[0];
+  if(!file)throw new Error('Choose a CSV file first.');
+  if(file.size>2*1024*1024)throw new Error('The CSV file is too large. Keep it under 2 MB.');
+  const parsed=parseMenuImportCsv(await file.text());
+  state.menuImportRows=parsed.rows;state.menuImportErrors=parsed.errors;
+  const preview=$('#moon-menu-import-preview');
+  if(preview){
+    const sample=parsed.rows.slice(0,8);
+    preview.innerHTML=`<div class="moon-import-summary"><strong>${parsed.rows.length} valid item${parsed.rows.length===1?'':'s'} ready</strong><span>${parsed.errors.length} row issue${parsed.errors.length===1?'':'s'}</span></div>
+      ${sample.length?`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Sizes</th></tr></thead><tbody>${sample.map(row=>`<tr><td>${esc(row.name)}${row.name_ar?`<small dir="rtl">${esc(row.name_ar)}</small>`:''}</td><td>${esc(row.category)}</td><td>${esc(money(row.price,row.currency))}</td><td>${esc(row.variants.length?row.variants.map(v=>v.name).join(', '):'—')}</td></tr>`).join('')}</tbody></table></div>`:''}
+      ${parsed.rows.length>8?`<small>And ${parsed.rows.length-8} more rows…</small>`:''}
+      ${parsed.errors.length?`<ul class="moon-import-errors">${parsed.errors.slice(0,8).map(error=>`<li>${esc(error)}</li>`).join('')}${parsed.errors.length>8?`<li>And ${parsed.errors.length-8} more issues…</li>`:''}</ul>`:''}`;
+  }
+  const run=$('#moon-menu-import-run');if(run)run.disabled=!parsed.rows.length;
+  const status=$('#moon-menu-import-status');if(status)status.textContent=parsed.rows.length?'Preview ready. Imported items remain drafts unless you explicitly enable the publish option.':parsed.errors.join(' ');
+  if(!parsed.rows.length)throw new Error('No valid product rows found. Check the CSV preview.');
+}
+async function runMenuImport(button) {
+  if(!canManageContent())throw new Error('Only MOON owners and managers can import menu items.');
+  if(!state.menuImportRows.length)await previewMenuImport();
+  const rows=state.menuImportRows;
+  if(!rows.length)throw new Error('Validate a CSV with at least one valid product first.');
+  if(!confirm(`Import ${rows.length} menu items? Products will stay unpublished unless you checked the publish option.`))return;
+  button.disabled=true;button.textContent='IMPORTING…';
+  const errors=[...state.menuImportErrors];
+  const publishNow=Boolean($('#moon-menu-import-publish')?.checked);
+  const files=Array.from($('[data-menu-import-images]')?.files||[]);
+  const fileMap=new Map();
+  files.forEach(file=>{
+    const key=file.name.toLowerCase();
+    if(!fileMap.has(key))fileMap.set(key,file);
+    else fileMap.set(key,null);
+  });
+  const uploaded=new Map();
+  const categoryMap=new Map(state.categories.map(category=>[normalizeMenuSearch(category.name),category]));
+  let imported=0;
+  for(const row of rows){
+    try{
+      const categoryKey=normalizeMenuSearch(row.category);
+      let category=categoryMap.get(categoryKey)||null;
+      if(!category&&row.category_ar)category=state.categories.find(item=>normalizeMenuSearch(item.name_ar)===normalizeMenuSearch(row.category_ar))||null;
+      if(!category){
+        const categorySlug=slugify(row.category);
+        const {data,error}=await client.from('menu_categories').insert({
+          name:row.category,name_ar:row.category_ar,slug:categorySlug,
+          description:'',description_ar:'',image_url:'',sort_order:state.categories.length+categoryMap.size+1,
+          is_published:publishNow
+        }).select('*').single();
+        if(error)throw error;
+        category=data;categoryMap.set(categoryKey,category);
+      }
+      let imageUrl='';
+      if(row.image){
+        if(/^https?:\/\//i.test(row.image))imageUrl=safeImage(row.image);
+        else {
+          const filename=row.image.toLowerCase();
+          if(uploaded.has(filename))imageUrl=uploaded.get(filename);
+          else {
+            const file=fileMap.get(filename);
+            if(file===null)throw new Error(`Image filename "${row.image}" is ambiguous. Rename duplicate files.`);
+            if(!file)throw new Error(`Image file "${row.image}" was not selected. Attach it or clear the image column.`);
+            if(!MOON_IMAGE_TYPES.includes(file.type))throw new Error(`"${file.name}" is not a supported image type.`);
+            if(file.size>8*1024*1024)throw new Error(`"${file.name}" exceeds the 8 MB image limit.`);
+            const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-|-$/g,'');
+            const path=`menu/import/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName}`;
+            const {error:uploadError}=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,file,{cacheControl:'31536000',contentType:file.type,upsert:false});
+            if(uploadError)throw uploadError;
+            imageUrl=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+            uploaded.set(filename,imageUrl);
+          }
+        }
+      }
+      const base=slugify(row.name);
+      let slug=base,suffix=2;
+      const knownSlugs=new Set(state.items.map(item=>item.slug));
+      while(knownSlugs.has(slug)){slug=`${base}-${suffix++}`;}
+      const payload={
+        category_id:category.id,name:row.name,name_ar:row.name_ar,slug,
+        description:row.description,description_ar:row.description_ar,image_url:imageUrl,
+        base_price:row.price,currency:row.currency,tags:row.tags,allergens:row.allergens,
+        is_available:row.available,is_featured:row.featured,is_published:publishNow&&row.published,
+        sort_order:state.items.length+imported+1
+      };
+      const {data:itemId,error}=await client.rpc('moon_save_menu_item',{p_item_id:null,p_item:payload,p_variants:row.variants});
+      if(error)throw error;
+      imported++;
+      knownSlugs.add(slug);
+      if(category&&!state.categories.some(item=>item.id===category.id))state.categories.push(category);
+    }catch(error){errors.push(`Row ${row.line} (${row.name}): ${error.message||'Import failed.'}`);}
+    const status=$('#moon-menu-import-status');
+    if(status)status.textContent=`Imported ${imported} of ${rows.length}…`;
+  }
+  await audit('bulk_import','menu_item','',`Bulk imported ${imported} menu items; ${errors.length} row issues.`);
+  state.menuImportRows=[];state.menuImportErrors=[];
+  await loadAdminData();
+  if(errors.length)toast(`Imported ${imported} items. ${errors.length} rows need attention; check the import report before retrying.`,'error');
+  else toast(`Successfully imported ${imported} menu items. They are saved as drafts unless published explicitly.`);
+}
+
 function checked(form,name) { return Boolean(form.elements[name]?.checked); }
 function fieldVal(form,name) { return String(new FormData(form).get(name)||'').trim(); }
 async function saveItem(form) {
