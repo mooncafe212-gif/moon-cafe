@@ -22,7 +22,7 @@
   <script type="module" src="/premium.js"></script>
 </head>
 <body>
-  <div id="app"><main class="moon-cup-loader boot-screen" aria-live="polite">
+  <div id="app"><main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-cup-stage">
       <div class="moon-cup-steam" aria-hidden="true"><i></i><i></i><i></i></div>
       <button type="button" class="moon-brew-cup" data-brew-cup aria-label="Tap the cup to stir your coffee" aria-pressed="false">
@@ -45,7 +45,11 @@
         <span class="moon-cup-tap">TAP TO STIR</span>
       </button>
     </div>
-    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong data-cup-status>Brewing a little MOON magic…</strong><small>GOOD THINGS TAKE A MOMENT</small></div>
+    <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>Brewing a little MOON magic…</strong><small>GOOD THINGS TAKE A MOMENT</small></div>
+    <div class="moon-cup-footer">
+      <span class="moon-cup-progress" aria-hidden="true"><i></i></span>
+      <button type="button" class="moon-cup-skip" data-moon-skip-loader>SKIP INTRO <span aria-hidden="true">↗</span></button>
+    </div>
   </main></div>
   <noscript>This website needs JavaScript enabled to show the menu and interactive features.</noscript>
 </body>
