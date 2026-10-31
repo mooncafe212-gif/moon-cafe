@@ -195,6 +195,7 @@ Deno.serve(async (req: Request) => {
       const variant = key === "logoUrl" ? "primary" : key === "logoDarkUrl" ? "dark" : "favicon";
       logos[variant] = { bytes, key, mime: "image/png" };
     }
+    if (Object.keys(logos).length !== 3) preflightErrors.push("The ZIP must include the primary logo, dark-theme logo and favicon.");
     await reader.close();
     if (preflightErrors.length) return fail(preflightErrors.slice(0, 10).join(" "));
 
