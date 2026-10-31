@@ -576,7 +576,9 @@ const MOON_PHOTO_SOURCES = {
   blueberry: 'https://images.pexels.com/photos/36702733/pexels-photo-36702733.jpeg?auto=compress&cs=tinysrgb&w=1400',
   strawberry: 'https://images.pexels.com/photos/10066807/pexels-photo-10066807.jpeg?auto=compress&cs=tinysrgb&w=1400',
   milkshakeChocolate: 'https://images.pexels.com/photos/29200682/pexels-photo-29200682.jpeg?auto=compress&cs=tinysrgb&w=1400',
-  milkshakeDuo: 'https://images.pexels.com/photos/6463667/pexels-photo-6463667.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  milkshakeVanilla: 'https://images.pexels.com/photos/18142623/pexels-photo-18142623.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  milkshakeCaramel: 'https://images.pexels.com/photos/20066397/pexels-photo-20066397.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  milkshakePistachio: 'https://images.pexels.com/photos/12419191/pexels-photo-12419191.jpeg?auto=compress&cs=tinysrgb&w=1400',
   latte: 'https://images.pexels.com/photos/544113/pexels-photo-544113.jpeg?auto=compress&cs=tinysrgb&w=1400',
   espresso: 'https://images.pexels.com/photos/28645361/pexels-photo-28645361.jpeg?auto=compress&cs=tinysrgb&w=1400',
   icedCoffee: 'https://images.pexels.com/photos/8736395/pexels-photo-8736395.jpeg?auto=compress&cs=tinysrgb&w=1400',
@@ -587,12 +589,20 @@ const MOON_PHOTO_SOURCES = {
   soda: 'https://images.pexels.com/photos/4045205/pexels-photo-4045205.jpeg?auto=compress&cs=tinysrgb&w=1400',
   citrus: 'https://images.pexels.com/photos/96974/pexels-photo-96974.jpeg?auto=compress&cs=tinysrgb&w=1400',
   orangeJuice: 'https://images.pexels.com/photos/5946599/pexels-photo-5946599.jpeg?auto=compress&cs=tinysrgb&w=1400',
-  iceCream: 'https://images.pexels.com/photos/7491892/pexels-photo-7491892.jpeg?auto=compress&cs=tinysrgb&w=1400'
+  iceCreamChocolate: 'https://images.pexels.com/photos/7491892/pexels-photo-7491892.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  iceCreamVanilla: 'https://images.pexels.com/photos/2586924/pexels-photo-2586924.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  iceCreamMango: 'https://images.pexels.com/photos/16015237/pexels-photo-16015237.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  iceCreamStrawberry: 'https://images.pexels.com/photos/26241131/pexels-photo-26241131.jpeg?auto=compress&cs=tinysrgb&w=1400'
 };
 function productPhotoSource(item) {
   const name=String(item?.name||'').toLowerCase();
   const category=String(item?.category_slug||state.categories.find(c=>c.id===item?.category_id)?.slug||'').toLowerCase();
-  if(/ice cream|gelato|sundae/.test(name)||category==='ice-cream')return MOON_PHOTO_SOURCES.iceCream;
+  if(/ice cream|gelato|sundae/.test(name)||category==='ice-cream'){
+    if(/strawberry|raspberry/.test(name))return MOON_PHOTO_SOURCES.iceCreamStrawberry;
+    if(/mango|fruit/.test(name))return MOON_PHOTO_SOURCES.iceCreamMango;
+    if(/chocolate/.test(name))return MOON_PHOTO_SOURCES.iceCreamChocolate;
+    return MOON_PHOTO_SOURCES.iceCreamVanilla;
+  }
   if(/mojito|italian soda|lemon with mint/.test(name))return MOON_PHOTO_SOURCES.mojito;
   if(/birell|fayrouz|schweppes|pepsi|7up|mirinda|twist|sting|fury|red bull|sparkling|soda/.test(name))return MOON_PHOTO_SOURCES.soda;
   if(/matcha/.test(name))return MOON_PHOTO_SOURCES.matcha;
@@ -601,8 +611,10 @@ function productPhotoSource(item) {
   if(/milkshake|milk shake/.test(name)||category==='milkshakes'){
     if(/strawberry/.test(name))return MOON_PHOTO_SOURCES.strawberry;
     if(/mango|kiwi|fruit|banana/.test(name))return MOON_PHOTO_SOURCES.mango;
-    if(/oreo|nutella|chocolate|brownie|kitkat|snicker|kinder|lotus/.test(name))return MOON_PHOTO_SOURCES.milkshakeChocolate;
-    return MOON_PHOTO_SOURCES.milkshakeDuo;
+    if(/pistachio|cashew|avocado/.test(name))return MOON_PHOTO_SOURCES.milkshakePistachio;
+    if(/lotus|caramel|toffee/.test(name))return MOON_PHOTO_SOURCES.milkshakeCaramel;
+    if(/oreo|nutella|chocolate|brownie|kitkat|snicker|kinder/.test(name))return MOON_PHOTO_SOURCES.milkshakeChocolate;
+    return MOON_PHOTO_SOURCES.milkshakeVanilla;
   }
   if(/hot chocolate|cocoa/.test(name))return MOON_PHOTO_SOURCES.hotChocolate;
   if(/espresso|turkish|nescafe|french coffee|black coffee/.test(name))return MOON_PHOTO_SOURCES.espresso;
