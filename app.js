@@ -448,6 +448,24 @@ window.MOON_SET_LANGUAGE = setMoonLanguage;
 window.MOON_LANGUAGE = () => savedLanguage();
 window.MOON_LOCALIZE = applyLanguageToDOM;
 
+Object.assign(AR_UI,{
+  "Guest reviews":"آراء الضيوف",
+  "Take a quick tour":"جولة سريعة",
+  "Insights & reviews":"الإحصاءات والتقييمات",
+  "Website visits":"زيارات الموقع",
+  "Menu views":"مشاهدات القائمة",
+  "Product interest":"اهتمام بالمنتجات",
+  "Reviews waiting":"تقييمات قيد المراجعة",
+  "Recorded sales":"المبيعات المسجلة",
+  "Daily visits":"الزيارات اليومية",
+  "Most viewed products":"المنتجات الأكثر مشاهدة",
+  "Best sellers":"الأكثر مبيعًا",
+  "Customer reviews":"تقييمات العملاء",
+  "APPROVE":"موافقة",
+  "HIDE":"إخفاء",
+  "Make time for something good.":"اجعل وقتك لأشياء جميلة."
+});
+
 const DEFAULT_SETTINGS = {
   brandName: 'MOON', tagline: 'CAFÉ · COFFEE · SLOW MOMENTS', currency: 'EGP', locale: 'en-EG',
   accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed',
@@ -1276,7 +1294,7 @@ function adminInsights() {
   return `<div class="admin-welcome"><div><h1>Insights & reviews</h1><p>Understand visits and menu interest; manage customer feedback and recorded sales.</p></div><button type="button" class="button secondary small" data-action="refresh-insights">${state.insightsLoading?'REFRESHING…':'REFRESH INSIGHTS ↻'}</button></div>
     <div class="admin-insights-period"><span>LAST 30 DAYS</span><small>${events.length} recorded events · anonymous session counts · no personal visitor profiles</small></div>
     <section class="admin-metrics moon-insight-metrics">
-      <article class="metric-card"><div class="metric-head"><span>Website visits</span><span class="metric-icon">↗</span></div><div class="metric-value">${views.length.toLocaleString()}</div><div class="metric-caption">${uniqueSessions.toLocaleString()} distinct anonymous browser sessions</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Website visits</span><span class="metric-icon">↗</span></div><div class="metric-value">${views.length.toLocaleString()}</div><div class="metric-caption">${uniqueSessions.toLocaleString()} distinct anonymous browsers</div></article>
       <article class="metric-card"><div class="metric-head"><span>Menu views</span><span class="metric-icon">☰</span></div><div class="metric-value">${menuViews.toLocaleString()}</div><div class="metric-caption">Visits to the menu route</div></article>
       <article class="metric-card"><div class="metric-head"><span>Product interest</span><span class="metric-icon">◐</span></div><div class="metric-value">${itemViews.length.toLocaleString()}</div><div class="metric-caption">Product detail opens, not purchases</div></article>
       <article class="metric-card"><div class="metric-head"><span>Guest rating</span><span class="metric-icon">★</span></div><div class="metric-value">${average?average.toFixed(1):'—'}<small class="metric-denom"> / 5</small></div><div class="metric-caption">${approved.length} approved reviews</div></article>
@@ -1963,7 +1981,7 @@ document.addEventListener('click', async event => {
     else if(action==='delete-offer') await deleteOffer(button.dataset.id);
     else if(action==='admin-nav') { state.adminSection=button.dataset.section;setRoute(adminPath(state.adminSection)); if(state.adminSection==='access'){await loadProfiles();await loadAudit();} if(state.adminSection==='insights'){await loadAdminInsights(true);renderPreservingViewport();} }
     else if(action==='sign-out') await signOut();
-    else if(action==='tour-replay') { state.tourIndex=0;state.tourVisible=true;sessionStorage.removeItem('moon-tour-session-skip');window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});renderTour(); }
+    else if(action==='tour-replay') { sessionStorage.setItem('moon-tour-session-skip','1');if(state.route!=='/')setRoute('/');state.tourIndex=0;state.tourVisible=true;window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});renderTour(); }
     else if(action==='tour-next') { const steps=state.tourSteps.filter(s=>s.is_published!==false);if(state.tourIndex>=steps.length-1)completeTour();else{state.tourIndex++;renderTour();} }
     else if(action==='tour-back') { state.tourIndex=Math.max(0,state.tourIndex-1);renderTour(); }
     else if(action==='tour-skip') { sessionStorage.setItem('moon-tour-session-skip','1');completeTour(); }
