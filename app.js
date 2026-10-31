@@ -1415,7 +1415,7 @@ document.addEventListener('error', event => {
 
 document.addEventListener('click', async event => {
   const openMobileNav=$('.main-nav.open');
-  if(openMobileNav&&!event.target.closest('.site-header')) setMobileNavigation(false,$('.mobile-toggle'));
+  if(openMobileNav&&!openMobileNav.contains(event.target)&&!event.target.closest('.mobile-toggle')) setMobileNavigation(false,$('.mobile-toggle'));
   const stop=event.target.closest('[data-stop-close]'); if(stop) event.stopPropagation();
   const link=event.target.closest('a[data-link]');
   if(link && !event.metaKey && !event.ctrlKey && !event.shiftKey && link.target!=='_blank') { event.preventDefault(); setRoute(link.getAttribute('href')); return; }
