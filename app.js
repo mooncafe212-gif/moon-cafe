@@ -571,6 +571,27 @@ function setRoute(route, options={}) {
   }
   window.scrollTo({top:0,behavior:options.instant||reduceMotion?'auto':'smooth'});
 }
+
+function analyticsSessionId() {
+  try {
+    let id=localStorage.getItem('moon-analytics-session');
+    if(!id){id=crypto.randomUUID();localStorage.setItem('moon-analytics-session',id);}
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+async function trackSiteEvent(eventType,pagePath=state.route,itemId=null) {
+  if(!client||state.route.startsWith('/moon-control')||state.sampleMode)return;
+  if(!['page_view','product_view','menu_search'].includes(eventType))return;
+  try{
+    const payload={event_type:eventType,page_path:String(pagePath||'/').slice(0,160),session_id:analyticsSessionId()};
+    if(eventType==='product_view'&&itemId)payload.menu_item_id=itemId;
+    const {error}=await client.from('site_analytics_events').insert(payload);
+    if(error)console.debug('MOON analytics event skipped:',error.message);
+  }catch(error){console.debug('MOON analytics is unavailable:',error);}
+}
+let moonSearchAnalyticsTimer=null;
 async function audit(action, entityType, entityId='', summary='') {
   if (!client || !state.session?.user?.id) return;
   try { await client.from('audit_logs').insert({ actor_id:state.session.user.id, action, entity_type:entityType, entity_id:String(entityId||''), summary:String(summary||'').slice(0,500) }); } catch (err) { console.warn('Audit write failed',err); }
@@ -1227,6 +1248,75 @@ function adminSettings(group='branding') {
 }
 function adminTour() {
   return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>STEP TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(step.title_ar||'')}"></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div><div class="field full"><label>STEP DESCRIPTION · ARABIC</label><textarea name="body_ar" dir="rtl" lang="ar">${esc(step.body_ar||'')}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
+}
+
+async function loadAdminInsights(force=false) {
+  if(!client||!canManageContent()||state.insightsLoading)return;
+  if(state.insightsLoaded&&!force&&state.adminSection!=='insights')return;
+  state.insightsLoading=true;
+  try{
+    const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
+    const [eventsResult,reviewsResult]=await Promise.all([
+      client.from('site_analytics_events').select('event_type,page_path,menu_item_id,session_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),
+      client.from('customer_reviews').select('id,display_name,rating,message,locale,status,created_at').order('created_at',{ascending:false}).limit(300)
+    ]);
+    if(eventsResult.error)throw eventsResult.error;
+    if(reviewsResult.error)throw reviewsResult.error;
+    state.analyticsEvents=eventsResult.data||[];
+    state.adminReviews=reviewsResult.data||[];
+    state.insightsLoaded=true;
+  }catch(error){
+    toast('Insights could not be refreshed: '+(error.message||'unknown error'),'error');
+  }finally{state.insightsLoading=false;}
+}
+function adminInsights() {
+  const events=state.analyticsEvents||[];
+  const reviews=state.adminReviews||[];
+  const views=events.filter(event=>event.event_type==='page_view');
+  const menuViews=views.filter(event=>event.page_path==='/menu').length;
+  const itemViews=events.filter(event=>event.event_type==='product_view');
+  const uniqueSessions=new Set(views.map(event=>event.session_id)).size;
+  const approved=reviews.filter(review=>review.status==='approved');
+  const pending=reviews.filter(review=>review.status==='pending');
+  const average=approved.length?approved.reduce((sum,review)=>sum+Number(review.rating),0)/approved.length:0;
+  const itemViewsById=new Map();
+  itemViews.forEach(event=>itemViewsById.set(event.menu_item_id,(itemViewsById.get(event.menu_item_id)||0)+1));
+  const viewedItems=[...itemViewsById.entries()].map(([id,count])=>({item:state.items.find(item=>item.id===id),count})).filter(row=>row.item).sort((a,b)=>b.count-a.count).slice(0,5);
+  const bestSellers=state.items.slice().sort((a,b)=>(Number(b.sales_count)||0)-(Number(a.sales_count)||0)).filter(item=>Number(item.sales_count)>0).slice(0,5);
+  const today=new Date();const days=[];
+  for(let offset=6;offset>=0;offset--){
+    const day=new Date(today.getFullYear(),today.getMonth(),today.getDate()-offset);
+    const key=day.toLocaleDateString('en-CA');
+    days.push({key,label:new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{weekday:'short'}).format(day),
+      count:views.filter(event=>new Date(event.created_at).toLocaleDateString('en-CA')===key).length});
+  }
+  const maxDaily=Math.max(1,...days.map(day=>day.count));
+  const reviewRows=reviews.slice(0,30).map(review=>`<tr><td><strong>${esc(review.display_name||'MOON Guest')}</strong><small>${esc(review.message||'—')}</small></td><td><span class="moon-review-stars">${'★'.repeat(Number(review.rating))}${'☆'.repeat(5-Number(review.rating))}</span></td><td><span class="status ${review.status==='approved'?'':'draft'}">${esc(review.status)}</span></td><td>${esc(new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium'}).format(new Date(review.created_at)))}</td><td>${review.status==='pending'?`<button class="button ghost small" data-action="review-approve" data-id="${esc(review.id)}">APPROVE</button> <button class="confirm-delete" data-action="review-hide" data-id="${esc(review.id)}">HIDE</button>`:review.status==='approved'?'<span class="status">Public</span>':'<span class="status off">Hidden</span>'}</td></tr>`).join('');
+  return `<div class="admin-welcome"><div><h1>Insights & reviews</h1><p>Understand visits and menu interest; manage customer feedback and recorded sales.</p></div><button type="button" class="button secondary small" data-action="refresh-insights">${state.insightsLoading?'REFRESHING…':'REFRESH INSIGHTS ↻'}</button></div>
+    <div class="admin-insights-period"><span>LAST 30 DAYS</span><small>${events.length} recorded events · anonymous session counts · no personal visitor profiles</small></div>
+    <section class="admin-metrics moon-insight-metrics">
+      <article class="metric-card"><div class="metric-head"><span>Website visits</span><span class="metric-icon">↗</span></div><div class="metric-value">${views.length.toLocaleString()}</div><div class="metric-caption">${uniqueSessions.toLocaleString()} distinct anonymous browser sessions</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Menu views</span><span class="metric-icon">☰</span></div><div class="metric-value">${menuViews.toLocaleString()}</div><div class="metric-caption">Visits to the menu route</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Product interest</span><span class="metric-icon">◐</span></div><div class="metric-value">${itemViews.length.toLocaleString()}</div><div class="metric-caption">Product detail opens, not purchases</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Guest rating</span><span class="metric-icon">★</span></div><div class="metric-value">${average?average.toFixed(1):'—'}<small class="metric-denom"> / 5</small></div><div class="metric-caption">${approved.length} approved reviews</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Reviews waiting</span><span class="metric-icon">✉</span></div><div class="metric-value">${pending.length}</div><div class="metric-caption">Awaiting owner or manager approval</div></article>
+      <article class="metric-card"><div class="metric-head"><span>Recorded sales</span><span class="metric-icon">▤</span></div><div class="metric-value">${state.items.reduce((sum,item)=>sum+(Number(item.sales_count)||0),0).toLocaleString()}</div><div class="metric-caption">Staff-entered tally / imported POS totals</div></article>
+    </section>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Daily visits</h2><p>Website page views by day over the last week.</p></div></div><div class="moon-insights-bars">${days.map(day=>`<div class="moon-insight-bar"><strong>${day.count}</strong><span><i style="height:${Math.max(day.count?8:2,day.count/maxDaily*100)}%"></i></span><small>${esc(day.label)}</small></div>`).join('')}</div></section>
+    <div class="moon-insights-columns"><section class="admin-card"><div class="admin-card-head"><div><h2>Most viewed products</h2><p>Product detail opens, not sales.</p></div></div>${viewedItems.length?`<div class="admin-list">${viewedItems.map(row=>`<div class="admin-list-row"><div style="flex:1"><h3>${esc(localizedContent(row.item,'name','name_ar'))}</h3><p>${row.count} detail views</p></div><span class="status">${row.count}</span></div>`).join('')}</div>`:'<p class="moon-insight-empty">Product interest appears here as visitors open item details.</p>'}</section>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Best sellers</h2><p>Based on recorded sales counts—not visitor interest.</p></div></div>${bestSellers.length?`<div class="admin-list">${bestSellers.map((item,index)=>`<div class="admin-list-row"><span class="moon-insight-rank">${index+1}</span><div style="flex:1"><h3>${esc(localizedContent(item,'name','name_ar'))}</h3><p>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id),'name','name_ar'))}</p></div><strong>${Number(item.sales_count).toLocaleString()}</strong></div>`).join('')}</div>`:'<p class="moon-insight-empty">Add real sales totals in each product editor or include sales_count in a POS CSV import.</p>'}</section></div>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Customer reviews</h2><p>Only approved reviews appear on the public Reviews page.</p></div><span class="status draft">${pending.length} pending</span></div><div class="admin-table-wrap"><table class="admin-table moon-review-admin-table"><thead><tr><th>Guest</th><th>Rating</th><th>Status</th><th>Date</th><th>Moderation</th></tr></thead><tbody>${reviewRows||'<tr><td colspan="5">No reviews yet.</td></tr>'}</tbody></table></div></section>`;
+}
+async function moderateReview(id,status) {
+  if(!canManageContent()||!['approved','hidden'].includes(status))throw new Error('You cannot moderate this review.');
+  const {error}=await client.from('customer_reviews').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)throw error;
+  await audit('moderate','customer_review',id,'Set review status to '+status);
+  state.insightsLoaded=false;
+  await loadAdminInsights(true);
+  if(status==='approved')await loadContent({silent:true});
+  renderPreservingViewport();
+  toast(status==='approved'?'Review approved and published.':'Review hidden from the public page.');
 }
 function adminAccess() {
   const owner=state.profile.role==='owner';
