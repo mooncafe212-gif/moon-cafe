@@ -623,10 +623,20 @@ function announcementBar() {
   // The global announcement strip is intentionally retired; never reinsert it on route changes.
   return '';
 }
+function setMobileNavigation(open, button=document.querySelector('.mobile-toggle')) {
+  const nav=$('#main-nav');
+  if(!nav||!button)return;
+  nav.classList.toggle('open',Boolean(open));
+  button.setAttribute('aria-expanded',String(Boolean(open)));
+  button.setAttribute('aria-label',open?'Close navigation':'Open navigation');
+  button.textContent=open?'×':'☰';
+  if(open) window.requestAnimationFrame(()=>nav.querySelector('a[href]')?.focus());
+  else if(nav.contains(document.activeElement)) button.focus();
+}
 function header(active='') {
   return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
     <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/about" data-link class="${active==='about'?'active':''}">Our story</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>`;
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-controls="main-nav" aria-expanded="false">☰</button></div></header>`;
 }
 function footer() {
   const s=localizedSettings(state.settings);
@@ -1404,6 +1414,8 @@ document.addEventListener('error', event => {
 }, true);
 
 document.addEventListener('click', async event => {
+  const openMobileNav=$('.main-nav.open');
+  if(openMobileNav&&!event.target.closest('.site-header')) setMobileNavigation(false,$('.mobile-toggle'));
   const stop=event.target.closest('[data-stop-close]'); if(stop) event.stopPropagation();
   const link=event.target.closest('a[data-link]');
   if(link && !event.metaKey && !event.ctrlKey && !event.shiftKey && link.target!=='_blank') { event.preventDefault(); setRoute(link.getAttribute('href')); return; }
@@ -1417,10 +1429,7 @@ document.addEventListener('click', async event => {
     else if(action==='toggle-staff-active') await setStaffActive(button.dataset.id,button.dataset.active!=='true');
     else if(action==='mobile-nav') {
       const nav=$('#main-nav');
-      const open=nav.classList.toggle('open');
-      button.setAttribute('aria-expanded',String(open));
-      button.setAttribute('aria-label',open?'Close navigation':'Open navigation');
-      button.textContent=open?'×':'☰';
+      setMobileNavigation(!nav?.classList.contains('open'),button);
     }
     else if(action==='dismiss-announcement') { const bar=button.closest('.announcement-bar');bar?.remove(); }
     else if(action==='category-filter') {
@@ -1526,6 +1535,9 @@ document.addEventListener('submit', async event => {
 });
 
 document.addEventListener('keydown', event => {
+  if(event.key==='Escape'&&$('.main-nav.open')&&!$('.modal-root [role="dialog"],.moon-palette-overlay.is-open,.moon-command-overlay.is-open')) {
+    setMobileNavigation(false,$('.mobile-toggle'));
+  }
   const dialog=$('.modal-root [role="dialog"]');
   if(!dialog)return;
   if(event.key==='Escape') {
