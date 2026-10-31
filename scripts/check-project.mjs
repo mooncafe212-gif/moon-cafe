@@ -212,6 +212,9 @@ assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu 
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
 assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
 assert.match(app, /function productArtwork\(item\)[\s\S]*aria-label/, 'Product artwork must be self-contained, accessible and not depend on blurry external fallbacks.');
+assert.match(app, /function productVisual\(item,alt/, 'Admin-uploaded high-quality product photos must remain visible.');
+assert.match(app, /legacyPackageImage/, 'Only original numbered low-resolution package photos should be replaced by illustration.');
+
 assert.match(app, /document\.addEventListener\('error'/, 'Image fallback handling must use delegated event listeners.');
 assert.match(app, /if\(!available\.length\)return ''/, 'Empty category filters must stay hidden when no menu items are published.');
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
