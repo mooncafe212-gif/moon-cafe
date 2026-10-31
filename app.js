@@ -708,7 +708,7 @@ function cupLoadingScreen(label='Brewing a little MOON magic…') {
 
 const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1500 : 3400;
 const MOON_BOOT_EXIT_MS = 460;
-let moonBootSkipRequested = false;
+let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
 let moonBootWaitTimer = 0;
 
@@ -732,8 +732,10 @@ function waitForMoonBootIntro(startedAt) {
 
 function skipMoonBootIntro() {
   moonBootSkipRequested = true;
+  document.documentElement.dataset.moonSkipIntro = '1';
   if (moonBootWaitResolve) moonBootWaitResolve();
 }
+window.MOON_SKIP_INTRO = skipMoonBootIntro;
 
 async function dismissMoonBootLoader() {
   const loader = document.querySelector('#app .moon-cup-loader');
