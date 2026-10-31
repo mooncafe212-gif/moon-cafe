@@ -981,22 +981,33 @@ function reviewsPage() {
 function notFoundPage() { return `${header()}<main><section class="page-hero not-found"><div class="eyebrow">A LITTLE OFF COURSE</div><h1 class="serif">Lost in the<br>moonlight<span>.</span></h1><p>We couldn't find that page. Let's get you back to the good stuff.</p><a class="button" href="/" data-link>BACK TO MOON <span>↗</span></a></section></main>${footer()}`; }
 
 
-function cupLoadingScreen(label='Getting MOON ready…') {
+function cupLoadingScreen(label='A little moment at MOON…') {
   const arabic=state.language==='ar';
+  const drinks=arabic
+    ? [['coffee','قهوة'],['juice','عصائر طازجة'],['smoothie','سموذي'],['tea','شاي'],['iced','مشروبات مثلجة'],['shake','ميلك شيك']]
+    : [['coffee','Coffee'],['juice','Fresh juice'],['smoothie','Smoothies'],['tea','Tea'],['iced','Iced drinks'],['shake','Milkshakes']];
+  const icons={
+    coffee:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M22 52h63v28a18 18 0 0 1-18 18H40a18 18 0 0 1-18-18Z" fill="#f2e7d7" stroke="#8b5e43" stroke-width="3"/><path d="M85 59h9a14 14 0 0 1 0 28h-9" fill="none" stroke="#8b5e43" stroke-width="7"/><path d="M31 57h45v11H31Z" fill="#9a6040"/><path d="M16 102h83" stroke="#c4a17f" stroke-width="5" stroke-linecap="round"/><path d="M42 36c-8-9 8-12 0-23M61 36c-8-9 8-12 0-23" fill="none" stroke="#c09c7b" stroke-width="3" stroke-linecap="round"/></svg>',
+    juice:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m35 39 50 0-8 63H43Z" fill="#f8e9cb" stroke="#aa7650" stroke-width="3" stroke-linejoin="round"/><path d="m38 61 44 0-5 39H43Z" fill="#e99537"/><path d="m62 40 22-28" stroke="#789b75" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="86" r="14" fill="#efb64c"/><circle cx="30" cy="86" r="8" fill="#ffe4a6"/><path d="M30 72v28M16 86h28" stroke="#fff4d2" stroke-width="2"/></svg>',
+    smoothie:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m34 38 54 0-8 65H42Z" fill="#f5e6df" stroke="#9e7668" stroke-width="3" stroke-linejoin="round"/><path d="m37 61 48 0-5 40H42Z" fill="#c97e91"/><path d="m69 38 17-28" stroke="#73957c" stroke-width="5" stroke-linecap="round"/><circle cx="31" cy="85" r="9" fill="#a4b98c"/><circle cx="92" cy="79" r="8" fill="#d88d9b"/><circle cx="61" cy="29" r="7" fill="#d98d9b"/></svg>',
+    tea:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M24 52h61v27a18 18 0 0 1-18 18H42a18 18 0 0 1-18-18Z" fill="#f4e6d2" stroke="#a37a54" stroke-width="3"/><path d="M85 59h7a14 14 0 0 1 0 27h-7" fill="none" stroke="#a37a54" stroke-width="6"/><path d="M30 58h49v11H30Z" fill="#b66a3d"/><path d="M16 101h84" stroke="#c9a984" stroke-width="5" stroke-linecap="round"/><path d="M52 42V17" stroke="#9b805d" stroke-width="2"/><path d="M52 19h15v17H52Z" fill="#e9d5a7" stroke="#ad9366" stroke-width="1.5"/><path d="M39 36c-6-7 6-9 0-16M71 36c-6-7 6-9 0-16" stroke="#c2a17d" stroke-width="3" fill="none"/></svg>',
+    iced:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m35 37 51 0-8 66H43Z" fill="#e5eff0" stroke="#79949a" stroke-width="3" stroke-linejoin="round"/><path d="m38 67 45 0-4 33H43Z" fill="#b57c55"/><path d="m68 38 16-29" stroke="#8b6044" stroke-width="5" stroke-linecap="round"/><path d="m45 58 10-13 12 13-10 11ZM65 80l10-12 8 13-10 9Z" fill="#fff" opacity=".9"/><circle cx="30" cy="88" r="5" fill="#c4a17f"/></svg>',
+    shake:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m36 38 49 0-7 65H43Z" fill="#f1e4d8" stroke="#a7795b" stroke-width="3" stroke-linejoin="round"/><path d="m39 62 43 0-5 39H43Z" fill="#b87b59"/><path d="M36 40c0-13 12-14 19-7 4-14 21-12 23 1 12-2 15 9 8 13H37Z" fill="#f8f0e8" stroke="#c7ab93" stroke-width="2"/><path d="m64 32 8-24" stroke="#9a6547" stroke-width="5" stroke-linecap="round"/><circle cx="49" cy="83" r="3" fill="#ead0b4"/><circle cx="68" cy="92" r="3" fill="#ead0b4"/></svg>'
+  };
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
-    <div class="moon-flat-cup" role="img" aria-label="${arabic?'فنجان دافئ يتصاعد منه البخار':'A warm steaming coffee cup'}">
-      <span class="moon-flat-steam steam-one"></span><span class="moon-flat-steam steam-two"></span><span class="moon-flat-steam steam-three"></span>
-      <span class="moon-flat-handle"></span><span class="moon-flat-cup-body"><i></i></span><span class="moon-flat-saucer"></span>
+    <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
+      <span class="moon-loader-halo"></span><span class="moon-loader-orbit"></span>
+      ${drinks.map(([kind,name],index)=>`<div class="moon-loader-frame moon-loader-${kind}" style="--frame-delay:${index*.4}s">${icons[kind]}<span>${esc(name)}</span></div>`).join('')}
     </div>
     <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong>
-      <div class="moon-loader-drinks" aria-hidden="true"><span>ESPRESSO</span><span>LATTE</span><span>MATCHA</span><span>TEA</span><span>MOON</span></div>
+      <small>${arabic?'لحظات هادئة، ومشروبات تحبها':'Good drinks. Good moments.'}</small>
     </div>
     <span class="moon-loader-line" aria-hidden="true"><i></i></span>
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 240 : 650;
-const MOON_BOOT_EXIT_MS = 220;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 480 : 2600;
+const MOON_BOOT_EXIT_MS = 300;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
 let moonBootWaitTimer = 0;
@@ -1884,11 +1895,21 @@ async function importMenuPackageZip(button) {
   const status=$('#moon-menu-zip-status');
   const prior=button.textContent;
   button.disabled=true;button.textContent='UPLOADING PACKAGE…';
-  if(status)status.textContent='Uploading the package. Keep this admin tab open; no products will be published.';
+  if(status)status.textContent='Checking the source menu, restoring any missing products, and attaching all 114 photos. Nothing will be published.';
   try{
     const formData=new FormData();formData.append('package',file,file.name);
     const {data,error}=await client.functions.invoke('import-menu-package',{body:formData});
-    if(error)throw error;
+    if(error){
+      let detail=error.message||'The menu package request failed.';
+      try{
+        const response=error.context;
+        const body=response&&typeof response.clone==='function'?await response.clone().json():
+          response&&typeof response.json==='function'?await response.json():null;
+        if(body?.error)detail=body.error;
+      }catch{}
+      if(detail==='Edge Function returned a non-2xx status code')detail+=' Open Supabase Function logs for the request details, then retry.';
+      throw new Error(detail);
+    }
     if(data?.error)throw new Error(data.error);
     if(!data?.photosUploaded&&!data?.success)throw new Error(data?.message||'No product photos were attached.');
     const detail=`Attached ${data.photosUploaded} of ${data.products} product photos. Uploaded ${data.logosUploaded||0} logo files. Products remain unpublished.`;
