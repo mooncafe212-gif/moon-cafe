@@ -359,10 +359,11 @@ assert.match(packageImportFunction, /from\("menu_variants"\)\.delete\(\)\.eq\("m
 assert.match(packageImportFunction, /from\("menu_variants"\)\.insert\(variantRows\)/, 'The ZIP importer must restore water sizes and ice-cream scoop prices.');
 assert.match(packageImportFunction, /categoryErrors/, 'The ZIP importer must repair source category labels in both languages.');
 
-assert.match(app, /function productArtwork\(item\)/, 'Every menu product must use scalable MOON artwork instead of low-resolution source thumbnails.');
+assert.match(app, /const MOON_PHOTO_SOURCES = \{/, 'Public product images must use a curated royalty-free product photo library.');
+assert.match(app, /function productPhotoSource\(item\)/, 'Each menu item must resolve to a flavour-appropriate product photograph.');
+assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, 'Product cards, menu-book entries and product detail views must use the same real-photo renderer.');
 assert.match(app, /moon-book-cover-logo/, 'The printed menu cover must reuse the same logo component as the website header.');
 assert.match(app, /useMoonVectorFavicon/, 'The refreshed vector MOON favicon must replace the old raster default while preserving custom admin favicons.');
-assert.match(app, /productArtwork\(item\)/, 'Product cards and product detail views must share the same product artwork renderer.');
-assert.match(styles, /\.moon-product-artwork/, 'Product artwork must render crisply at responsive sizes.');
-assert.match(styles, /\.moon-menu-cover-logo/, 'The menu cover logo must receive the same brand treatment as the header.');
+assert.match(styles, /\.moon-product-photo/, 'Product photography must use the consistent premium photo treatment.');
+assert.match(styles, /\.moon-book-cover-logo/, 'The menu book cover logo class must be explicitly styled and visible.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
