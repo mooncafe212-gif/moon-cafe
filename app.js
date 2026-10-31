@@ -712,9 +712,11 @@ function formatDate(value) { try { return new Intl.DateTimeFormat(state.language
 function categoryPills() {
   const allLabel=state.language==='ar'?'كل القائمة':'All menu';
   const available=state.items.filter(item=>item.is_available!==false);
+  const visibleCategories=state.categories.filter(category=>available.some(item=>item.category_slug===category.slug));
+  if(!available.length)return '';
   const number=value=>new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(value);
   const button=(slug,label,count)=>`<button type="button" class="${state.activeCategory===slug?'active':''}" data-action="category-filter" data-category="${esc(slug)}" aria-pressed="${String(state.activeCategory===slug)}"><span>${esc(label)}</span><small>${number(count)}</small></button>`;
-  return `<div class="category-pills" role="group" aria-label="${state.language==='ar'?'تصفية أصناف القائمة':'Filter menu categories'}">${button('all',allLabel,available.length)}${state.categories.map(c=>button(c.slug,localizedContent(c,'name','name_ar'),available.filter(item=>item.category_slug===c.slug).length)).join('')}</div>`;
+  return `<div class="category-pills" role="group" aria-label="${state.language==='ar'?'تصفية أصناف القائمة':'Filter menu categories'}">${button('all',allLabel,available.length)}${visibleCategories.map(c=>button(c.slug,localizedContent(c,'name','name_ar'),available.filter(item=>item.category_slug===c.slug).length)).join('')}</div>`;
 }
 function homePage() {
   const s=localizedSettings(state.settings); const featured=state.items.filter(i=>i.is_featured && i.is_available!==false).slice(0,4); const picks=featured.length?featured:state.items.filter(i=>i.is_available!==false).slice(0,4); const offers=liveOffers(); const firstOffer=offers[0];
