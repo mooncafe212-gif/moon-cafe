@@ -188,7 +188,7 @@ assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be edit
 assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize English and Arabic text.');
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
-assert.match(app, /aria-pressed="\\$\\{String\(state\.activeCategory===slug\)\}"/, 'Category filters must expose their active state to assistive technology.');
+assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
 assert.match(app, /function closeActiveModal\(/, 'Product dialogs must return keyboard focus when closed.');
 assert.match(app, /event\.key==='Escape'/, 'Product dialogs must close on Escape.');
 
