@@ -141,13 +141,56 @@ Deno.serve(async (req: Request) => {
     }
 
     const records = rows.map((row, index) => {
-      const name = row.name || row.product || row.item_name || "";
+      const sourceName = row.name || row.product || row.item_name || "";
       const category = row.category || row.section || "";
+      const nameAr = row.name_ar || row.arabic_name || "";
+      const categoryAr = row.category_ar || row.category_name_ar || "";
       const imageName = (row.image || row.image_url || "").split("/").pop()!.toLowerCase();
-      if (!name || !category || !imageName) throw new Error("CSV row " + (index + 2) + " needs a product name, category and image filename.");
-      const slug = slugify(name) + "-" + slugify(category);
-      if (!imageByName.has(imageName)) throw new Error("Missing image file " + imageName + " for " + name + ".");
-      return { name, category, slug, imageName, entry: imageByName.get(imageName)! };
+      const price = Number(row.price || row.base_price);
+      if (!sourceName || !category || !imageName) throw new Error("CSV row " + (index + 2) + " needs a product name, category and image filename.");
+      if (!Number.isFinite(price) || price < 0) throw new Error("CSV row " + (index + 2) + " needs a valid price.");
+      const slug = slugify(sourceName) + "-" + slugify(category);
+      if (!imageByName.has(imageName)) throw new Error("Missing image file " + imageName + " for " + sourceName + ".");
+      const corrections: Record<string, string> = {
+        "mano-coffee-coffee": "French Coffee", "hot-cedar-tea-hot-drinks": "Hot Cider",
+        "carmel-latte-lattes": "Caramel Latte", "sun-shine-soft-drinks-mojito": "Sunshine",
+        "sun-rise-soft-drinks-mojito": "Sunrise", "ice-latte-iced-coffee-frappe": "Iced Latte",
+        "ice-cappuccino-iced-coffee-frappe": "Iced Cappuccino", "ice-coffee-iced-coffee-frappe": "Iced Coffee",
+        "ice-mocha-iced-coffee-frappe": "Iced Mocha", "ice-spanish-latte-iced-coffee-frappe": "Iced Spanish Latte",
+        "ice-coffee-pistachio-iced-coffee-frappe": "Iced Pistachio Coffee",
+        "milk-shake-oreo-milkshakes": "Oreo Milkshake", "milk-shake-classic-milkshakes": "Classic Milkshake",
+        "milk-shake-cashew-milkshakes": "Cashew Milkshake", "milk-shake-lotus-milkshakes": "Lotus Milkshake",
+        "milk-shake-nutella-milkshakes": "Nutella Milkshake", "milk-shake-brownies-milkshakes": "Brownie Milkshake",
+        "milk-shake-twinkies-milkshakes": "Twinkies Milkshake", "milk-shake-mega-milkshakes": "Mega Milkshake",
+        "milk-shake-kinder-milkshakes": "Kinder Milkshake", "milk-shake-snickers-milkshakes": "Snickers Milkshake",
+        "milk-shake-oreo-lotus-milkshakes": "Oreo & Lotus Milkshake", "milk-shake-kitkat-milkshakes": "KitKat Milkshake",
+        "milk-shake-fruits-milkshakes": "Fruit Milkshake", "milk-shake-pistachio-milkshakes": "Pistachio Milkshake",
+        "milk-shake-mango-with-kiwi-milkshakes": "Mango & Kiwi Milkshake",
+        "milk-shake-oreo-filling-milkshakes": "Oreo Filling Milkshake"
+      };
+      const arabicCorrections: Record<string, string> = {
+        "macchiato-cappuccino-hot-drinks": "ماكياتو",
+        "strawberry-lemon-soft-drinks-mojito": "فراولة وليمون"
+      };
+      const variants = (row.variants || "").split("|").map((part: string) => {
+        const splitAt = part.lastIndexOf(":");
+        if (splitAt < 1) return null;
+        const variantName = part.slice(0, splitAt).trim();
+        const value = Number(part.slice(splitAt + 1).trim());
+        return variantName && Number.isFinite(value) && value >= 0 ? { name: variantName, price: value } : null;
+      }).filter(Boolean) as {name:string;price:number}[];
+      return {
+        sourceName, name: corrections[slug] || sourceName, nameAr: arabicCorrections[slug] || nameAr,
+        category, categoryAr, categorySlug: slugify(category), slug, imageName, price,
+        currency: (row.currency || "EGP").toUpperCase(), sortOrder: Number(row.index) + 1 || index + 1,
+        description: row.description || "", descriptionAr: row.description_ar || "",
+        variants, tags: (row.tags || "").split(/[|;]/).map((v: string) => v.trim()).filter(Boolean),
+        allergens: (row.allergens || "").split(/[|;]/).map((v: string) => v.trim()).filter(Boolean),
+        available: !/^(0|false|no|n)$/i.test(row.available || ""),
+        featured: /^(1|true|yes|y)$/i.test(row.featured || ""),
+        salesCount: Math.max(0, Number(row.sales_count) || 0),
+        entry: imageByName.get(imageName)!
+      };
     });
     const uniqueSlugs = new Set(records.map(record => record.slug));
     if (uniqueSlugs.size !== records.length) { await reader.close(); return fail("The CSV contains duplicate product names within a category."); }
@@ -155,13 +198,6 @@ Deno.serve(async (req: Request) => {
     if (matchedImages.size !== records.length || records.length !== imageEntries.length) {
       await reader.close(); return fail("The CSV rows and product image files do not match one-to-one. Expected " + records.length + " rows and images, found " + imageEntries.length + " images.");
     }
-
-    const slugs = records.map(record => record.slug);
-    const { data: dbItems, error: itemError } = await admin.from("menu_items").select("id,slug,image_url").in("slug", slugs);
-    if (itemError) throw itemError;
-    const itemBySlug = new Map((dbItems || []).map(item => [item.slug, item]));
-    const missing = records.filter(record => !itemBySlug.has(record.slug));
-    if (missing.length) { await reader.close(); return fail("These menu records were not found in MOON: " + missing.slice(0, 10).map(row => row.name).join(", "), 409); }
 
     const filesByName = new Map<string, { bytes: Uint8Array; mime: string }>();
     const preflightErrors: string[] = [];
@@ -199,10 +235,71 @@ Deno.serve(async (req: Request) => {
     await reader.close();
     if (preflightErrors.length) return fail(preflightErrors.slice(0, 10).join(" "));
 
+    // Recover deleted menu categories/items from the bilingual source package before attaching photos.
+    const categorySlugs = [...new Set(records.map(record => record.categorySlug))];
+    const { data: dbCategories, error: categoryReadError } = await admin.from("menu_categories")
+      .select("id,slug,name,name_ar").in("slug", categorySlugs);
+    if (categoryReadError) throw categoryReadError;
+    const categoryBySlug = new Map((dbCategories || []).map(category => [category.slug, category]));
+    const missingCategories = records.filter(record => !categoryBySlug.has(record.categorySlug));
+    const categorySeeds = [...new Map(missingCategories.map(record => [record.categorySlug, {
+      name: record.category, name_ar: record.categoryAr, slug: record.categorySlug,
+      description: "", sort_order: record.sortOrder, is_published: false
+    }])).values()];
+    if (categorySeeds.length) {
+      const { error } = await admin.from("menu_categories").upsert(categorySeeds, { onConflict: "slug", ignoreDuplicates: true });
+      if (error) throw error;
+      const { data: refreshedCategories, error: refreshError } = await admin.from("menu_categories")
+        .select("id,slug,name,name_ar").in("slug", categorySlugs);
+      if (refreshError) throw refreshError;
+      for (const category of refreshedCategories || []) categoryBySlug.set(category.slug, category);
+    }
+
+    const slugs = records.map(record => record.slug);
+    const { data: dbItems, error: itemError } = await admin.from("menu_items")
+      .select("id,slug,image_url").in("slug", slugs);
+    if (itemError) throw itemError;
+    const itemBySlug = new Map((dbItems || []).map(item => [item.slug, item]));
+    const missing = records.filter(record => !itemBySlug.has(record.slug));
+    if (missing.length) {
+      const newItems = missing.map(record => {
+        const category = categoryBySlug.get(record.categorySlug);
+        if (!category) throw new Error("Could not restore category " + record.category + " for " + record.name + ".");
+        return {
+          category_id: category.id, name: record.name, name_ar: record.nameAr, slug: record.slug,
+          description: record.description, description_ar: record.descriptionAr, image_url: "",
+          base_price: record.price, currency: record.currency, tags: record.tags, allergens: record.allergens,
+          sales_count: record.salesCount, is_available: record.available, is_featured: record.featured,
+          is_published: false, sort_order: record.sortOrder, source_batch: "moon-menu-pdf-2026-10"
+        };
+      });
+      const { data: restoredItems, error: restoreError } = await admin.from("menu_items")
+        .insert(newItems).select("id,slug,image_url");
+      if (restoreError) throw restoreError;
+      for (const item of restoredItems || []) itemBySlug.set(item.slug, item);
+    }
+
+    // Keep English/Arabic labels and source prices aligned while preserving publication and availability flags.
+    const metadataErrors = await withConcurrency(records, 6, async record => {
+      const item = itemBySlug.get(record.slug);
+      if (!item) throw new Error("Could not restore menu item " + record.name + ".");
+      const patch: Record<string, unknown> = {
+        name: record.name, base_price: record.price, currency: record.currency,
+        sort_order: record.sortOrder, updated_at: new Date().toISOString()
+      };
+      if (record.nameAr) patch.name_ar = record.nameAr;
+      if (record.description) patch.description = record.description;
+      if (record.descriptionAr) patch.description_ar = record.descriptionAr;
+      const { error } = await admin.from("menu_items").update(patch).eq("id", item.id);
+      if (error) throw new Error(record.name + ": menu details could not be repaired — " + error.message);
+    });
+    if (metadataErrors.length) throw new Error(metadataErrors.slice(0, 10).join(" "));
+
     const bucket = "moon-media";
     const now = new Date().toISOString();
     const photoErrors = await withConcurrency(records, 5, async record => {
       const item = itemBySlug.get(record.slug);
+      if (!item) throw new Error("Menu item " + record.name + " is missing after recovery.");
       const file = filesByName.get(record.imageName)!;
       const path = "menu/items/" + item.id + "/" + record.imageName;
       const { error: uploadError } = await admin.storage.from(bucket).upload(path, file.bytes, {

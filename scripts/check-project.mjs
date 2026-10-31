@@ -100,7 +100,7 @@ assert.match(premium, /languageTransitioning/, 'Theme, palette and language tran
 assert.match(premium, /reducedMotionQuery\.addEventListener/, 'Motion preference changes must be respected at runtime.');
 assert.match(styles, /html\[dir="rtl"\]/, 'RTL layout rules must exist.');
 assert.match(styles, /@keyframes moon-drink-scatter/, 'Drink droplets must have a dedicated scatter animation.');
-assert.match(html, /moon-flat-cup/, 'The first paint must show the minimal flat coffee cup loader.');
+assert.match(html, /moon-loader-stage/, 'The first paint must show the centered illustrated drinks loader.');
 assert.match(app, /function cupLoadingScreen\(/, 'Admin loading states must use the coffee cup loader.');
 assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'MOON must expose the owner/manager/worker hierarchy.');
 assert.match(app, /function sectionsForRole\(/, 'Admin navigation must be scoped to each worker rank.');
@@ -117,7 +117,7 @@ assert.match(app, /async function setStaffActive\(/, 'Staff access must be rever
 assert.match(premium, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
 assert.doesNotMatch(html, /data-brew-cup/, 'The first-paint coffee cup must not require interaction.');
 assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
-assert.match(styles, /@keyframes moon-flat-steam/, 'The minimal coffee cup loader must animate rising steam.');
+assert.match(styles, /@keyframes moon-drink-reveal/, 'The illustrated drinks loader must animate through multiple beverages.');
 assert.match(styles, /\.moon-live-status/, 'The admin must show its live connection status.');
 assert.match(styles, /\.moon-rank-pill/, 'Team ranks must be visually distinct.');
 assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/, 'Cup and copy effects must respect reduced-motion users.');
@@ -146,7 +146,7 @@ assert.match(staffActiveSignalSql, /update of role, email, display_name, is_acti
 assert.match(premium, /let copyPointerFrame = null/, 'Sentence hover motion must be throttled to animation frames.');
 assert.match(premium, /pendingSelectors/, 'Interactive text decoration must skip already-processed nodes.');
 assert.doesNotMatch(premium, /data-brew-cup/, 'The premium layer must not require a tap-to-stir loader.');
-assert.match(styles, /@keyframes moon-loader-word/, 'Loading copy must rotate through café drinks while the site initializes.');
+assert.match(styles, /@keyframes moon-drink-reveal/, 'The drinks sequence must animate while the site initializes.');
 assert.match(app, /if\(state\.language==='ar'\)applyLanguageToDOM\(document\.body\)/, 'The first-paint loader must apply a saved Arabic preference immediately.');
 assert.match(app, /function renderPreservingViewport\(/, 'Background refreshes must preserve the current screen position.');
 assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'The owner/manager/worker rank order must be explicit.');
@@ -165,7 +165,7 @@ assert.match(app, /table:'staff_access_version'/, 'Staff sessions must revalidat
 assert.match(app, /form\[data-moon-saving="true"\]/, 'Live updates must not replace in-flight saves.');
 assert.match(app, /Quick shift actions/, 'Workers must have their own restricted operations dashboard.');
 assert.match(premium, /function setupInteractiveCopy\(/, 'Sentence-level pointer interactions must be installed.');
-assert.match(styles, /\.moon-flat-steam/, 'The initial loading state must show coffee steam.');
+assert.match(styles, /\.moon-loader-frame/, 'The loading state must use simple 2D drink illustrations.');
 assert.doesNotMatch(staffFunction, /return response\(\{[^}]*serviceKey/, 'Server credentials must never be returned to callers.');
 
 assert.match(styles, /body\.moon-dark/, 'Dark theme styles must exist.');
@@ -243,7 +243,7 @@ assert.match(packageImportFunction, /auth\.getUser\(/, 'The ZIP import endpoint 
 assert.match(packageImportFunction, /\["owner", "manager"\]/, 'Only MOON owners and managers may run package imports.');
 assert.match(packageImportFunction, /new ZipReader\(new BlobReader\(archive\)\)/, 'The server must safely inspect the uploaded ZIP archive.');
 assert.match(packageImportFunction, /moon-menu-import\.csv/, 'The package importer must read the included source CSV.');
-assert.match(packageImportFunction, /menu_items.*select\("id,slug,image_url"\)/, 'The package importer must match existing menu records.');
+assert.match(packageImportFunction, /menu_items"[\s\S]*?\.select\("id,slug,image_url"\)/, 'The package importer must match existing menu records.');
 assert.match(packageImportFunction, /upsert: true/, 'Package photo uploads must be safe to retry without duplicate objects.');
 assert.match(packageImportFunction, /published: false/, 'The ZIP import must never publish draft products.');
 assert.match(packageImportFunction, /logos\[variant\] = \{ bytes, key, mime: "image\/png" \}/, 'Logo files must be buffered before the ZIP reader is closed.');
@@ -315,8 +315,8 @@ assert.match(app, /data-tour-target/, 'The guided tutorial must highlight the cu
 assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided introduction.');
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
-assert.match(app, /function cupLoadingScreen\([\s\S]*moon-flat-cup/, 'Admin loading states must use the same flat 2D cup.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*650/, 'The intro should not hold visitors behind a long loading delay.');
+assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*2600/, 'The intro should show the full drinks sequence without becoming a long delay.');
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
 assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorative cursor/theme overlays must be removed from MOON Control.');
 assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
@@ -338,4 +338,13 @@ assert.match(styles, /body\.moon-dark \.moon-brand-logo-light/, 'The light logo 
 assert.match(styles, /body\.moon-dark \.moon-brand-logo-dark/, 'The contrasting logo must be shown in dark mode.');
 assert.match(styles, /\.moon-logo-theme-previews/, 'MOON Control must preview both themes before publication.');
 assert.match(gitignore, /\.vercel/);
+
+assert.match(app, /\['juice','عصائر طازجة'\]/, 'Arabic loading must include fresh juice.');
+assert.match(app, /\['shake','ميلك شيك'\]/, 'Arabic loading must include milkshakes.');
+assert.match(app, /\['iced','مشروبات مثلجة'\]/, 'Arabic loading must include iced drinks.');
+assert.match(packageImportFunction, /French Coffee/, 'The importer must correct Mano Coffee to match its French Coffee Arabic label.');
+assert.match(packageImportFunction, /Oreo Milkshake/, 'The importer must normalize milkshake product names.');
+assert.match(packageImportFunction, /Recover deleted menu categories\/items from the bilingual source package/, 'A package retry must recreate deleted source items and categories.');
+assert.match(packageImportFunction, /name_ar: record\.nameAr/, 'The importer must refresh bilingual product labels.');
+assert.match(packageImportFunction, /source_batch: "moon-menu-pdf-2026-10"/, 'Restored items must retain their protected source batch marker.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
