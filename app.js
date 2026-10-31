@@ -1914,7 +1914,11 @@ document.addEventListener('click', async event => {
     else if(action==='download-menu-template') downloadMenuImportTemplate();
     else if(action==='preview-menu-import') await previewMenuImport();
     else if(action==='run-menu-import') await runMenuImport(button);
+    else if(action==='refresh-insights') { await loadAdminInsights(true);renderPreservingViewport(); }
+    else if(action==='review-approve') await moderateReview(button.dataset.id,'approved');
+    else if(action==='review-hide') await moderateReview(button.dataset.id,'hidden');
     else if(action==='product-detail') {
+      trackSiteEvent('product_view',state.route,button.dataset.id);
       modalReturnFocus=button;
       state.modal={type:'product',id:button.dataset.id};
       renderModal();
@@ -1946,6 +1950,8 @@ document.addEventListener('input', event => {
   if(event.target.id==='menu-search') {
     state.menuSearch=event.target.value;
     updateMenuResults();
+    clearTimeout(moonSearchAnalyticsTimer);
+    if(state.menuSearch.trim().length>1)moonSearchAnalyticsTimer=window.setTimeout(()=>trackSiteEvent('menu_search',state.route),1100);
   }
   if(event.target.name==='product-variant') {
     const price=event.target.dataset.variantPrice;
@@ -1959,6 +1965,26 @@ document.addEventListener('input', event => {
 document.addEventListener('submit', async event => {
   const form=event.target;
   if(!(form instanceof HTMLFormElement))return;
+  if(form.id==='customer-review-form'){
+    event.preventDefault();
+    const feedback=$('#review-feedback');
+    const honeypot=fieldVal(form,'website');
+    if(honeypot)return;
+    const rating=Number(fieldVal(form,'rating'));
+    if(!Number.isInteger(rating)||rating<1||rating>5){if(feedback)feedback.textContent='Choose a star rating first.';return;}
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    try{
+      const payload={display_name:fieldVal(form,'display_name')||'MOON Guest',rating,message:fieldVal(form,'message'),locale:state.language,status:'pending'};
+      const {error}=await client.from('customer_reviews').insert(payload);
+      if(error)throw error;
+      form.reset();
+      if(feedback)feedback.textContent=state.language==='ar'?'شكرًا لك. تم إرسال تقييمك للمراجعة قبل النشر.':'Thank you. Your review has been submitted for approval.';
+      toast(state.language==='ar'?'شكرًا لمشاركة رأيك.':'Thanks for sharing your feedback.');
+    }catch(error){
+      if(feedback)feedback.textContent=error.message||'Unable to submit your review right now.';
+    }finally{if(submit)submit.disabled=false;}
+    return;
+  }
   if(form.id==='staff-invite-form'){
     event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
     try{await inviteStaff(form);}
@@ -2067,7 +2093,7 @@ document.addEventListener('pointerup',event=>{
 window.addEventListener('popstate', async () => {
   state.route=currentRoute();state.modal=null;state.tourVisible=false;
   if(state.route.startsWith('/moon-control')){render();if(client)await ensureAdminSession();}
-  else{subscribeToLiveUpdates();await loadContent({silent:true});render();}
+  else{subscribeToLiveUpdates();await loadContent({silent:true});render();trackSiteEvent('page_view',state.route);}
 });
 
 async function boot() {
@@ -2084,6 +2110,7 @@ async function boot() {
   await waitForMoonBootIntro(introStartedAt);
   await dismissMoonBootLoader();
   render();
+  if(!state.route.startsWith('/moon-control'))trackSiteEvent('page_view',state.route);
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
