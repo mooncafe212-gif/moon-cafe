@@ -1643,3 +1643,14 @@ html[dir="rtl"] .moon-back-top {left:14px;right:auto}
   .moon-menu-paper .product-open span,.moon-menu-paper .category-pills button,.modal-root .product-modal,
   .product-modal-copy .variant-list label {animation:none!important;transition:none!important}
 }
+
+
+/* Route arrivals use a brief lift/fade and never override reduced-motion preferences. */
+.moon-route-arrive {animation:moon-route-arrival .34s cubic-bezier(.18,.72,.22,1) both}
+@keyframes moon-route-arrival {
+  from {opacity:.72;transform:translate3d(0,9px,0)}
+  to {opacity:1;transform:translate3d(0,0,0)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .moon-route-arrive {animation:none!important}
+}
