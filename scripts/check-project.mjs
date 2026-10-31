@@ -211,8 +211,9 @@ assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize 
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
 assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
-assert.match(app, /function productArtwork\(item\)[\s\S]*aria-label/, 'Product artwork must be self-contained, accessible and not depend on blurry external fallbacks.');
-assert.match(app, /function productVisual\(item,alt[\s\S]*?return productArtwork\(item\)/, 'Every public product surface must use clean scalable product artwork instead of legacy photos.');
+assert.match(app, /const MOON_PHOTO_SOURCES = \{/, 'Public menu photography must come from documented royalty-free product-photo sources.');
+assert.match(app, /function productPhotoSource\(item\)/, 'Every product must resolve to a flavour-appropriate real photograph.');
+assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, 'Menu cards and product details must share accessible real product photography.');
 assert.doesNotMatch(app, /legacyPackageImage/, 'Public product surfaces must not fall back to blurry or price-stamped source photos.');
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image uploads must remain available for administrators.');
 assert.doesNotMatch(app, /class="product-modal-category"/, 'Product detail artwork must not have category or price overlays baked over it.');
