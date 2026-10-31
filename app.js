@@ -473,7 +473,7 @@ const DEFAULT_SETTINGS = {
   heroImage: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=88',
   aboutTitle: 'Good coffee. Good company. A moment to yourself.',
   aboutText: 'MOON is a place for little rituals — carefully made drinks, thoughtful details, and time that feels like your own.',
-  address: '', phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
+  address: '', phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', logoDarkUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
 };
 
 const DEFAULT_CATEGORIES = [
@@ -544,7 +544,7 @@ function applyBranding() {
   document.documentElement.style.setProperty('--ink', validColor(s.ink, DEFAULT_SETTINGS.ink));
   document.documentElement.style.setProperty('--paper', validColor(s.paper, DEFAULT_SETTINGS.paper));
   document.documentElement.style.setProperty('--accent-soft', `${validColor(s.accent, DEFAULT_SETTINGS.accent)}33`);
-  document.title = `${s.brandName || 'MOON'} Café — ${s.heroTitle || s.tagline || 'A little slower. A little better.'}`;
+  document.title = `${s.brandName || 'MOON'} Café`;
   const description = $('meta[name="description"]'); if (description) description.content = s.heroDescription || DEFAULT_SETTINGS.heroDescription;
   const theme = $('meta[name="theme-color"]'); if (theme) theme.content = s.paper || DEFAULT_SETTINGS.paper;
   let robots = $('meta[name="robots"]');
@@ -553,7 +553,12 @@ function applyBranding() {
   if (s.faviconUrl) { let icon = $('link[rel="icon"]'); if (!icon) { icon=document.createElement('link'); icon.rel='icon'; document.head.append(icon); } icon.href=safeImage(s.faviconUrl); }
 }
 function validColor(value, fallback) { return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value || '') ? value : fallback; }
-function brandMark() { const s=state.settings; return s.logoUrl ? `<img src="${esc(safeImage(s.logoUrl))}" alt="${esc(s.brandName)} logo" style="width:36px;height:36px;object-fit:contain;border-radius:50%">` : '<span class="brand-symbol" aria-hidden="true">◐</span>'; }
+function brandMark() {
+  const s=state.settings;
+  if(!s.logoUrl)return '<span class="brand-symbol" aria-hidden="true">◐</span>';
+  const light=safeImage(s.logoUrl),dark=safeImage(s.logoDarkUrl||s.logoUrl);
+  return `<span class="moon-brand-logo" aria-hidden="true"><img class="moon-brand-logo-light" src="${esc(light)}" alt="" decoding="async"><img class="moon-brand-logo-dark" src="${esc(dark)}" alt="" decoding="async"></span>`;
+}
 function brandBlock(extraClass='') { const s=localizedSettings(state.settings); return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName)} homepage">${brandMark()}<span><span class="brand-name">${esc(s.brandName || 'MOON')}</span><span class="brand-sub">${esc(s.tagline || 'CAFÉ · COFFEE · SLOW MOMENTS')}</span></span></a>`; }
 function localizedSettings(source) {
   return new Proxy(source || {}, { get(target, prop) {
@@ -1211,6 +1216,127 @@ function adminOffers() {
   const offers=state.offers;
   return `<div class="admin-welcome"><div><h1>Offers & promotions</h1><p>Create, schedule, and publish promotions without editing code.</p></div><button class="button" data-action="new-offer">+ CREATE OFFER</button></div><section class="admin-card"><div class="admin-card-head"><div><h2>Promotions</h2><p>Only published, active offers in their schedule appear on the public site.</p></div></div><div class="admin-list">${offers.map(o=>`<div class="admin-list-row"><img src="${esc(safeImage(o.image_url))}" alt="" class="table-thumb"><div style="flex:1"><h3>${esc(localizedContent(o,'title','title_ar'))}</h3><p>${esc(localizedContent(o,'description','description_ar'))} · ${o.offer_price!=null?esc(money(o.offer_price)):esc(o.offer_type)}</p><div style="margin-top:8px">${o.is_published&&o.status==='active'?'<span class="status">Published</span>':'<span class="status draft">Draft / paused</span>'}</div></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-offer" data-id="${esc(o.id)}">EDIT</button><button class="confirm-delete" data-action="delete-offer" data-id="${esc(o.id)}">DELETE</button></div></div>`).join('')||'<p>No promotions found. Create an offer to get started.</p>'}</div></section><section class="admin-card"><h2>Publishing rules</h2><p style="font-size:11px;color:#85847b;line-height:1.8">A promotion appears publicly only when it is published, its status is active, and the current time falls between its start and end timestamps. All dates use the selected café timezone for display and scheduling.</p></section>`;
 }
+
+function logoStudioMarkup(settings) {
+  const light=settings.logoUrl?safeImage(settings.logoUrl):'';
+  const dark=settings.logoDarkUrl?safeImage(settings.logoDarkUrl):light;
+  return `<input type="hidden" name="logoDarkUrl" value="${esc(settings.logoDarkUrl||'')}">
+    <section class="moon-logo-studio" aria-label="Logo theme preview">
+      <div class="moon-logo-studio-heading"><div><strong>SMART LOGO STUDIO</strong><small>One upload. Prepared for both MOON themes.</small></div><span class="moon-logo-studio-status" data-logo-status>READY</span></div>
+      <label class="moon-logo-remove-option"><input type="checkbox" data-logo-remove-background checked><span><strong>Remove plain background automatically</strong><small>Works best with white, black or other solid backgrounds.</small></span></label>
+      <div class="moon-logo-theme-previews">
+        <div class="moon-logo-theme-preview is-light"><small>LIGHT THEME</small><div class="moon-logo-canvas" data-logo-preview-light>${light?`<img src="${esc(light)}" alt="Logo preview on light background">`:'<span>MOON LOGO</span>'}</div></div>
+        <div class="moon-logo-theme-preview is-dark"><small>DARK THEME</small><div class="moon-logo-canvas" data-logo-preview-dark>${dark?`<img src="${esc(dark)}" alt="Logo preview on dark background">`:'<span>MOON LOGO</span>'}</div></div>
+      </div>
+      <div class="moon-logo-palette"><span data-logo-accent-swatch style="background:${esc(validColor(settings.accent,'#9b6a46'))}"></span><div><strong>Matched MOON accent</strong><small data-logo-palette-note>Logo colours will be analysed automatically after upload.</small></div><span class="moon-logo-palette-colour" data-logo-accent-label>${esc(validColor(settings.accent,'#9b6a46'))}</span></div>
+      <p class="moon-logo-studio-help">The original logo is fitted without cropping. A contrasting light version and favicon are generated automatically. Check both previews, then save a draft or publish.</p>
+    </section>`;
+}
+function loadLogoBitmap(file) {
+  if(typeof createImageBitmap==='function')return createImageBitmap(file);
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('The logo image could not be decoded.'));};
+    img.src=url;
+  });
+}
+function logoCanvasBlob(canvas) {
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare the logo image.')),'image/png'));
+}
+function logoCanvasFromFile(file) {
+  return loadLogoBitmap(file).then(bitmap=>{
+    const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)throw new Error('Image processing is not available in this browser.');
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close?.();return canvas;
+  });
+}
+function removePlainLogoBackground(canvas) {
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=canvas.width,h=canvas.height;
+  const image=ctx.getImageData(0,0,w,h),px=image.data;
+  const sample=[];
+  const patch=Math.max(2,Math.min(14,Math.floor(Math.min(w,h)*.035)));
+  for(const [ox,oy] of [[0,0],[w-patch,0],[0,h-patch],[w-patch,h-patch]]){
+    let rr=0,gg=0,bb=0,count=0;
+    for(let y=oy;y<Math.min(h,oy+patch);y++)for(let x=ox;x<Math.min(w,ox+patch);x++){
+      const i=(y*w+x)*4;if(px[i+3]<220)continue;
+      rr+=px[i];gg+=px[i+1];bb+=px[i+2];count++;
+    }
+    if(count)sample.push([rr/count,gg/count,bb/count]);
+  }
+  if(sample.length<3)return {removed:false,reason:'Existing transparent background kept.'};
+  const mean=[0,1,2].map(k=>sample.reduce((sum,c)=>sum+c[k],0)/sample.length);
+  const spread=Math.max(...sample.map(c=>Math.hypot(c[0]-mean[0],c[1]-mean[1],c[2]-mean[2])));
+  if(spread>52)return {removed:false,reason:'Background is not a consistent solid colour; original pixels kept.'};
+  const threshold=64,hard=27,total=w*h,visited=new Uint8Array(total),queue=new Uint32Array(total);
+  let head=0,tail=0,removed=0;
+  const add=index=>{if(index>=0&&index<total&&!visited[index]){visited[index]=1;queue[tail++]=index;}};
+  for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
+  for(let y=1;y<h-1;y++){add(y*w);add(y*w+w-1);}
+  while(head<tail){
+    const index=queue[head++],i=index*4;
+    if(px[i+3]===0){add(index%w?index-1:-1);add(index%w<w-1?index+1:-1);add(index>=w?index-w:-1);add(index<w*(h-1)?index+w:-1);continue;}
+    const distance=Math.hypot(px[i]-mean[0],px[i+1]-mean[1],px[i+2]-mean[2]);
+    if(distance>threshold)continue;
+    const alpha=distance<=hard?0:Math.round(px[i+3]*(distance-hard)/(threshold-hard));
+    if(alpha<px[i+3]){px[i+3]=alpha;removed++;}
+    add(index%w?index-1:-1);add(index%w<w-1?index+1:-1);add(index>=w?index-w:-1);add(index<w*(h-1)?index+w:-1);
+  }
+  ctx.putImageData(image,0,0);
+  return {removed:removed>Math.max(10,total*.0002),reason:removed?'Plain edge-connected background removed.':'No removable solid background found.'};
+}
+function logoAccentFromCanvas(canvas) {
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}),{data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const bins=new Map();
+  for(let i=0;i<data.length;i+=16){
+    if(data[i+3]<150)continue;
+    const r=data[i],g=data[i+1],b=data[i+2],max=Math.max(r,g,b),min=Math.min(r,g,b);
+    if((max-min)/Math.max(1,max)<.2||max<45||max>247)continue;
+    const key=[r>>5,g>>5,b>>5].join(',');
+    const entry=bins.get(key)||{r:0,g:0,b:0,count:0};entry.r+=r;entry.g+=g;entry.b+=b;entry.count++;bins.set(key,entry);
+  }
+  const winner=[...bins.values()].sort((a,b)=>b.count-a.count)[0];
+  if(!winner)return '#9b6a46';
+  let color=[winner.r,winner.g,winner.b].map(v=>Math.round(v/winner.count));
+  const lum=c=>{const values=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*values[0]+.7152*values[1]+.0722*values[2];};
+  while((1.05/(lum(color)+.05))<3&&Math.max(...color)>55)color=color.map(v=>Math.round(v*.88));
+  return '#'+color.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function createDarkLogoVariant(sourceCanvas) {
+  const canvas=document.createElement('canvas');canvas.width=sourceCanvas.width;canvas.height=sourceCanvas.height;
+  const ctx=canvas.getContext('2d'),source=sourceCanvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sourceCanvas.width,sourceCanvas.height);
+  const data=source.data;
+  for(let i=0;i<data.length;i+=4){if(data[i+3]){data[i]=247;data[i+1]=243;data[i+2]=235;}}
+  ctx.putImageData(source,0,0);return canvas;
+}
+function createLogoFavicon(sourceCanvas,accent) {
+  const size=128,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=accent;ctx.fillRect(0,0,size,size);
+  const pad=17,scale=Math.min((size-pad*2)/sourceCanvas.width,(size-pad*2)/sourceCanvas.height);
+  const w=sourceCanvas.width*scale,h=sourceCanvas.height*scale;
+  ctx.drawImage(sourceCanvas,(size-w)/2,(size-h)/2,w,h);return canvas;
+}
+async function storeLogoAsset(blob,fileName) {
+  if(blob.size>8*1024*1024)throw new Error('Prepared logo exceeds 8 MB. Please use a smaller source image.');
+  const randomId=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36);
+  const path=state.session.user.id+'/brand/'+Date.now()+'-'+randomId+'-'+fileName+'.png';
+  const {data,error}=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,blob,{cacheControl:'31536000',contentType:'image/png',upsert:false});
+  if(error)throw error;
+  return client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(data.path).data.publicUrl;
+}
+function updateLogoStudio(form,lightUrl,darkUrl,accent,detail) {
+  const light=$('[data-logo-preview-light]',form),dark=$('[data-logo-preview-dark]',form);
+  if(light)light.innerHTML=lightUrl?`<img src="${esc(lightUrl)}" alt="Logo preview on light background">`:'<span>MOON LOGO</span>';
+  if(dark)dark.innerHTML=darkUrl?`<img src="${esc(darkUrl)}" alt="Logo preview on dark background">`:'<span>MOON LOGO</span>';
+  const status=$('[data-logo-status]',form);if(status)status.textContent='PREVIEW READY';
+  const note=$('[data-logo-palette-note]',form);if(note)note.textContent=detail||'Accent colour detected from the uploaded logo.';
+  const swatch=$('[data-logo-accent-swatch]',form);if(swatch)swatch.style.background=accent;
+  const label=$('[data-logo-accent-label]',form);if(label)label.textContent=accent;
+}
 function settingsFields(settings, group) {
   const input=(name,label,placeholder="",type="text",hint="",cls="") =>
     "<div class=\"field "+cls+"\"><label for=\"setting-"+esc(name)+"\">"+esc(label)+"</label><input id=\"setting-"+esc(name)+"\" name=\""+esc(name)+"\" type=\""+esc(type)+"\" value=\""+esc(settings[name]??"")+"\" placeholder=\""+esc(placeholder)+"\">"+(hint?"<small>"+esc(hint)+"</small>":"")+"</div>";
@@ -1219,7 +1345,8 @@ function settingsFields(settings, group) {
   const img=(name,label,hint="Upload an image or paste a public image URL.")=>imageField(name,label,settings[name],hint);
   if(group==="branding") return "<div class=\"form-grid\">"+
     input("brandName","CAFÉ NAME","MOON")+input("tagline","SHORT BRAND LINE","CAFÉ · COFFEE · SLOW MOMENTS")+input("taglineAr","BRAND LINE · ARABIC","قهوة ولحظات هادئة")+
-    img("logoUrl","LOGO IMAGE","Transparent PNG/WebP works well.")+img("faviconUrl","FAVICON IMAGE","A square icon works best.")+
+    img("logoUrl","LOGO IMAGE","Upload once: MOON creates transparent, light/dark and favicon versions.")+img("faviconUrl","FAVICON IMAGE","Automatically prepared from your logo; you can still replace it.")+
+    logoStudioMarkup(settings)+
     input("accent","ACCENT COLOR","#9b6a46","color")+input("ink","PRIMARY TEXT COLOR","#20211f","color")+input("paper","PAGE BACKGROUND","#f6f3ed","color")+
     input("currency","CURRENCY CODE","EGP","text","Use a valid three-letter currency code.")+input("locale","NUMBER / DATE LOCALE","en-EG","text","Examples: en-EG or ar-EG")+
     "</div><div class=\"settings-preview\"><span class=\"preview-dot\"></span><div><strong>"+esc(settings.brandName||"MOON")+"</strong><div style=\"font-size:10px;color:#77766d\">Shared branding and colors used across the site.</div></div></div>";
@@ -2315,17 +2442,45 @@ async function uploadImageForField(input,file){
   if(!client||!state.session||!state.profile)throw new Error("Sign in to MOON Control before uploading images.");
   if(!MOON_IMAGE_TYPES.includes(file.type))throw new Error("Upload a JPG, PNG, WebP, GIF or AVIF image.");
   if(file.size>8*1024*1024)throw new Error("Image is larger than 8 MB. Choose a smaller image.");
-  const target=input.dataset.imageTarget;const field=input.form?.elements.namedItem(target);if(!field)throw new Error("Could not find the image URL field.");
-  const status=input.closest(".image-field")?.querySelector(".upload-status");if(status)status.textContent="Uploading image…";input.disabled=true;
+  const target=input.dataset.imageTarget,form=input.form,field=form?.elements.namedItem(target);
+  if(!field)throw new Error("Could not find the image URL field.");
+  const status=input.closest(".image-field")?.querySelector(".upload-status");if(status)status.textContent=target==='logoUrl'?'Preparing logo for MOON themes…':"Uploading image…";
+  input.disabled=true;
   try{
+    if(target==='logoUrl'){
+      let canvas=await logoCanvasFromFile(file);
+      const remove=$('[data-logo-remove-background]',form)?.checked!==false;
+      const background=remove?removePlainLogoBackground(canvas):{removed:false,reason:'Original background retained by choice.'};
+      const accent=logoAccentFromCanvas(canvas);
+      const darkCanvas=createDarkLogoVariant(canvas);
+      const faviconCanvas=createLogoFavicon(canvas,accent);
+      const [lightBlob,darkBlob,faviconBlob]=await Promise.all([logoCanvasBlob(canvas),logoCanvasBlob(darkCanvas),logoCanvasBlob(faviconCanvas)]);
+      if(status)status.textContent='Uploading theme-ready logo versions…';
+      const [lightUrl,darkUrl,faviconUrl]=await Promise.all([
+        storeLogoAsset(lightBlob,'logo-light'),storeLogoAsset(darkBlob,'logo-dark'),storeLogoAsset(faviconBlob,'favicon')
+      ]);
+      field.value=lightUrl;
+      const darkField=form.elements.namedItem('logoDarkUrl');if(darkField)darkField.value=darkUrl;
+      const faviconField=form.elements.namedItem('faviconUrl');if(faviconField)faviconField.value=faviconUrl;
+      const accentField=form.elements.namedItem('accent');if(accentField)accentField.value=accent;
+      const inkField=form.elements.namedItem('ink');if(inkField)inkField.value='#242622';
+      const paperField=form.elements.namedItem('paper');if(paperField)paperField.value='#f7f5f0';
+      const preview=input.closest('.image-field')?.querySelector('[data-image-preview]');if(preview){preview.src=lightUrl;preview.hidden=false;}
+      const faviconPreview=$('[data-image-preview="faviconUrl"]',form);if(faviconPreview){faviconPreview.src=faviconUrl;faviconPreview.hidden=false;}
+      updateLogoStudio(form,lightUrl,darkUrl,accent,(background.removed?'Plain background removed. ':'')+'Accent matched from the logo · calm ivory/charcoal surfaces prepared.');
+      if(status)status.textContent='Logo prepared and uploaded. Check both theme previews, then Save & Publish.';
+      toast('Smart logo prepared for light and dark themes. Review the branding, then publish.');
+      canvas.width=canvas.height=0;darkCanvas.width=darkCanvas.height=0;faviconCanvas.width=faviconCanvas.height=0;
+      return;
+    }
     const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/avif":"avif"})[file.type];
     const randomId=(globalThis.crypto&&globalThis.crypto.randomUUID)?globalThis.crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
     const path=state.session.user.id+"/"+Date.now()+"-"+randomId+"."+ext;
     const result=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:false});if(result.error)throw result.error;
-    const publicData=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(result.data.path);field.value=publicData.data.publicUrl;
-    const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicData.data.publicUrl;preview.hidden=false;}
+    const publicUrl=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(result.data.path).data.publicUrl;field.value=publicUrl;
+    const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicUrl;preview.hidden=false;}
     if(status)status.textContent="Uploaded. Save the form to use this image.";toast("Image uploaded. Save the form to publish its URL.");
-  }catch(error){if(status)status.textContent=error.message||"Upload failed. Paste an image URL instead.";throw error;}
+  }catch(error){if(status)status.textContent=error.message||"Upload failed. Choose another image or paste a public URL.";throw error;}
   finally{input.disabled=false;}
 }
 
