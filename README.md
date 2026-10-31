@@ -5,7 +5,9 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 ## What's included
 
 - Home, Menu, Offers, Our Story, and Visit pages.
-- Mobile navigation, menu search/categories, item details, price/variant formatting, and availability labels.
+- Mobile navigation, bilingual menu search/categories, item details, price/variant formatting, and availability labels.
+- Responsive digital menu book: cover, table of contents, category chapters, desktop two-page spreads, mobile single-page swipes/taps, page-turn animation, keyboard navigation, and multi-page print layout.
+- MOON Control bulk menu importer: CSV template/download, validation and preview, category creation, size variants, Arabic fields, and matching multiple product-image uploads. New items remain drafts unless explicitly approved.
 - First-visit guided tour with progress, skip, back/next, replay, and versioned completion.
 - Admin UI at `/moon-control` for editable menu items/prices/sizes, categories, offers, promo codes, global branding, public-page copy, images, café details, first-visit tour, staff access, and activity.
 - Premium interaction layer: persistent light/dark mode with a coffee-spill transition, pointer halo/trail on fine pointers, subtle magnetic and tilt interactions, scroll reveals, reading progress, back-to-top, keyboard command palette (`Ctrl/Cmd + K` or `/`), and admin quick-create shortcuts.
@@ -19,7 +21,7 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 
 - The full static site is linked to the existing Vercel `moon-cafe` project and a Git-backed production deployment from private GitHub `main` reached `READY`. Deployment URL: https://moon-cafe-ten.vercel.app
 - GitHub repository: https://github.com/mooncafe212-gif/moon-cafe (private). GitHub Actions quality checks pass on push and pull requests.
-- Supabase project `moon-cafe` exists in the `eu-central-1` region on the quoted $0/month project-cost path. The initial schema and RLS-hardening migration are applied; all 10 public tables have RLS enabled. Project dashboard: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
+- Supabase project `moon-cafe` exists in the `eu-central-1` region on the Free plan. The schema and security-hardening migrations are applied; the current backend audit confirmed RLS on all 13 exposed public tables. Project dashboard: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
 - `config.js` is connected using the public publishable key (safe for browser use). No service-role or secret key is stored in browser code or the repository.
 - Admin sign-in is not ready until the owner account is created in Supabase Auth, public sign-ups are disabled, and the owner profile is bootstrapped. Starter menu items and offers remain unpublished so unverified example prices and terms are not presented as real café details.
 
@@ -82,7 +84,7 @@ See [`REDESIGN_PLAN.md`](./REDESIGN_PLAN.md) for the visual direction, shipped i
 
 - Open **THEMES** beside the day/night control to choose Moonlight, Espresso, Matcha, Rosewood or Blue Hour.
 - Palette and day/night selections are saved per visitor/browser; they do not publish a global brand palette.
-- The customer menu is styled like a printed paper sheet and includes a print action for a clean café menu printout.
+- The customer menu is a generated digital book with a cover, contents, category chapters, page numbers, 3D page-turns on desktop, swipe/page controls on mobile, searchable entries and a full-page print layout. Its content comes from the editable Supabase categories and menu items.
 - See [the expanded MOON 2.0 blueprint](./REDESIGN_PLAN.md) for shipped items, roadmap, visual rules and release gates.
 
 
@@ -132,3 +134,16 @@ The expanded V2 blueprint is available in [MOON_V2_PLAN.md](./MOON_V2_PLAN.md). 
 - Menu item and variant writes use one transaction through the SECURITY INVOKER function public.moon_save_menu_item. Authenticated managers/owners can execute it; anon cannot.
 - Staff access change broadcasts now include is_active changes but ignore ordinary last-seen pings. Admin background refreshes preserve scroll/focus; form saving state only applies to app-owned submission handlers.
 - Cursor and sentence hover calculations are coalesced to animation frames to reduce repeated layout work. No extra runtime library or paid service is introduced.
+
+
+## Digital menu book and bulk menu entry
+
+The public `/menu` route generates its pages from the saved Supabase menu data; it is not a static image or a separate hard-coded menu. Category names/order/descriptions, item names/descriptions, photos, prices, size variants, availability and Arabic fields are maintained through MOON Control. The book reflows as those records change.
+
+For a large existing menu, open **MOON Control → Menu management → Bulk import menu items**. Download the CSV template, fill it in a spreadsheet, export to CSV, and upload it. Product image files can be selected together; put each exact filename in the CSV `image` column. Variants use `Small:95|Medium:115`. The importer validates and previews rows, creates missing categories, and can upload the matching images to the staff-only upload workflow. It keeps imported products unpublished by default; review them before publishing. CSV import supports English and Arabic fields.
+
+The menu title/introduction are editable under **Pages & content**. Category titles and descriptions and each item's Arabic name/description are editable in the corresponding category/item forms. Arabic uses dedicated Noto Arabic UI/display typefaces and right-to-left page layout. Review Arabic product terminology before publication.
+
+## Authentication security note
+
+The connected Supabase organization is currently on the Free plan. Supabase's leaked-password checking (Have I Been Pwned password list check) requires Pro or above, so the corresponding Auth setting is not available on this Free project. Do not paste project secrets into the browser. Use strong owner/staff passwords, and consider enabling the leaked-password check if the project is upgraded to a paid plan. Public customer browsing remains anonymous.
