@@ -255,7 +255,8 @@ assert.match(gitignore, /\.env/);
 
 assert.ok(html.includes('<title>MOON Café</title>'), 'The browser tab must display only the café name.');
 assert.match(app, /function trackSiteEvent\(/, 'Public activity must be tracked through privacy-light events.');
-assert.match(app, /event_type:eventType,page_path:[^,]*,session_id:/, 'Analytics events must use anonymous browser-session identifiers only.');
+assert.match(app, /event_type:eventType/, 'Analytics events must identify their event type.');
+assert.match(app, /session_id:analyticsSessionId\(\)/, 'Analytics events must use anonymous browser-session identifiers only.');
 assert.doesNotMatch(app, /navigator\.userAgent|request\.headers\.get\(['"]x-forwarded-for/i, 'Analytics must not store identifying browser/IP metadata.');
 assert.match(app, /function adminInsights\(/, 'MOON Control must provide an insights and review dashboard.');
 assert.match(app, /function loadAdminInsights\(/, 'Insights must load aggregated visits and review data from Supabase.');
