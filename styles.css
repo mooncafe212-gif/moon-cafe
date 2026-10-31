@@ -1654,3 +1654,25 @@ html[dir="rtl"] .moon-back-top {left:14px;right:auto}
 @media(prefers-reduced-motion:reduce) {
   .moon-route-arrive {animation:none!important}
 }
+
+
+/* Shared product-card reset and typography — also used by the homepage featured menu. */
+.product-grid .product-card {
+  appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;
+  font:inherit;text-align:left;white-space:normal;cursor:pointer;
+}
+.product-grid .product-card:focus-visible {outline:2px solid var(--accent);outline-offset:5px}
+.product-grid .product-image {display:block;width:100%;position:relative;overflow:hidden;background:var(--paper-2)}
+.product-grid .product-info {display:block;min-width:0;padding-top:15px}
+.product-grid .product-top {display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.product-grid .product-name {display:block;min-width:0;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.product-grid .product-description {display:block;margin-top:7px;color:var(--muted);font-size:11px;line-height:1.7}
+.product-grid .product-open {display:inline-flex;align-items:center;gap:8px;margin-top:10px;color:var(--accent);font-size:9px;font-weight:700;letter-spacing:.12em;transition:gap .2s ease}
+.product-grid .product-open span {transition:transform .2s ease}
+.product-grid .product-card:hover .product-open,
+.product-grid .product-card:focus-visible .product-open {gap:11px}
+.product-grid .product-card:hover .product-open span,
+.product-grid .product-card:focus-visible .product-open span {transform:translate(2px,-2px)}
+.moon-menu-paper .product-grid .product-info {padding-top:0}
+.moon-menu-paper .product-grid .product-description {margin-top:6px}
