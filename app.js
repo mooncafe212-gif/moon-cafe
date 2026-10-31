@@ -667,7 +667,7 @@ function productCard(item) {
     : money(item.base_price,item.currency||state.settings.currency);
   const accessibleName=state.language==='ar'?'عرض تفاصيل '+itemName:'View '+itemName+' details';
   return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}">
-    <span class="product-image"><img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80'">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
+    <span class="product-image"><img loading="lazy" decoding="async" src="${esc(safeImage(item.image_url))}" alt="" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80">${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
     <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${esc(price)}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
   </button>`;
 }
@@ -1044,7 +1044,7 @@ function renderModal() {
       <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="moon-product-title" aria-describedby="moon-product-description" data-stop-close>
         <button class="modal-close" data-action="close-modal" aria-label="${labels.close}">×</button>
         <div class="product-modal-visual">
-          <img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85'">
+          <img src="${esc(safeImage(item.image_url))}" alt="${esc(itemName)}" decoding="async" fetchpriority="high" data-image-fallback="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1000&q=85">
           <span class="product-modal-category">${esc(categoryName)}</span>
         </div>
         <div class="product-modal-copy">
@@ -1394,6 +1394,15 @@ async function loadAudit() {
 }
 
 // Central, delegated event handling keeps the app small and works for dynamically rendered content.
+document.addEventListener('error', event => {
+  const image=event.target;
+  if(!(image instanceof HTMLImageElement))return;
+  const fallback=image.dataset.imageFallback;
+  if(!fallback||image.dataset.fallbackApplied==='true')return;
+  image.dataset.fallbackApplied='true';
+  image.src=fallback;
+}, true);
+
 document.addEventListener('click', async event => {
   const stop=event.target.closest('[data-stop-close]'); if(stop) event.stopPropagation();
   const link=event.target.closest('a[data-link]');
