@@ -2270,3 +2270,78 @@ body.moon-dark .moon-brand-logo-dark{display:block!important}
 @media(prefers-reduced-motion:reduce){
   .product-image .moon-product-artwork,.product-card,.category-pills button{transition:none!important}
 }
+
+/* Final MOON finish: soft gold accents, clearer hierarchy, refined paper and touch targets. */
+.header-cta,.button{
+  border-radius:999px;
+  border-color:#956642;
+  background:linear-gradient(135deg,#a97a52 0%,#865936 100%);
+  color:#fffaf2;
+  box-shadow:0 6px 18px rgba(112,75,43,.13);
+}
+.header-cta:hover,.button:hover{
+  background:linear-gradient(135deg,#bd9267 0%,#93643d 100%);
+  border-color:#b98a5c;color:#fff;
+  box-shadow:0 10px 24px rgba(112,75,43,.19)
+}
+.button.secondary,.button.ghost{
+  background:rgba(255,255,255,.22);
+  border-color:rgba(142,101,62,.34);
+  color:var(--ink);
+  box-shadow:none
+}
+.button.secondary:hover,.button.ghost:hover{
+  background:#8f623f;border-color:#8f623f;color:#fff
+}
+.main-nav{gap:clamp(18px,2.7vw,36px)}
+.main-nav a{font-size:11px;letter-spacing:.1em;padding:9px 0;position:relative}
+.main-nav a:after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .22s ease
+}
+.main-nav a:hover:after,.main-nav a.active:after{transform:scaleX(1)}
+.hero-photo{border-radius:180px 180px 16px 16px;box-shadow:0 25px 55px rgba(50,35,22,.13)}
+.hero-caption{border-radius:12px;border:1px solid rgba(145,101,60,.12)}
+.floating-stamp{background:linear-gradient(145deg,#bd946b,#94613d);border:4px solid rgba(255,250,243,.9)}
+.intro-strip{background:linear-gradient(100deg,#2b2621,#453326);border-top:1px solid rgba(201,164,124,.18);border-bottom:1px solid rgba(201,164,124,.18)}
+.section-head{margin-bottom:38px}
+.section-head .eyebrow{color:#90704f}
+.moon-menu-paper{
+  border-radius:16px;
+  box-shadow:0 28px 78px rgba(49,38,26,.12),0 3px 12px rgba(49,38,26,.045)
+}
+.moon-menu-paper:before{inset:8px;border-radius:10px}
+.moon-menu-paper .search-wrap{border-radius:999px;padding:0 17px}
+.moon-menu-paper .category-pills button{border-radius:999px}
+.moon-menu-paper .category-pills button:hover,.moon-menu-paper .category-pills button.active{background:#825a3a;border-color:#825a3a}
+.moon-book-page{border-radius:8px}
+.moon-book-page-cover{background:
+  radial-gradient(ellipse at 50% 34%,rgba(202,163,117,.12),transparent 46%),
+  linear-gradient(135deg,#fffaf1,#f7f0e4)}
+.moon-book-page-category{background:
+  radial-gradient(ellipse at 50% 0,rgba(201,163,120,.08),transparent 36%),
+  linear-gradient(135deg,#fffaf1,#f8f1e6)}
+.moon-book-page-footer{border-top:1px solid rgba(122,87,52,.13)}
+.moon-book-item{transition:background .2s ease,transform .2s ease}
+.moon-book-item:hover{background:rgba(255,255,255,.48);transform:translateX(2px)}
+.moon-book-item-image{flex:0 0 72px}
+.site-footer{background:linear-gradient(135deg,#28231e,#382b21)}
+.footer-brand .moon-brand-logo{filter:drop-shadow(0 2px 9px rgba(201,161,113,.26))}
+.footer-brand .brand-tagline{color:#f2e8db}
+.footer-brand .brand-subline{color:#b9aa98}
+.footer-col a:hover{color:#e2bc8e}
+@media(max-width:900px){
+  .main-nav{gap:18px}
+  .header-right{gap:8px}
+  .header-cta{padding:11px 14px;min-height:40px;font-size:9px}
+  .home-hero{gap:30px}
+}
+@media(max-width:600px){
+  .header-cta{padding:9px 11px;min-height:36px;font-size:8px}
+  .intro-strip{padding:18px;flex-direction:column;align-items:flex-start;gap:12px}
+  .hero-photo{border-radius:110px 110px 12px 12px}
+  .floating-stamp{width:78px;height:78px;right:0;font-size:8px}
+  .moon-menu-paper{padding:14px}
+  .moon-menu-paper:before{inset:5px}
+  .moon-book-page{border-radius:5px}
+}
