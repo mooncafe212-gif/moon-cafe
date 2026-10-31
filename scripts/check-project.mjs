@@ -12,6 +12,7 @@ const requiredFiles = [
   'supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql',
   'supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql',
   'supabase/functions/manage-staff/index.ts',
+  'supabase/functions/import-menu-package/index.ts',
   'supabase/migrations/20261030060000_add_public_live_content_version_signal.sql',
   'supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql',
   'supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql',
@@ -36,6 +37,7 @@ const tourArabicSql = await readFile(new URL('../supabase/migrations/20261030030
 const indexSql = await readFile(new URL('../supabase/migrations/20261030040000_add_missing_foreign_key_indexes.sql', import.meta.url), 'utf8');
 const staffSql = await readFile(new URL('../supabase/migrations/20261030050000_worker_manager_owner_roles_and_realtime.sql', import.meta.url), 'utf8');
 const staffFunction = await readFile(new URL('../supabase/functions/manage-staff/index.ts', import.meta.url), 'utf8');
+const packageImportFunction = await readFile(new URL('../supabase/functions/import-menu-package/index.ts', import.meta.url), 'utf8');
 const liveSignalSql = await readFile(new URL('../supabase/migrations/20261030060000_add_public_live_content_version_signal.sql', import.meta.url), 'utf8');
 const staffSignalSql = await readFile(new URL('../supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql', import.meta.url), 'utf8');
 const staffStabilitySql = await readFile(new URL('../supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql', import.meta.url), 'utf8');
@@ -232,6 +234,22 @@ assert.match(app, /data-menu-import-images/, 'Bulk import must accept matching p
 assert.match(app, /client\.storage\.from\(MOON_MEDIA_BUCKET\)\.upload\(/, 'Bulk product images must upload to the staff-managed media bucket.');
 assert.match(app, /is_published:publishNow&&row\.published/, 'Bulk imported products must remain unpublished unless explicitly approved.');
 assert.match(app, /function downloadMenuImportTemplate\(/, 'Bulk import must provide a CSV template.');
+assert.match(app, /data-menu-package-zip/, 'MOON Control must accept the complete ZIP package in one upload.');
+assert.match(app, /client\.functions\.invoke\('import-menu-package'/, 'The ZIP package must be processed by the protected server function.');
+assert.match(app, /function importMenuPackageZip\(/, 'The admin must have a single-step ZIP import action.');
+assert.match(packageImportFunction, /auth\.getUser\(/, 'The ZIP import endpoint must verify the signed-in user session.');
+assert.match(packageImportFunction, /\["owner", "manager"\]/, 'Only MOON owners and managers may run package imports.');
+assert.match(packageImportFunction, /new ZipReader\(new BlobReader\(archive\)\)/, 'The server must safely inspect the uploaded ZIP archive.');
+assert.match(packageImportFunction, /moon-menu-import\.csv/, 'The package importer must read the included source CSV.');
+assert.match(packageImportFunction, /menu_items.*select\("id,slug,image_url"\)/, 'The package importer must match existing menu records.');
+assert.match(packageImportFunction, /upsert: true/, 'Package photo uploads must be safe to retry without duplicate objects.');
+assert.match(packageImportFunction, /published: false/, 'The ZIP import must never publish draft products.');
+assert.match(packageImportFunction, /site_settings_drafts/, 'Logo URLs must be saved as a private branding draft.');
+assert.match(app, /ONE-CLICK MENU PACKAGE IMPORT/, 'The admin interface must explain the single-ZIP import option.');
+assert.match(app, /Offers & promotions/, 'Offers must remain editable in the admin panel.');
+assert.match(app, /data-action="new-offer"/, 'Managers must be able to create offers without editing code.');
+assert.match(app, /data-action="edit-offer"/, 'Managers must be able to edit offers without editing code.');
+
 assert.match(app, /const existingItem=state\.items\.find/, 'Bulk re-import must locate the existing item by name and category.');
 assert.match(app, /p_item_id:existingItem\?\.id\|\|null/, 'Bulk re-import must update the existing product rather than duplicate it.');
 assert.match(app, /updated\+\+/, 'Bulk import must report existing records that were updated with new photos.');
