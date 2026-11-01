@@ -67,7 +67,10 @@
       if (label) label.textContent = isDark ? "DAY MODE" : "NIGHT MODE";
     });
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute("content", isDark ? "#171a17" : "#f6f3ed");
+    if (themeMeta) {
+      const colour = window.getComputedStyle(body).getPropertyValue("--paper").trim();
+      themeMeta.setAttribute("content", colour || (isDark ? "#171a17" : "#f6f3ed"));
+    }
     if (persist) safeStore.set(THEME_KEY, isDark ? "dark" : "light");
   }
 
