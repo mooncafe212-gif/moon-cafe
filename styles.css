@@ -4199,3 +4199,131 @@ html,body{max-width:100%;overflow-x:clip}
   background:color-mix(in srgb,var(--accent) 7%,var(--paper-2));
   font:italic 500 clamp(17px,2vw,22px)/1.55 var(--serif);
 }
+
+
+/* MOON Control product editor and catalogue: clearer hierarchy and reliable small-screen layout. */
+.admin-shell,
+.admin-shell .admin-main,
+.admin-shell .admin-content,
+.admin-shell .admin-card,
+.admin-shell .admin-table-wrap{min-width:0}
+.admin-shell .moon-admin-menu-toolbar{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin:0 0 16px;
+}
+.admin-shell .moon-admin-menu-toolbar .admin-tabs{margin:0}
+.admin-shell .moon-admin-menu-search{
+  display:flex;align-items:center;gap:8px;
+  width:min(100%,310px);min-height:42px;padding:0 12px;
+  border:1px solid var(--admin-line);border-radius:7px;
+  background:var(--admin-surface-soft);color:var(--admin-muted);
+}
+.admin-shell .moon-admin-menu-search>span{font-size:19px;line-height:1}
+.admin-shell .moon-admin-menu-search input{
+  width:100%;min-width:0;min-height:38px;padding:7px 0;
+  border:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;color:var(--admin-text)!important;
+  font:400 12px/1.3 var(--sans);
+}
+.admin-shell .moon-admin-menu-search:focus-within{
+  border-color:#ad7b54;box-shadow:0 0 0 3px rgba(173,123,84,.12);
+}
+.admin-shell .moon-admin-menu-table-wrap tr[hidden]{display:none!important}
+.admin-shell .moon-admin-menu-table-wrap .admin-table{min-width:650px}
+.admin-shell .moon-admin-menu-table-wrap .table-product{min-width:175px}
+.modal-root .moon-item-editor{
+  --admin-line:#e4e8e1;--admin-surface:#fff;--admin-surface-soft:#f8f9f6;
+  --admin-text:#252d27;--admin-muted:#68736a;--admin-accent:#9b6b47;
+  color-scheme:light;
+  width:min(760px,100%);max-height:min(91dvh,920px);
+  overflow:auto;overscroll-behavior:contain;
+  padding:clamp(18px,3vw,30px);
+  border:1px solid var(--admin-line);border-radius:14px;
+  background:var(--admin-surface)!important;color:var(--admin-text)!important;
+  box-shadow:0 28px 90px rgba(17,24,18,.25);
+}
+.modal-root .moon-item-editor .modal-heading{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:18px;
+  margin:0 0 20px;padding:0 0 17px;border-bottom:1px solid var(--admin-line);
+}
+.modal-root .moon-item-editor .modal-heading h2{
+  margin:6px 0 5px;color:var(--admin-text)!important;
+  font:500 clamp(25px,4vw,34px)/1.1 var(--serif);
+}
+.modal-root .moon-item-editor-subtitle{
+  margin:0;color:var(--admin-muted)!important;font:400 11px/1.6 var(--sans);
+}
+.modal-root .moon-item-form-section{padding:0 0 19px}
+.modal-root .moon-item-form-section-head{margin:0 0 15px}
+.modal-root .moon-item-form-section-head h3{
+  margin:0 0 4px;color:var(--admin-text);font:600 13px/1.4 var(--sans);
+}
+.modal-root .moon-item-form-section-head p{
+  margin:0;color:var(--admin-muted);font:400 10px/1.5 var(--sans);
+}
+.modal-root .moon-item-form .field label{
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;
+}
+.modal-root .moon-item-form .field label span:not(.moon-required-label){
+  color:var(--admin-muted);font-size:8px;font-weight:500;letter-spacing:.05em;
+}
+.modal-root .moon-required-label{
+  color:#8b674a;background:#f5eee7;border-radius:999px;
+  padding:3px 6px;font-size:7px;letter-spacing:.08em;
+}
+.modal-root .moon-admin-advanced{
+  margin:0 0 17px;border:1px solid var(--admin-line);
+  border-radius:9px;background:var(--admin-surface-soft);
+}
+.modal-root .moon-admin-advanced>summary{
+  min-height:58px;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;padding:12px 15px;cursor:pointer;list-style:none;
+}
+.modal-root .moon-admin-advanced>summary::-webkit-details-marker{display:none}
+.modal-root .moon-admin-advanced>summary>span{display:grid;gap:3px}
+.modal-root .moon-admin-advanced>summary strong{color:var(--admin-text);font:600 11px/1.4 var(--sans)}
+.modal-root .moon-admin-advanced>summary small{color:var(--admin-muted);font:400 9px/1.45 var(--sans)}
+.modal-root .moon-admin-advanced>summary>i{color:var(--admin-accent);font:600 19px/1 var(--sans);transition:transform .18s}
+.modal-root .moon-admin-advanced[open]>summary>i{transform:rotate(180deg)}
+.modal-root .moon-admin-advanced>.form-grid{padding:0 15px 17px}
+.modal-root .moon-item-form .form-checks{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;
+  margin-top:4px;
+}
+.modal-root .moon-item-form .form-checks label{
+  min-width:0;display:flex;align-items:center;gap:7px;
+  padding:10px;border:1px solid var(--admin-line);border-radius:7px;
+  background:var(--admin-surface-soft);color:var(--admin-text);font-size:9px;
+  line-height:1.4;
+}
+.modal-root .moon-item-form .form-checks input{accent-color:var(--admin-accent);flex:0 0 auto}
+.modal-root .moon-item-form .form-actions{
+  position:sticky;bottom:-1px;z-index:2;
+  padding:13px 0 1px;margin-top:17px;
+  background:var(--admin-surface);
+  border-top:1px solid var(--admin-line);
+}
+.modal-root .moon-item-form .form-actions .button{min-height:43px}
+.modal-root .moon-item-form .error-text{margin:12px 0 0;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:760px){
+  .admin-shell .moon-admin-menu-toolbar{align-items:stretch;flex-direction:column}
+  .admin-shell .moon-admin-menu-search{width:100%}
+  .admin-shell .moon-admin-menu-toolbar .admin-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
+  .modal-root .moon-item-editor{
+    width:100%;max-height:94dvh;margin:auto;
+    padding:19px 15px calc(17px + env(safe-area-inset-bottom,0px));
+    border-radius:16px 16px 10px 10px;
+  }
+  .modal-root .moon-item-form .form-grid{grid-template-columns:minmax(0,1fr);gap:13px}
+  .modal-root .moon-item-form .field.full{grid-column:auto}
+  .modal-root .moon-item-form .form-checks{grid-template-columns:minmax(0,1fr)}
+  .modal-root .moon-item-form .form-actions{
+    position:sticky;bottom:-17px;display:grid;grid-template-columns:1fr 1.25fr;
+    padding:13px 0 17px;margin-inline:-15px;padding-inline:15px;
+  }
+  .modal-root .moon-item-form .form-actions .button{width:100%;justify-content:center}
+}
+@media(max-width:380px){
+  .modal-root .moon-item-editor{padding-inline:12px}
+  .modal-root .moon-item-form .form-actions{margin-inline:-12px;padding-inline:12px}
+}

@@ -878,6 +878,7 @@ function moonIcon(name){
     whatsapp:`<path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L4 20l1.1-4a8.2 8.2 0 1 1 15.1-4.3Z"/><path d="M9.1 8.2c.2-.4.5-.4.8-.1l.9 1.2c.2.3.2.5-.1.8l-.4.5a6.1 6.1 0 0 0 3 3l.5-.4c.3-.3.5-.3.8-.1l1.2.9c.3.2.3.6 0 .8-.5.5-1.1.6-1.8.4-2.3-.8-4.2-2.7-5-5-.2-.7-.1-1.3.4-1.8Z"/>`,
     mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
     arrow:'<path d="M7 17 17 7M7 7h10v10"/>',
+    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     facebook:'<path d="M13.5 21v-8h2.8l.4-3h-3.2V8.1c0-.9.3-1.5 1.6-1.5H17V3.9c-.4-.1-1.4-.2-2.7-.2-2.7 0-4.5 1.6-4.5 4.6V10H7v3h2.8v8Z" fill="currentColor" stroke="none"/>',
     messenger:'<path d="M12 3.2a8.8 8.8 0 0 0-9 8.6c0 2.1 1 4.1 2.5 5.6V21l3.5-1.9c1 .3 2 .5 3 .5a8.8 8.8 0 0 0 9-8.6 8.8 8.8 0 0 0-9-8.6Z"/><path d="m6.8 14.3 4-4.3 2.7 2 3.7-2-4 4.3-2.7-2Z" fill="currentColor" stroke="none"/>',
     instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.6" cy="6.7" r=".8" fill="currentColor" stroke="none"/>',
@@ -890,7 +891,7 @@ function moonIcon(name){
 }
 function socialLinks(settings=state.settings){
   const destinations=[
-    ['facebook','Facebook',settings.facebook],['messenger','Messenger',settings.messenger],
+    ['website','Website',settings.website],['facebook','Facebook',settings.facebook],['messenger','Messenger',settings.messenger],
     ['instagram','Instagram',settings.instagram],['tiktok','TikTok',settings.tiktok],
     ['youtube','YouTube',settings.youtube],['snapchat','Snapchat',settings.snapchat],['xSocial','X',settings.xSocial]
   ].filter(([,label,url])=>String(url||'').trim()&&safeExternal(url)!=='#');
@@ -909,7 +910,7 @@ function footer() {
     <div class="footer-main">
       <div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>${socials?`<nav class="moon-footer-socials" aria-label="MOON social channels">${socials}</nav>`:''}</div>
       <div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
-      <div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.openingHours?`<p>${esc(s.openingHours)}</p>`:''}${contacts}</div>
+      <div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.openingHours?`<p>${esc(formatOpeningHours(s.openingHours)).replace(/\n/g,'<br>')}</p>`:''}${contacts}</div>
     </div>
     <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div>
     <div class="moon-credits" aria-label="MOON credits">
@@ -936,6 +937,11 @@ function publicVisitDetail(value) {
   if (/^add (?:the )?café address in the admin\.?$/i.test(detail)) return '';
   if (/^add opening hours in the admin\.?$/i.test(detail)) return '';
   return detail;
+}
+function formatOpeningHours(value) {
+  const detail=publicVisitDetail(value);
+  if(!detail)return '';
+  return detail.replace(/\s+(?=(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b)/gi,'\n');
 }
 function safeExternal(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)?u.href:'#'; } catch { return '#'; } }
 function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
@@ -1234,7 +1240,7 @@ function aboutPage() {
   const aboutQuote=String(s.aboutPageQuote||'').trim();
   const contactCards=[
     address?'<article class="moon-about-detail-card moon-about-location"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Visit MOON</h3><p>'+esc(address)+'</p><a href="'+esc(mapUrl)+'" target="_blank" rel="noopener noreferrer">GET DIRECTIONS '+moonIcon('arrow')+'</a></div></article>':'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Location details</h3><p>Our address and directions will appear here as soon as they are added to the café details.</p></div></article>',
-    hours?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('clock')+'</span><div><small>OPENING HOURS</small><h3>When to visit</h3><p class="moon-about-hours">'+esc(hours)+'</p></div></article>':'',
+    hours?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('clock')+'</span><div><small>OPENING HOURS</small><h3>When to visit</h3><p class="moon-about-hours">'+esc(formatOpeningHours(hours)).replace(/\n/g,'<br>')+'</p></div></article>':'',
     phone?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('phone')+'</span><div><small>CALL THE CAFÉ</small><h3>Phone</h3><a href="tel:'+esc(phoneHref)+'">'+esc(phone)+'</a></div></article>':'',
     whatsapp?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('whatsapp')+'</span><div><small>QUICK MESSAGE</small><h3>WhatsApp</h3><a href="'+esc(whatsappUrl(whatsapp))+'" target="_blank" rel="noopener noreferrer">Chat with MOON '+moonIcon('arrow')+'</a></div></article>':'',
     email?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('mail')+'</span><div><small>EMAIL</small><h3>Write to us</h3><a href="mailto:'+esc(email)+'">'+esc(email)+'</a></div></article>':''
@@ -1256,7 +1262,7 @@ function visitPage() {
   const s=localizedSettings(state.settings);
   const address=publicVisitDetail(s.address);
   const openingHours=publicVisitDetail(s.openingHours);
-  const canMap=Boolean(address); return `${header('visit')}${sampleNotice()}<main class="moon-visit-page"><section class="page-hero"><div class="eyebrow">${esc(s.visitPageEyebrow||DEFAULT_SETTINGS.visitPageEyebrow)}</div><h1 class="serif">${esc(s.visitPageTitle||DEFAULT_SETTINGS.visitPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.visitPageIntro||DEFAULT_SETTINGS.visitPageIntro)}</p></section><section class="section"><div class="page-split"><div class="page-copy"><div class="eyebrow">THE PRACTICAL DETAILS</div><h2 class="serif">${esc(s.visitSectionTitle||DEFAULT_SETTINGS.visitSectionTitle).replace(/\n/g,'<br>')}</h2><div class="detail-list"><div class="detail-row"><span>ADDRESS</span><strong>${esc(address||'Address to be confirmed')}</strong></div><div class="detail-row"><span>OPENING HOURS</span><strong>${esc(openingHours||'Hours to be confirmed')}</strong></div>${s.phone?`<div class="detail-row"><span>PHONE</span><strong><a href="tel:${esc(s.phone.replace(/[^+\d]/g,''))}">${esc(s.phone)}</a></strong></div>`:''}${s.contactEmail?`<div class="detail-row"><span>EMAIL</span><strong><a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a></strong></div>`:''}</div><div class="hero-actions">${canMap?`<a class="button" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}">GET DIRECTIONS ↗</a>`:''}${s.whatsapp?`<a class="button secondary" target="_blank" rel="noopener noreferrer" href="${esc(whatsappUrl(s.whatsapp))}">MESSAGE US ↗</a>`:''}</div></div><div class="page-photo visit-photo" style="background-image:url(&quot;${esc(safeImage(s.visitPageImage))}&quot;)"></div></div></section></main>${footer()}`; }
+  const canMap=Boolean(address); return `${header('visit')}${sampleNotice()}<main class="moon-visit-page"><section class="page-hero"><div class="eyebrow">${esc(s.visitPageEyebrow||DEFAULT_SETTINGS.visitPageEyebrow)}</div><h1 class="serif">${esc(s.visitPageTitle||DEFAULT_SETTINGS.visitPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.visitPageIntro||DEFAULT_SETTINGS.visitPageIntro)}</p></section><section class="section"><div class="page-split"><div class="page-copy"><div class="eyebrow">THE PRACTICAL DETAILS</div><h2 class="serif">${esc(s.visitSectionTitle||DEFAULT_SETTINGS.visitSectionTitle).replace(/\n/g,'<br>')}</h2><div class="detail-list"><div class="detail-row"><span>ADDRESS</span><strong>${esc(address||'Address to be confirmed')}</strong></div><div class="detail-row"><span>OPENING HOURS</span><strong>${esc(formatOpeningHours(openingHours)||'Hours to be confirmed').replace(/\n/g,'<br>')}</strong></div>${s.phone?`<div class="detail-row"><span>PHONE</span><strong><a href="tel:${esc(s.phone.replace(/[^+\d]/g,''))}">${esc(s.phone)}</a></strong></div>`:''}${s.contactEmail?`<div class="detail-row"><span>EMAIL</span><strong><a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a></strong></div>`:''}</div><div class="hero-actions">${canMap?`<a class="button" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}">GET DIRECTIONS ↗</a>`:''}${s.whatsapp?`<a class="button secondary" target="_blank" rel="noopener noreferrer" href="${esc(whatsappUrl(s.whatsapp))}">MESSAGE US ↗</a>`:''}</div></div><div class="page-photo visit-photo" style="background-image:url(&quot;${esc(safeImage(s.visitPageImage))}&quot;)"></div></div></section></main>${footer()}`; }
 function reviewSummary() {
   const reviews=state.reviews||[];
   if(!reviews.length)return `<div class="moon-review-summary"><span class="moon-review-stars" aria-label="No approved ratings yet">☆☆☆☆☆</span><span>${state.language==='ar'?'كن أول من يشارك رأيه':'Be the first to share a review'}</span></div>`;
@@ -1600,7 +1606,45 @@ function menuBulkImportPanel() {
 function adminMenu() {
   const manager=hasPermission('menu.edit');
   const canToggleAvailability=hasPermission('menu.availability');
-  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><span class="table-thumb moon-admin-product-art">${productVisual(item)} </span><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:canToggleAvailability?`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`:'<span class="status">VIEW ONLY</span>'}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
+  const publishedCount=state.items.filter(item=>item.is_published).length;
+  const unavailableCount=state.items.filter(item=>item.is_available===false).length;
+  const rows=state.items.map(item=>{
+    const category=state.categories.find(entry=>entry.id===item.category_id)||state.categories.find(entry=>entry.slug===item.category_slug);
+    const searchText=normalizeMenuSearch([item.name,item.name_ar,item.slug,category?.name,category?.name_ar].filter(Boolean).join(' '));
+    const price=item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency);
+    const actions=manager
+      ?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`
+      :canToggleAvailability
+        ?`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`
+        :'<span class="status">VIEW ONLY</span>';
+    return `<tr data-menu-row data-published="${item.is_published?'true':'false'}" data-available="${item.is_available!==false?'true':'false'}" data-search="${esc(searchText)}">
+      <td><div class="table-product"><span class="table-thumb moon-admin-product-art">${productVisual(item)}</span><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td>
+      <td>${esc(localizedContent(category,'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td>
+      <td>${esc(price)}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${actions}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Add and update products, prices, photos and categories.':'Check the menu and keep availability accurate for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD PRODUCT</button>':'<span class="status">Worker controls</span>'}</div>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Product catalogue</h2><p>${state.items.length} products · ${publishedCount} published · ${state.items.length-publishedCount} drafts · ${unavailableCount} unavailable</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div>
+      <div class="moon-admin-menu-toolbar"><div class="admin-tabs"><button class="admin-tab active" type="button" data-action="admin-menu-filter" data-filter="all">All (${state.items.length})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="published">Published (${publishedCount})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="unavailable">Unavailable (${unavailableCount})</button></div><label class="moon-admin-menu-search"><span aria-hidden="true">⌕</span><input type="search" id="admin-menu-search" placeholder="Search products or categories…" aria-label="Search menu products" autocomplete="off"></label></div>
+      <div class="admin-table-wrap moon-admin-menu-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No products yet. Add your first product to get started.</td></tr>'}<tr data-menu-empty hidden><td colspan="5">No products match your search or selected filter.</td></tr></tbody></table></div>
+    </section>
+    ${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} products</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
+}
+function filterAdminMenuRows() {
+  const table=$('.moon-admin-menu-table-wrap');
+  if(!table)return;
+  const filter=$('.admin-tabs [data-action="admin-menu-filter"].active')?.dataset.filter||'all';
+  const query=normalizeMenuSearch($('#admin-menu-search')?.value||'');
+  const rows=$$('tbody [data-menu-row]',table);
+  let shown=0;
+  rows.forEach(row=>{
+    const matchesFilter=filter==='published'?row.dataset.published==='true':filter==='unavailable'?row.dataset.available==='false':true;
+    const matchesSearch=!query||String(row.dataset.search||'').includes(query);
+    row.hidden=!(matchesFilter&&matchesSearch);
+    if(!row.hidden)shown++;
+  });
+  const empty=table.querySelector('[data-menu-empty]');
+  if(empty)empty.hidden=shown>0||rows.length===0;
 }
 function adminOffers() {
   const offers=state.offers;
@@ -1753,7 +1797,7 @@ function settingsFields(settings, group) {
     input("aboutPageEyebrow","ABOUT PAGE SMALL HEADING")+input("aboutPageEyebrowAr","ABOUT PAGE SMALL HEADING · ARABIC")+area("aboutPageTitle","ABOUT PAGE TITLE")+area("aboutPageTitleAr","ABOUT PAGE TITLE · ARABIC")+img("aboutPageImage","ABOUT PAGE IMAGE")+area("aboutPageBody","ABOUT PAGE INTRODUCTION")+area("aboutPageBodyAr","ABOUT PAGE INTRODUCTION · ARABIC")+area("aboutPageSecondParagraph","ABOUT PAGE SECOND PARAGRAPH")+area("aboutPageSecondParagraphAr","ABOUT PAGE SECOND PARAGRAPH · ARABIC")+area("aboutPageQuote","ABOUT PAGE QUOTE")+area("aboutPageQuoteAr","ABOUT PAGE QUOTE · ARABIC")+
     input("visitPageEyebrow","VISIT PAGE SMALL HEADING")+input("visitPageEyebrowAr","VISIT PAGE SMALL HEADING · ARABIC")+area("visitPageTitle","VISIT PAGE TITLE")+area("visitPageTitleAr","VISIT PAGE TITLE · ARABIC")+area("visitPageIntro","VISIT PAGE INTRODUCTION")+area("visitPageIntroAr","VISIT PAGE INTRODUCTION · ARABIC")+area("visitSectionTitle","VISIT DETAILS HEADING")+area("visitSectionTitleAr","VISIT DETAILS HEADING · ARABIC")+img("visitPageImage","VISIT PAGE IMAGE")+
     input("address","CAFÉ ADDRESS","Street, area, city")+input("addressAr","CAFÉ ADDRESS · ARABIC","العنوان بالعربية")+input("openingHours","OPENING HOURS","Days and hours")+input("openingHoursAr","OPENING HOURS · ARABIC","مواعيد العمل بالعربية")+input("phone","PHONE NUMBER","+20…","tel")+
-    input("whatsapp","WHATSAPP NUMBER","International digits, no spaces")+input("instagram","INSTAGRAM URL","https://instagram.com/…","url")+
+    input("whatsapp","WHATSAPP NUMBER","International digits, no spaces")+input("website","CAFÉ WEBSITE","https://…","url")+input("instagram","INSTAGRAM URL","https://instagram.com/…","url")+
     input("facebook","FACEBOOK PAGE","https://facebook.com/…","url")+input("messenger","MESSENGER LINK","https://m.me/…","url")+
     input("tiktok","TIKTOK URL","https://tiktok.com/@…","url")+input("youtube","YOUTUBE CHANNEL","https://youtube.com/@…","url")+
     input("snapchat","SNAPCHAT PROFILE","https://snapchat.com/add/…","url")+input("xSocial","X / TWITTER URL","https://x.com/…","url")+
@@ -1912,10 +1956,32 @@ function renderModal() {
   let root=$('.modal-root'); if(!root){root=document.createElement('div');root.className='modal-root';document.body.append(root);} root.innerHTML=html; applyLanguageToDOM(root);
 }
 function renderItemForm(item) {
-  const editing=Boolean(item); const i=item||{name:'',name_ar:'',description:'',description_ar:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:false,variants:[],currency:state.settings.currency};
+  const editing=Boolean(item);
+  const i={name:'',name_ar:'',description:'',description_ar:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:false,variants:[],currency:state.settings.currency,sales_count:0,...(item||{})};
   const variants=(i.variants||[]).map(v=>v.name+':'+v.price).join(', ');
-  i.sales_count=Number(i.sales_count)||0;
-  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Add'} menu item" data-stop-close><div class="modal-heading"><div><div class="eyebrow">MENU MANAGEMENT</div><h2 class="serif">${editing?'Edit menu item':'Add menu item'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="item-form" data-id="${esc(i.id||'')}"><div class="form-grid"><div class="field"><label>PRODUCT NAME</label><input name="name" required value="${esc(i.name)}"></div><div class="field"><label>PRODUCT NAME · ARABIC</label><input name="name_ar" dir="rtl" lang="ar" value="${esc(i.name_ar||'')}"></div><div class="field"><label>CATEGORY</label><select name="category_id" required>${state.categories.map(c=>`<option value="${esc(c.id)}" ${(c.id===i.category_id||c.slug===i.category_slug)?'selected':''}>${esc(localizedContent(c,'name','name_ar'))}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(i.description)}</textarea></div><div class="field full"><label>DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar">${esc(i.description_ar||'')}</textarea></div><div class="field"><label>BASE PRICE (${esc(state.settings.currency)})</label><input name="base_price" type="number" min="0" step="0.01" required value="${esc(i.base_price)}"></div><div class="field"><label>CURRENCY</label><input name="currency" value="${esc(i.currency||state.settings.currency)}" maxlength="3" required></div><div class="field"><label>RECORDED SALES</label><input name="sales_count" type="number" min="0" step="1" value="${esc(i.sales_count)}"><small>Manual tally or imported POS total; not estimated from clicks.</small></div>${imageField('image_url','PRODUCT IMAGE',i.image_url,'Upload a product image or paste a public URL.')}<div class="field full"><label>SIZES & VARIANT PRICES</label><input name="variants" value="${esc(variants)}" placeholder="Small:95, Medium:115, Large:135"><small>Optional. Separate each size and price with commas.</small></div><div class="field"><label>TAGS</label><input name="tags" value="${esc((i.tags||[]).join(', '))}" placeholder="popular, iced"></div><div class="field"><label>ALLERGENS</label><input name="allergens" value="${esc((i.allergens||[]).join(', '))}" placeholder="milk, nuts"></div></div><div class="form-checks"><label><input type="checkbox" name="is_available" ${i.is_available!==false?'checked':''}> Available</label><label><input type="checkbox" name="is_featured" ${i.is_featured?'checked':''}> Feature on homepage</label><label><input type="checkbox" name="is_published" ${i.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE ITEM':'CREATE ITEM'} ↗</button></div><p class="error-text" id="item-form-error" role="status"></p></form></section></div>`;
+  const categoryOptions=state.categories.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===i.category_id||c.slug===i.category_slug?'selected':'')+'>'+esc(localizedContent(c,'name','name_ar'))+'</option>').join('');
+  return '<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal moon-item-editor" role="dialog" aria-modal="true" aria-label="'+(editing?'Edit':'Add')+' menu item" data-stop-close>'+
+    '<div class="modal-heading"><div><div class="eyebrow">MENU MANAGEMENT</div><h2 class="serif">'+(editing?'Edit menu item':'Add menu item')+'</h2><p class="moon-item-editor-subtitle">Start with the product name, category and price. The extra details are optional.</p></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div>'+
+    '<form id="item-form" class="moon-item-form" data-id="'+esc(i.id||'')+'">'+
+      '<section class="moon-item-form-section"><div class="moon-item-form-section-head"><h3>Product essentials</h3><p>These are the only required fields.</p></div><div class="form-grid">'+
+        '<div class="field"><label>PRODUCT NAME <span class="moon-required-label">REQUIRED</span></label><input name="name" required maxlength="120" autocomplete="off" value="'+esc(i.name)+'" placeholder="e.g. Iced Spanish Latte"></div>'+
+        '<div class="field"><label>CATEGORY <span class="moon-required-label">REQUIRED</span></label><select name="category_id" required>'+categoryOptions+'</select></div>'+
+        '<div class="field"><label>BASE PRICE ('+esc(state.settings.currency)+') <span class="moon-required-label">REQUIRED</span></label><input name="base_price" type="number" min="0" step="0.01" required value="'+esc(i.base_price)+'" placeholder="0.00"></div>'+
+        imageField('image_url','PRODUCT IMAGE',i.image_url,'Upload a photo or paste a public image URL. This is optional.')+
+      '</div></section>'+
+      '<details class="moon-admin-advanced" '+(editing?'open':'')+'><summary><span><strong>More product details</strong><small>Descriptions, Arabic, sizes, allergens and display options</small></span><i aria-hidden="true">⌄</i></summary><div class="form-grid">'+
+        '<div class="field full"><label>DESCRIPTION <span>OPTIONAL</span></label><textarea name="description" maxlength="1000" placeholder="A short description customers will see on the menu.">'+esc(i.description)+'</textarea></div>'+
+        '<div class="field full"><label>DESCRIPTION · ARABIC <span>OPTIONAL</span></label><textarea name="description_ar" dir="rtl" lang="ar" maxlength="1000" placeholder="وصف مختصر يظهر للعملاء">'+esc(i.description_ar||'')+'</textarea></div>'+
+        '<div class="field"><label>PRODUCT NAME · ARABIC <span>OPTIONAL</span></label><input name="name_ar" dir="rtl" lang="ar" maxlength="120" value="'+esc(i.name_ar||'')+'"></div>'+
+        '<div class="field"><label>CURRENCY</label><input name="currency" value="'+esc(i.currency||state.settings.currency)+'" maxlength="3" pattern="[A-Za-z]{3}" required></div>'+
+        '<div class="field full"><label>SIZES & VARIANT PRICES <span>OPTIONAL</span></label><input name="variants" value="'+esc(variants)+'" placeholder="Small:95, Medium:115, Large:135"><small>Separate each size and price with commas.</small></div>'+
+        '<div class="field"><label>TAGS <span>OPTIONAL</span></label><input name="tags" value="'+esc((i.tags||[]).join(', '))+'" placeholder="popular, iced"></div>'+
+        '<div class="field"><label>ALLERGENS <span>OPTIONAL</span></label><input name="allergens" value="'+esc((i.allergens||[]).join(', '))+'" placeholder="milk, nuts"></div>'+
+        '<div class="field"><label>RECORDED SALES</label><input name="sales_count" type="number" min="0" step="1" value="'+esc(i.sales_count)+'"><small>Enter a real POS tally only.</small></div>'+
+      '</div></details>'+
+      '<div class="form-checks"><label><input type="checkbox" name="is_available" '+(i.is_available!==false?'checked':'')+'> Available</label><label><input type="checkbox" name="is_featured" '+(i.is_featured?'checked':'')+'> Feature on homepage</label><label><input type="checkbox" name="is_published" '+(i.is_published?'checked':'')+'> Publish publicly</label></div>'+
+      '<div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">'+(editing?'SAVE ITEM':'CREATE ITEM')+' ↗</button></div><p class="error-text" id="item-form-error" role="status" aria-live="polite"></p>'+
+    '</form></section></div>';
 }
 function renderOfferForm(offer) {
   const editing=Boolean(offer); const o=offer||{title:'',title_ar:'',description:'',description_ar:'',offer_type:'bundle',offer_price:'',discount_amount:'',image_url:'',terms:'',terms_ar:'',status:'paused',is_published:false,starts_at:'',ends_at:'',timezone:'Africa/Cairo'};
@@ -2200,6 +2266,14 @@ async function markStaffPresence() {
 
 function parseList(value) { return String(value||'').split(',').map(x=>x.trim()).filter(Boolean); }
 function parseVariants(value) { return String(value||'').split(',').map(part=>{const idx=part.lastIndexOf(':'); if(idx<1)return null; const name=part.slice(0,idx).trim(); const price=Number(part.slice(idx+1).trim()); return name && Number.isFinite(price)&&price>=0?{name,price}:null;}).filter(Boolean); }
+function uniqueMenuItemSlug(name,currentId=null) {
+  const base=slugify(name);
+  const existing=new Set((state.items||[]).filter(item=>item.id!==currentId).map(item=>String(item.slug||'').toLowerCase()));
+  if(!existing.has(base.toLowerCase()))return base;
+  let suffix=2;
+  while(existing.has((base+'-'+suffix).toLowerCase()))suffix++;
+  return base+'-'+suffix;
+}
 
 function parseMenuImportCsv(source) {
   const text=String(source||'').replace(/^\uFEFF/,'');
@@ -2438,6 +2512,7 @@ function checked(form,name) { return Boolean(form.elements[name]?.checked); }
 function fieldVal(form,name) { return String(new FormData(form).get(name)||'').trim(); }
 async function saveItem(form) {
   const id=form.dataset.id||null;
+  if(form.dataset.moonImageUploading==='true')throw new Error('Please wait for the product image upload to finish before saving.');
   const name=fieldVal(form,'name');
   const category_id=fieldVal(form,'category_id');
   const base_price=Number(fieldVal(form,'base_price'));
@@ -2448,7 +2523,7 @@ async function saveItem(form) {
   const sales_count=Number(fieldVal(form,'sales_count')||0);
   if(!Number.isInteger(sales_count)||sales_count<0)throw new Error('Sales count must be a whole number of zero or greater.');
   const payload={
-    name,name_ar:fieldVal(form,'name_ar'),slug:slugify(name),category_id,sales_count,
+    name,name_ar:fieldVal(form,'name_ar'),slug:uniqueMenuItemSlug(name,id),category_id,sales_count,
     description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),
     image_url:fieldVal(form,'image_url'),base_price,
     currency:fieldVal(form,'currency').toUpperCase()||state.settings.currency||'EGP',
@@ -2623,12 +2698,13 @@ document.addEventListener('click', async event => {
     else if(action==='tour-back') { state.tourIndex=Math.max(0,state.tourIndex-1);renderTour(); }
     else if(action==='tour-skip') { sessionStorage.setItem('moon-tour-session-skip','1');completeTour(); }
     else if(action==='reload-audit') await loadAudit();
-    else if(action==='admin-menu-filter') { $$('.admin-tab').forEach(el=>el.classList.toggle('active',el===button)); const filter=button.dataset.filter; $$('.admin-table tbody tr').forEach(row=>{ if(filter==='all')row.hidden=false;else{const status=row.querySelector('.status'); row.hidden=filter==='published'?!status||!status.classList.contains('status')||status.classList.contains('draft')||status.classList.contains('off'):!status?.classList.contains('off');}}); }
+    else if(action==='admin-menu-filter') { $('.admin-tabs [data-action="admin-menu-filter"]').forEach(el=>el.classList.toggle('active',el===button));filterAdminMenuRows(); }
   } catch(error) { console.error(error); toast(error.message||'Something went wrong. Please try again.','error'); }
 });
 
 document.addEventListener('input', event => {
   if(event.target.matches('form input,form textarea,form select')){const form=event.target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
+  if(event.target.id==='admin-menu-search')filterAdminMenuRows();
   if(event.target.id==='menu-search') {
     state.menuSearch=event.target.value;
     updateMenuResults();
@@ -2694,10 +2770,19 @@ document.addEventListener('submit', async event => {
   }
   if(form.id==='item-form'){
     event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
-    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    const submit=$('button[type="submit"]',form);
+    const originalLabel=submit?.textContent||'CREATE ITEM';
+    if(submit){submit.disabled=true;submit.textContent='SAVING ITEM…';}
     const msg=$('#item-form-error');
+    if(msg)msg.textContent='';
     try{await saveItem(form);}
-    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save menu item.';if(submit)submit.disabled=false;}
+    catch(error){
+      form.dataset.moonSaving='false';form.dataset.moonDirty='true';
+      const message=error.message||'Unable to save menu item.';
+      if(msg)msg.textContent=message;
+      if(submit){submit.disabled=false;submit.textContent=originalLabel;}
+      toast(message,'error');
+    }
     return;
   }
   if(form.id==='offer-form'){
@@ -2983,6 +3068,10 @@ async function uploadImageForField(input,file){
   const target=input.dataset.imageTarget,form=input.form,field=form?.elements.namedItem(target);
   if(!field)throw new Error("Could not find the image URL field.");
   const status=input.closest(".image-field")?.querySelector(".upload-status");if(status)status.textContent=target==='logoUrl'?'Preparing logo for MOON themes…':"Uploading image…";
+  const submit=form?.querySelector('button[type="submit"]');
+  const submitWasDisabled=Boolean(submit?.disabled);
+  if(submit)submit.disabled=true;
+  if(form)form.dataset.moonImageUploading='true';
   input.disabled=true;
   try{
     if(target==='logoUrl'){
@@ -3019,7 +3108,11 @@ async function uploadImageForField(input,file){
     const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicUrl;preview.hidden=false;}
     if(status)status.textContent="Uploaded. Save the form to use this image.";toast("Image uploaded. Save the form to publish its URL.");
   }catch(error){if(status)status.textContent=error.message||"Upload failed. Choose another image or paste a public URL.";throw error;}
-  finally{input.disabled=false;}
+  finally{
+    input.disabled=false;
+    if(form)form.dataset.moonImageUploading='false';
+    if(submit)submit.disabled=submitWasDisabled;
+  }
 }
 
 document.addEventListener('click', event => {

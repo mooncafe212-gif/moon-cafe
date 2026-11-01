@@ -475,4 +475,20 @@ assert.match(app, /aboutPageBody","ABOUT PAGE INTRODUCTION"/, 'The Admin content
 assert.match(app, /esc\(aboutEyebrow\)\+'<\/div><h1/, 'The About hero eyebrow must be correctly closed before its heading.');
 assert.match(styles, /\.moon-about-quote\{/, 'The optional About quote must have its own responsive editorial treatment.');
 
+assert.match(app, /function uniqueMenuItemSlug\(/, 'Products with repeated names must receive unique slugs.');
+assert.match(app, /slug:uniqueMenuItemSlug\(name,id\)/, 'Product saves must use the unique slug generator.');
+assert.match(app, /function renderItemForm\([\s\S]*class="moon-admin-advanced"/, 'Optional product details must be grouped into a collapsible section.');
+assert.match(app, /name="description" maxlength="1000"/, 'Product descriptions must be optional during quick creation.');
+assert.match(app, /moonImageUploading/, 'Product saves must wait for an image upload to finish.');
+assert.match(app, /function filterAdminMenuRows\(/, 'Admin catalogue filters and search must share one implementation.');
+assert.match(app, /data-menu-row data-published=/, 'Admin catalogue rows must expose explicit publication state.');
+assert.match(app, /id="admin-menu-search"/, 'The admin product catalogue must be searchable.');
+assert.match(app, /function formatOpeningHours\(value\)/, 'Opening hours must be displayed as readable day-by-day lines.');
+assert.match(app, /input\("website","CAFÉ WEBSITE"/, 'The café website must be editable in MOON Control.');
+assert.match(app, /\['website','Website',settings\.website\]/, 'The café website must use the shared icon and safe-link renderer.');
+assert.match(styles, /\.moon-admin-advanced\{/, 'Product editor optional settings must be visually grouped.');
+assert.match(styles, /\.moon-admin-menu-search\{/, 'Admin catalogue search must be responsive.');
+assert.match(styles, /\.moon-item-editor\{/, 'Product editor dialogs must have a dedicated responsive layout.');
+assert.match(styles, /@media\(max-width:760px\)[\s\S]*\.moon-item-form \.form-grid\{grid-template-columns:minmax\(0,1fr\)\}/, 'Product forms must use one column on phones.');
+
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
