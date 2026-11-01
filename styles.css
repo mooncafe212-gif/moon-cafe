@@ -4503,3 +4503,57 @@ img,svg,video{max-width:100%}
   .admin-shell{min-height:100vh}
   @media(max-width:760px){.modal-root .admin-modal{max-height:92vh!important}}
 }
+
+
+/* Open menu presentation: one quiet paper surface, with products free of individual cards. */
+.moon-menu-paper .moon-menu-view-controls{
+  display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 24px;
+}
+.moon-menu-view-label{
+  color:var(--menu-paper-muted);font:700 8px/1.2 var(--sans);letter-spacing:.15em;
+}
+.moon-menu-view-switch{
+  margin:0;padding:3px;gap:2px;border-color:var(--menu-paper-rule);
+  background:color-mix(in srgb,var(--menu-paper-bg) 76%,var(--menu-paper-ink) 5%);
+}
+.moon-menu-view-switch button{
+  min-height:38px;padding:9px 16px;color:var(--menu-paper-muted);border-radius:999px;
+  letter-spacing:.08em;transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.moon-menu-view-switch button.active,
+.moon-menu-view-switch button[aria-pressed="true"]{
+  background:var(--menu-paper-ink);color:var(--menu-paper-bg);box-shadow:0 3px 10px rgba(30,25,20,.14);
+}
+.moon-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 26px}
+.moon-quick-product{
+  overflow:visible;gap:0;border:0!important;border-radius:0!important;
+  background:transparent!important;color:var(--menu-paper-ink);box-shadow:none!important;
+}
+.moon-quick-product:hover,.moon-quick-product:active{
+  transform:none;border:0!important;box-shadow:none!important;background:transparent!important;
+}
+.moon-quick-product:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+.moon-quick-image{
+  aspect-ratio:1.18/1;border-radius:3px;
+  background:color-mix(in srgb,var(--menu-paper-ink) 5%,var(--menu-paper-bg));
+}
+.moon-quick-image img{transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.moon-quick-product:hover .moon-quick-image img{transform:scale(1.035)}
+.moon-quick-copy{gap:7px;padding:13px 2px 2px}
+.moon-quick-copy>strong{color:var(--menu-paper-ink);font:600 16px/1.25 var(--serif)}
+.moon-quick-product:hover .moon-quick-copy>strong{color:var(--accent)}
+.moon-quick-copy>small{color:var(--menu-paper-muted);min-height:0;font-size:10px}
+.moon-quick-price{margin-top:4px;color:var(--accent);font-size:12px}
+.moon-quick-price i{color:var(--menu-paper-muted)}
+.moon-quick-empty{border:0;border-top:1px solid var(--menu-paper-rule);border-radius:0;background:transparent}
+@media(max-width:900px){
+  .moon-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 19px}
+}
+@media(max-width:560px){
+  .moon-menu-paper .moon-menu-view-controls{align-items:flex-start;flex-direction:column;gap:8px}
+  .moon-menu-view-switch{width:100%}
+  .moon-menu-view-switch button{flex:1;min-width:0;padding-inline:8px;font-size:8px}
+  .moon-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:23px 13px}
+  .moon-quick-copy{padding-top:10px}
+  .moon-quick-copy>strong{font-size:14px}
+}

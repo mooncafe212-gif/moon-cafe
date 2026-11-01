@@ -733,19 +733,19 @@ function productVisual(item,alt='') {
   const photoId=productPhotoSource(item);
   const label=esc(alt||item?.name||'MOON menu item');
   const storedImage=safeExternal(item?.image_url||'');
-  const fallbackSource=storedImage==='#'?'':storedImage;
-  if(!photoId&&!fallbackSource) {
+  const customSource=storedImage==='#'?'':storedImage;
+  const pexelsSource=photoId?'https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86':'';
+  // A photo chosen in MOON Control must take priority over the catalogue default.
+  const source=customSource||pexelsSource;
+  if(!source) {
     return '<span class="moon-product-photo is-image-missing" role="img" aria-label="'+label+' photo unavailable"></span>';
   }
-  const source=photoId
-    ? 'https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86'
-    : fallbackSource;
-  const small=esc(photoId?source+'&w=480':source);
-  const medium=esc(photoId?source+'&w=960':source);
-  const large=esc(photoId?source+'&w=1400':source);
-  const srcset=photoId?' srcset="'+small+' 480w, '+medium+' 960w, '+large+' 1400w"':'';
-  const fallback=photoId&&fallbackSource?' data-fallback-src="'+esc(fallbackSource)+'"':'';
-  return '<img class="moon-product-photo" src="'+medium+'"'+srcset+' sizes="(max-width:760px) 46vw, (max-width:1050px) 32vw, 26vw" width="960" height="1200" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer"'+fallback+' data-photo-id="'+(photoId||'stored')+'">';
+  const medium=esc(customSource?customSource:pexelsSource+'&w=960');
+  const small=esc(pexelsSource+'&w=480');
+  const large=esc(pexelsSource+'&w=1400');
+  const srcset=!customSource&&pexelsSource?' srcset="'+small+' 480w, '+medium+' 960w, '+large+' 1400w"':'';
+  const fallback=customSource&&pexelsSource?' data-fallback-src="'+esc(pexelsSource+'&w=960')+'"':'';
+  return '<img class="moon-product-photo" src="'+medium+'"'+srcset+' sizes="(max-width:760px) 46vw, (max-width:1050px) 32vw, 26vw" width="960" height="1200" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer"'+fallback+' data-photo-id="'+(customSource?'stored':photoId||'stored')+'">';
 }
 document.addEventListener('load',event=>{
   const image=event.target;
@@ -997,7 +997,24 @@ function mapLocationData(settings=state.settings||{}) {
     embedUrl:'https://maps.google.com/maps?q='+encodeURIComponent(query)+'&z=16&output=embed'
   };
 }
-function safeExternal(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)?u.href:'#'; } catch { return '#'; } }
+function normalizeAdminImageUrl(value) {
+  const raw=String(value||'').trim();
+  if(!raw)return '';
+  try{
+    const url=new URL(raw);
+    if(!['https:','http:'].includes(url.protocol))return '';
+    if(url.hostname==='drive.google.com'){
+      const fileId=url.pathname.match(/\/file\/d\/([^/]+)/)?.[1]||url.searchParams.get('id');
+      if(fileId)return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(fileId)+'&sz=w1600';
+    }
+    if(url.hostname==='dropbox.com'||url.hostname==='www.dropbox.com'){
+      url.searchParams.delete('dl');
+      url.searchParams.set('raw','1');
+    }
+    return url.href;
+  }catch{return '';}
+}
+function safeExternal(value) { return normalizeAdminImageUrl(value)||'#'; }
 function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
 function sampleNotice() {
   if(state.publicLoadError)return `<div class="preview-ribbon moon-load-warning"><span class="preview-dot"></span><span>${esc(state.publicLoadError)}</span><button type="button" data-action="refresh-content">RETRY</button></div>`;
@@ -1272,7 +1289,7 @@ function menuPage() {
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
     <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
-      ${categoryPills()}<div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK MENU</button><button type="button" data-action="menu-view" data-view="book" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
+      ${categoryPills()}<div class="moon-menu-view-controls"><span class="moon-menu-view-label">${state.language==='ar'?'طريقة العرض':'VIEW MODE'}</span><div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK VIEW</button><button type="button" data-action="menu-view" data-view="book" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
     </div>
   </section></main>${footer()}`;
 }
@@ -1679,7 +1696,7 @@ function adminMenu() {
     const searchText=normalizeMenuSearch([item.name,item.name_ar,item.slug,category?.name,category?.name_ar].filter(Boolean).join(' '));
     const price=item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency);
     const actions=manager
-      ?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`
+      ?`<button type="button" class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button type="button" class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}" aria-label="${esc('Delete '+item.name)}">DELETE</button>`
       :canToggleAvailability
         ?`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`
         :'<span class="status">VIEW ONLY</span>';
@@ -2594,8 +2611,7 @@ function fieldVal(form,name) { return String(new FormData(form).get(name)||'').t
 async function saveItem(form) {
   const id=form.dataset.id||null;
   if(form.dataset.moonImageUploading==='true')throw new Error('Please wait for the product image upload to finish before saving.');
-  const imageInput=form.querySelector('[data-image-url-target]');
-  if(imageInput?.value.trim()&&!await previewAdminImageUrl(imageInput))throw new Error('The product image has not loaded. Check the public image link and wait for its preview before saving.');
+  await validateAdminImageFields(form);
   const name=fieldVal(form,'name');
   const category_id=fieldVal(form,'category_id');
   const base_price=Number(fieldVal(form,'base_price'));
@@ -2626,9 +2642,26 @@ async function saveItem(form) {
   toast('Menu item saved.');
   void loadAdminData({silent:true,renderAfter:true});
 }
-async function deleteItem(id) { if(!confirm('Delete this menu item? This cannot be undone.'))return; const {error}=await client.from('menu_items').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','menu_item',id,'Deleted menu item'); toast('Menu item deleted.'); await loadAdminData(); }
+async function deleteAdminRecord(table,id){
+  const {data,error}=await client.from(table).delete().eq('id',id).select('id').maybeSingle();
+  if(error)throw error;
+  if(!data?.id)throw new Error('No record was deleted. Refresh the catalogue and check that your account still has permission to manage this section.');
+  return data.id;
+}
+async function deleteItem(id) {
+  const item=state.items.find(entry=>entry.id===id);
+  if(!item)throw new Error('This product is no longer in the catalogue. Refresh and try again.');
+  if(!confirm('Delete “'+item.name+'”? Its variants and offer links will also be removed. This cannot be undone.'))return;
+  await deleteAdminRecord('menu_items',id);
+  state.items=state.items.filter(entry=>entry.id!==id);
+  void audit('delete','menu_item',id,'Deleted menu item: '+item.name);
+  toast('Deleted '+item.name+'.');
+  renderPreservingViewport();
+  void loadAdminData({silent:true,renderAfter:true});
+}
 function addCategory(){state.modal={type:"category-form",category:null};renderModal();}
 async function saveOffer(form) {
+  await validateAdminImageFields(form);
   const id=form.dataset.id; const title=fieldVal(form,'title'); if(!title)throw new Error('Add an offer title.');
   const toIso=name=>{const value=fieldVal(form,name);return value?new Date(value).toISOString():null;};
   const payload={title,title_ar:fieldVal(form,'title_ar'),slug:slugify(title),description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),offer_type:fieldVal(form,'offer_type'),offer_price:fieldVal(form,'offer_price')===''?null:Number(fieldVal(form,'offer_price')),discount_amount:fieldVal(form,'discount_amount')===''?null:Number(fieldVal(form,'discount_amount')),image_url:fieldVal(form,'image_url'),starts_at:toIso('starts_at'),ends_at:toIso('ends_at'),timezone:fieldVal(form,'timezone')||'Africa/Cairo',terms:fieldVal(form,'terms'),terms_ar:fieldVal(form,'terms_ar'),status:fieldVal(form,'status'),is_published:checked(form,'is_published'),sort_order:id?(state.offers.find(x=>x.id===id)?.sort_order||state.offers.length+1):state.offers.length+1};
@@ -2636,13 +2669,24 @@ async function saveOffer(form) {
   const query=id?client.from('offers').update(payload).eq('id',id).select().single():client.from('offers').insert(payload).select().single(); const {data,error}=await query; if(error)throw error;
   await audit(id?'update':'create','offer',data.id,`${id?'Updated':'Created'} offer: ${title}`); state.modal=null; form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Offer saved.'); await loadAdminData();
 }
-async function deleteOffer(id) { if(!confirm('Delete this offer? This cannot be undone.'))return; const {error}=await client.from('offers').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','offer',id,'Deleted offer');toast('Offer deleted.');await loadAdminData(); }
+async function deleteOffer(id) {
+  const offer=state.offers.find(entry=>entry.id===id);
+  if(!offer)throw new Error('This offer is no longer in the catalogue. Refresh and try again.');
+  if(!confirm('Delete offer “'+offer.title+'”? This cannot be undone.'))return;
+  await deleteAdminRecord('offers',id);
+  state.offers=state.offers.filter(entry=>entry.id!==id);
+  void audit('delete','offer',id,'Deleted offer: '+offer.title);
+  toast('Offer deleted.');
+  renderPreservingViewport();
+  void loadAdminData({silent:true,renderAfter:true});
+}
 function readSettingsForm(form) {
   const fd=new FormData(form); const next={...state.draftSettings};
   for(const [key,value] of fd.entries()) if(key!=='intent') next[key]=String(value).trim();
   next.brandName=next.brandName||'MOON'; next.currency=(next.currency||'EGP').toUpperCase(); next.tourVersion=Math.max(1,Number(next.tourVersion)||1); return next;
 }
 async function saveSettings(form,intent) {
+  await validateAdminImageFields(form);
   const next=readSettingsForm(form);
   if(!/^[A-Z]{3}$/.test(next.currency))throw new Error('Currency must be a three-letter code, such as EGP or USD.');
   const latitude=String(next.mapLatitude||'').trim(),longitude=String(next.mapLongitude||'').trim();
@@ -2725,7 +2769,11 @@ document.addEventListener('click', async event => {
       state.menuPresentation=button.dataset.view==='book'?'book':'quick';
       try{localStorage.setItem('moon-menu-view',state.menuPresentation);}catch{}
       updateMenuResults();
-      $('.moon-menu-view-switch [data-view]').forEach(node=>node.classList.toggle('active',node.dataset.view===state.menuPresentation));
+      $('.moon-menu-view-switch [data-view]').forEach(node=>{
+        const selected=node.dataset.view===state.menuPresentation;
+        node.classList.toggle('active',selected);
+        node.setAttribute('aria-pressed',String(selected));
+      });
     }
     else if(action==='admin-theme') {
       state.adminTheme=state.adminTheme==='dark'?'light':'dark';
@@ -3104,7 +3152,12 @@ function previewAdminImageUrl(input) {
     if(status)status.textContent='Use a public HTTPS or HTTP image URL.';
     return Promise.resolve(false);
   }
-  const imageUrl=parsed.href;
+  const imageUrl=normalizeAdminImageUrl(value);
+  if(!imageUrl){
+    if(status)status.textContent='Use a public direct image URL. Google Drive and Dropbox share links are supported when link access is public.';
+    return Promise.resolve(false);
+  }
+  if(imageUrl!==value)input.value=imageUrl;
   if(preview?.dataset.loadedUrl===imageUrl&&preview.complete&&preview.naturalWidth>0&&!preview.hidden)return Promise.resolve(true);
   if(preview)preview.hidden=true;
   if(status)status.textContent='Loading image preview…';
@@ -3126,7 +3179,7 @@ function previewAdminImageUrl(input) {
       }else{
         if(stillCurrent){
           if(preview){preview.hidden=true;delete preview.dataset.loadedUrl;}
-          if(status)status.textContent='Image could not be loaded. Check the URL before saving.';
+          if(status)status.textContent='Image not reachable. Set sharing to “Anyone with the link” or paste a direct JPG, PNG, WebP, GIF or AVIF URL.';
         }
         resolve(false);
       }
@@ -3152,14 +3205,27 @@ function scheduleAdminImagePreview(input,delay=450) {
   },delay);
   adminImagePreviewTimers.set(input,timer);
 }
+async function validateAdminImageFields(form) {
+  const fields=[...form.querySelectorAll('input[data-image-url-target]')];
+  for(const input of fields){
+    if(!String(input.value||'').trim())continue;
+    const loaded=await previewAdminImageUrl(input);
+    if(!loaded){
+      const label=input.closest('.image-field')?.querySelector('label')?.textContent?.trim()||'Image';
+      throw new Error(label+' could not be loaded. Paste a direct public image link or upload the image file.');
+    }
+  }
+  return true;
+}
 function imageField(name,label,value,hint) {
   const id="moon-image-"+name.replace(/[^a-z0-9_-]/gi,"-");
-  const current=value?safeImage(value):"";
+  const current=value?safeExternal(value):"";
+  const hasCurrent=Boolean(current&&current!=='#');
   return "<div class=\"field full image-field\"><label for=\""+id+"\">"+esc(label)+"</label>"+
     "<input id=\""+id+"\" name=\""+esc(name)+"\" type=\"url\" data-image-url-target=\"true\" value=\""+esc(value||"")+"\" placeholder=\"Paste a public image URL or upload below\">"+
     "<div class=\"image-upload-row\"><input type=\"file\" accept=\"image/jpeg,image/png,image/webp,image/gif,image/avif\" data-image-target=\""+esc(name)+"\" aria-label=\"Upload "+esc(label.toLowerCase())+"\">"+
-    "<small class=\"upload-status\" data-upload-status=\""+esc(name)+"\">"+esc(hint||"Upload an image or paste a public URL.")+" Images up to 8 MB.</small></div>"+
-    "<img class=\"admin-upload-preview\" data-image-preview=\""+esc(name)+"\" src=\""+esc(current)+"\" alt=\"Image preview\" "+(current?"":"hidden")+"></div>";
+    "<small class=\"upload-status\" data-upload-status=\""+esc(name)+"\">"+esc(hint||"Upload an image or paste a public URL.")+" Images up to 8 MB. Google Drive and Dropbox links are supported.</small></div>"+
+    "<img class=\"admin-upload-preview\" data-image-preview=\""+esc(name)+"\" src=\""+esc(hasCurrent?current:"")+"\" alt=\"Image preview\" "+(hasCurrent?"":"hidden")+"></div>";
 }
 function livePromoCodes() {
   const now=Date.now();
@@ -3235,7 +3301,8 @@ async function loadPromoCodes(publicOnly) {
   state.promoCodes=result.data||[];
 }
 
-async function saveCategory(form){
+async async function saveCategory(form){
+  await validateAdminImageFields(form);
   const id=form.dataset.id;const name=fieldVal(form,"name");if(!name)throw new Error("Enter a category name.");
   const payload={name,name_ar:fieldVal(form,"name_ar"),slug:slugify(name),description:fieldVal(form,"description"),description_ar:fieldVal(form,"description_ar"),image_url:fieldVal(form,"image_url"),sort_order:Math.max(0,Number(fieldVal(form,"sort_order"))||0),is_published:checked(form,"is_published"),updated_at:new Date().toISOString()};
   const query=id?client.from("menu_categories").update(payload).eq("id",id).select().single():client.from("menu_categories").insert(payload).select().single();
@@ -3246,8 +3313,12 @@ async function deleteCategory(id){
   const c=state.categories.find(x=>x.id===id);if(!c)return;
   if(state.items.some(i=>i.category_id===id)){toast("Move or delete this category’s menu items before deleting the category.","error");return;}
   if(!confirm("Delete category \""+c.name+"\"? This cannot be undone."))return;
-  const result=await client.from("menu_categories").delete().eq("id",id);if(result.error)throw result.error;
-  await audit("delete","menu_category",id,"Deleted category: "+c.name);toast("Category deleted.");await loadAdminData();
+  await deleteAdminRecord("menu_categories",id);
+  state.categories=state.categories.filter(entry=>entry.id!==id);
+  void audit("delete","menu_category",id,"Deleted category: "+c.name);
+  toast("Category deleted.");
+  renderPreservingViewport();
+  void loadAdminData({silent:true,renderAfter:true});
 }
 async function savePromoCode(form){
   const id=form.dataset.id;const code=fieldVal(form,"code").toUpperCase().replace(/\s+/g,"");const title=fieldVal(form,"title");
@@ -3265,8 +3336,12 @@ async function savePromoCode(form){
 async function deletePromoCode(id){
   const c=state.promoCodes.find(x=>x.id===id);if(!c)return;
   if(!confirm("Delete discount code \""+c.code+"\"? This cannot be undone."))return;
-  const result=await client.from("promo_codes").delete().eq("id",id);if(result.error)throw result.error;
-  await audit("delete","promo_code",id,"Deleted promo code: "+c.code);toast("Discount code deleted.");await loadAdminData();
+  await deleteAdminRecord("promo_codes",id);
+  state.promoCodes=state.promoCodes.filter(entry=>entry.id!==id);
+  void audit("delete","promo_code",id,"Deleted promo code: "+c.code);
+  toast("Discount code deleted.");
+  renderPreservingViewport();
+  void loadAdminData({silent:true,renderAfter:true});
 }
 async function uploadImageForField(input,file){
   if(!client||!state.session||!state.profile)throw new Error("Sign in to MOON Control before uploading images.");
@@ -3312,8 +3387,8 @@ async function uploadImageForField(input,file){
     const path=state.session.user.id+"/"+Date.now()+"-"+randomId+"."+ext;
     const result=await client.storage.from(MOON_MEDIA_BUCKET).upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:false});if(result.error)throw result.error;
     const publicUrl=client.storage.from(MOON_MEDIA_BUCKET).getPublicUrl(result.data.path).data.publicUrl;field.value=publicUrl;
-    const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicUrl;preview.hidden=false;}
-    if(status)status.textContent="Uploaded. Save the form to use this image.";toast("Image uploaded. Save the form to publish its URL.");
+    const preview=input.closest(".image-field")?.querySelector("[data-image-preview]");if(preview){preview.src=publicUrl;preview.dataset.loadedUrl=publicUrl;preview.hidden=false;}
+    if(status)status.textContent="Image uploaded and preview ready. Save the form to use it.";toast("Image uploaded. Save the form to publish its URL.");
   }catch(error){if(status)status.textContent=error.message||"Upload failed. Choose another image or paste a public URL.";throw error;}
   finally{
     input.disabled=false;
