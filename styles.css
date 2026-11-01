@@ -1948,7 +1948,7 @@ html[lang="ar"] .moon-book-page-kicker{font-size:8px}
 .moon-loader-orbit:after{right:12%;bottom:18%;width:4px;height:4px}
 .moon-loader-frame{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  opacity:0;transform:translateY(9px) scale(.88);animation:moon-drink-reveal 2.4s cubic-bezier(.22,.72,.24,1) infinite;
+  opacity:0;transform:translateY(9px) scale(.88);animation:moon-drink-reveal 3.6s cubic-bezier(.22,.72,.24,1) infinite;
   animation-delay:var(--frame-delay,0s);pointer-events:none
 }
 .moon-loader-frame svg{width:122px;height:122px;max-width:74%;overflow:visible;filter:drop-shadow(0 9px 7px rgba(45,34,25,.11))}
