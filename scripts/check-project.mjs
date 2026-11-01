@@ -510,7 +510,7 @@ assert.match(app, /map\.directionsUrl/, 'About directions must use the configure
 assert.match(app,/MOON_SUPABASE_REQUEST_TIMEOUT_MS = 10000/,'Every Supabase HTTP request must have a firm timeout.');
 assert.match(app,/db: \{ retry:false \}/,'PostgREST retry backoff must not leave admin saves spinning indefinitely.');
 assert.match(app,/data-image-url-target/,'Admin image URL fields must support explicit preview before save.');
-assert.match(app,/await previewAdminImageUrl\(imageInput\)/,'Product saves must wait for a confirmed image preview when a URL is supplied.');
+assert.match(app,/await validateAdminImageFields\(form\)/,'Product saves must wait for all supplied image previews to load.');
 assert.match(app,/moonClickSubmit/,'Product creation must only submit from the explicit Save Item button.');
 assert.match(app,/CONNECTED':retrying\?'RECONNECTING'/,'Admin must distinguish a working database from a delayed realtime channel.');
 assert.match(app,/if\(deferRender\)void refresh\.then/,'Admin shell must render without waiting for the full catalogue refresh.');
