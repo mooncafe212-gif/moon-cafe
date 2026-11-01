@@ -211,13 +211,21 @@ assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize 
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
 assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
-assert.match(app, /const MOON_PHOTO_SOURCES = \{/, 'Public menu photography must come from documented royalty-free product-photo sources.');
-assert.match(app, /function productPhotoSource\(item\)/, 'Every product must resolve to a flavour-appropriate real photograph.');
+assert.match(app, /const MOON_PRODUCT_PHOTO_IDS = \{/, 'The menu must have a product-slug photo catalogue.');
+assert.match(app, /function productPhotoSource\(item\)/, 'Every menu product must resolve by its exact catalogue slug.');
+const moonPhotoMapSource = app.match(/const MOON_PRODUCT_PHOTO_IDS = (\{[\s\S]*?\n\});/);
+assert.ok(moonPhotoMapSource, 'The complete product photo map must be parseable JSON data.');
+const moonPhotoMap = JSON.parse(moonPhotoMapSource[1]);
+assert.equal(Object.keys(moonPhotoMap).length, 114, 'All 114 published products must have an explicit photo assignment.');
+assert.equal(new Set(Object.values(moonPhotoMap)).size, 114, 'Every published product must use a unique photo ID.');
+assert.match(app, /srcset=/, 'Product photography must use responsive image sources.');
+assert.match(app, /loading="lazy" decoding="async" fetchpriority="low"/, 'Product photos must load lazily and not block first paint.');
 assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, 'Menu cards and product details must share accessible real product photography.');
 assert.doesNotMatch(app, /legacyPackageImage/, 'Public product surfaces must not fall back to blurry or price-stamped source photos.');
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image uploads must remain available for administrators.');
 assert.doesNotMatch(app, /class="product-modal-category"/, 'Product detail artwork must not have category or price overlays baked over it.');
-assert.doesNotMatch(app, /class="moon-loader-orbit"/, 'The first-paint loader must not render the oversized orbit ring.');
+assert.match(app, /moon-loader-frame moon-loader-coffee/, 'The first-paint loader must show one centered cup instead of overlapping labels.');
+assert.match(styles, /\.moon-cup-loader:before,.moon-cup-loader:after\{[\s\S]*?content:none!important;display:none!important/, 'Both oversized loader pseudo-element circles must be removed.');
 assert.match(styles, /MOON final product art treatment/, 'Product images must share the final neutral art treatment.');
 
 assert.match(app, /document\.addEventListener\('error'/, 'Image fallback handling must use delegated event listeners.');
@@ -360,9 +368,8 @@ assert.match(packageImportFunction, /from\("menu_variants"\)\.delete\(\)\.eq\("m
 assert.match(packageImportFunction, /from\("menu_variants"\)\.insert\(variantRows\)/, 'The ZIP importer must restore water sizes and ice-cream scoop prices.');
 assert.match(packageImportFunction, /categoryErrors/, 'The ZIP importer must repair source category labels in both languages.');
 
-assert.match(app, /const MOON_PHOTO_SOURCES = \{/, 'Public product images must use a curated royalty-free product photo library.');
-assert.match(app, /function productPhotoSource\(item\)/, 'Each menu item must resolve to a flavour-appropriate product photograph.');
 assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, 'Product cards, menu-book entries and product detail views must use the same real-photo renderer.');
+assert.match(app, /moonBootWaitTimer/, 'The loader intro must have a cancellable timer so it cannot hold the menu open.');
 assert.match(app, /moon-book-cover-logo/, 'The printed menu cover must reuse the same logo component as the website header.');
 assert.match(app, /useMoonVectorFavicon/, 'The refreshed vector MOON favicon must replace the old raster default while preserving custom admin favicons.');
 assert.match(styles, /\.moon-product-photo/, 'Product photography must use the consistent premium photo treatment.');
