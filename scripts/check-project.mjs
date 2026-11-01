@@ -534,7 +534,7 @@ assert.match(app,/data-action="delete-offer"/,'The offers admin must render a de
 assert.match(app,/else if\(action==='delete-offer'\) await deleteOffer\(button\.dataset\.id\)/,'Offer delete clicks must reach the verified delete action.');
 assert.match(app,/data-action="delete-category"/,'The category admin must render a delete control.');
 assert.match(app,/action==="delete-category"\)await deleteCategory\(button\.dataset\.id\)/,'Category delete clicks must reach the verified delete action.');
-assert.match(app,/data-action="delete-promo-code"/,'The promo code admin must render a delete control.');
+assert.match(app,/data-action=\\\"delete-promo-code\\\"/,'The promo code admin must render a delete control.');
 assert.match(app,/action==="delete-promo-code"\)await deletePromoCode\(button\.dataset\.id\)/,'Promo-code delete clicks must reach the verified delete action.');
 assert.match(app,/deleteAdminRecord\('menu_items',id\)/,'Product deletion must target menu_items.');
 assert.match(app,/deleteAdminRecord\('offers',id\)/,'Offer deletion must target offers.');
