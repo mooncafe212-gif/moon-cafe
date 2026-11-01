@@ -491,4 +491,6 @@ assert.match(styles, /\.moon-admin-menu-search\{/, 'Admin catalogue search must 
 assert.match(styles, /\.moon-item-editor\{/, 'Product editor dialogs must have a dedicated responsive layout.');
 assert.match(styles, /@media\(max-width:760px\)[\s\S]*\.moon-item-form \.form-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)/, 'Product forms must use one column on phones.');
 
+assert.ok(app.includes("$('.admin-tabs [data-action=\"admin-menu-filter\"]')"), 'The menu filter handler must update all filter tabs using the query-all helper.');
+
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
