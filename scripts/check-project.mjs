@@ -340,7 +340,7 @@ assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided int
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*420/, 'The intro should stay very brief and avoid delaying access to the menu.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*1500/, 'The illustrated drinks loader must have time to rotate smoothly without an excessive wait.');
 assert.match(app, /const MOON_BOOT_EXIT_MS = 180/, 'The compact loading intro should exit promptly.');
 
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
@@ -432,8 +432,8 @@ assert.match(customPermissionSql, /private\.moon_has_permission\('analytics\.vie
 assert.match(staffFunction, /action === "create_role"/, 'Only the secure staff function may create custom ranks.');
 assert.match(staffFunction, /action === "update_role_definition"/, 'Only the secure staff function may update custom rank permissions.');
 assert.match(staffFunction, /action === "delete_role"/, 'Only unused custom ranks may be deleted by the owner.');
-assert.match(css, /\.moon-mobile-dock\{/, 'The mobile quick navigation must have a dedicated premium dock layout.');
-assert.match(css, /\.moon-quick-product\{/, 'The mobile menu must have a fast, touch-friendly product-card layout.');
-assert.match(css, /\.moon-credit-developer\{/, 'The Nova Studioz credit must receive a distinctive design.');
+assert.match(styles, /\.moon-mobile-dock\{, 'The mobile quick navigation must have a dedicated premium dock layout.');
+assert.match(styles, /\.moon-quick-product\{, 'The mobile menu must have a fast, touch-friendly product-card layout.');
+assert.match(styles, /\.moon-credit-developer\{, 'The Nova Studioz credit must receive a distinctive design.');
 
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
