@@ -184,7 +184,12 @@ assert.match(styles, /\.moon-cursor-orbit\[data-kind="view"\]/, 'Cursor labels m
 assert.match(app, /moon-menu-paper/, 'The public menu must render as a printed-paper layout.');
 assert.match(app, /moon-home-page/, 'The homepage must have its own layout scope.');
 assert.match(app, /moon-offers-page/, 'The offers page must have its own layout scope.');
-assert.doesNotMatch(app, /function aboutPage\(/, 'The retired Our Story page must be removed from the public app.');
+assert.match(app, /function aboutPage\(/, 'The mobile and desktop navigation must resolve to a real About page.');
+assert.match(app, /href:\'\/\',label:\'Home\'/, 'The mobile dock must include a Home shortcut.');
+assert.match(app, /href:\'\/menu\',label:\'Menu\'/, 'The mobile dock must include a Menu shortcut.');
+assert.match(app, /href:\'\/offers\',label:\'Offers\'/, 'The mobile dock must include an Offers shortcut.');
+assert.match(app, /href:\'\/about\',label:\'About\'/, 'The mobile dock must include an About shortcut.');
+assert.match(app, /case '\/about': return aboutPage\(\)/, 'The About shortcut must resolve to the About page.');
 assert.match(app, /moon-visit-page/, 'The visit page must have its own layout scope.');
 assert.match(app, /data-moon-print-menu/, 'The paper menu must include a print action.');
 assert.match(styles, /\.moon-menu-paper-footer/, 'The printed menu must have a branded footer.');
@@ -340,7 +345,7 @@ assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided int
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*1500/, 'The illustrated drinks loader must have time to rotate smoothly without an excessive wait.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*2800/, 'The illustrated drinks loader must have time to rotate smoothly without an excessive wait.');
 assert.match(app, /const MOON_BOOT_EXIT_MS = 180/, 'The compact loading intro should exit promptly.');
 
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
@@ -435,5 +440,10 @@ assert.match(staffFunction, /action === "delete_role"/, 'Only unused custom rank
 assert.match(styles, /\.moon-mobile-dock\{/, 'The mobile quick navigation must have a dedicated premium dock layout.');
 assert.match(styles, /\.moon-quick-product\{/, 'The mobile menu must have a fast, touch-friendly product-card layout.');
 assert.match(styles, /\.moon-credit-developer\{/, 'The Nova Studioz credit must receive a distinctive design.');
+
+
+assert.match(styles, /\.moon-loader-frame\{[\s\S]*animation:moon-drink-reveal 2\.52s/, 'Each loader drink frame must be visible and animated on the same timed cycle.');
+assert.doesNotMatch(styles, /\.moon-loader-frame\{display:none!important;animation:none!important;opacity:0!important\}/, 'No later CSS rule may hide all drink frames by default.');
+assert.match(styles, /@media\(min-width:761px\)\{[\s\S]*\.moon-mobile-dock\{display:none!important\}/, 'Desktop must use the horizontal header navigation rather than the phone dock.');
 
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
