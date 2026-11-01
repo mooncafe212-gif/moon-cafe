@@ -489,6 +489,6 @@ assert.match(app, /\['website','Website',settings\.website\]/, 'The café websit
 assert.match(styles, /\.moon-admin-advanced\{/, 'Product editor optional settings must be visually grouped.');
 assert.match(styles, /\.moon-admin-menu-search\{/, 'Admin catalogue search must be responsive.');
 assert.match(styles, /\.moon-item-editor\{/, 'Product editor dialogs must have a dedicated responsive layout.');
-assert.match(styles, /@media\(max-width:760px\)[\s\S]*\.moon-item-form \.form-grid\{grid-template-columns:minmax\(0,1fr\)\}/, 'Product forms must use one column on phones.');
+assert.match(styles, /@media\(max-width:760px\)[\s\S]*\.moon-item-form \.form-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)/, 'Product forms must use one column on phones.');
 
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
