@@ -1879,28 +1879,22 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
   state.adminLoadBusy=true;
   let success=false;
   try{
-    const manager=canManageContent();
-    const requests=manager
-      ? await Promise.all([
-          client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
-          client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle(),
-          client.from('menu_categories').select('*').order('sort_order'),
-          client.from('menu_items').select('*').order('sort_order'),
-          client.from('offers').select('*').order('sort_order'),
-          client.from('tour_steps').select('*').order('sort_order')
-        ])
-      : await Promise.all([
-          client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
-          Promise.resolve({data:null,error:null}),
-          client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
-          client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
-          client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-          client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
-        ]);
+    const canEditSettings=hasAnyPermission(['branding.edit','content.edit']);
+    const canEditMenu=hasPermission('menu.edit');
+    const canEditOffers=hasPermission('offers.edit');
+    const canEditTour=hasPermission('tour.edit');
+    const requests=await Promise.all([
+      client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
+      canEditSettings?client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle():Promise.resolve({data:null,error:null}),
+      canEditMenu?client.from('menu_categories').select('*').order('sort_order'):client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
+      canEditMenu?client.from('menu_items').select('*').order('sort_order'):client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
+      canEditOffers?client.from('offers').select('*').order('sort_order'):client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
+      canEditTour?client.from('tour_steps').select('*').order('sort_order'):client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+    ]);
     const firstError=requests.find(result=>result.error)?.error;
     if(firstError)throw firstError;
     state.settings={...DEFAULT_SETTINGS,...(requests[0].data?.config||{})};
-    state.draftSettings=manager?{...state.settings,...(requests[1].data?.config||{})}:{...state.settings};
+    state.draftSettings=canEditSettings?{...state.settings,...(requests[1].data?.config||{})}:{...state.settings};
     state.categories=requests[2].data||[];
     const databaseItems=requests[3].data||[];
     const variantsResult=databaseItems.length
@@ -1908,31 +1902,24 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
       : {data:[],error:null};
     if(variantsResult.error)throw variantsResult.error;
     const variantsByItem=new Map();
-    (variantsResult.data||[]).forEach(variant=>{
-      if(!variantsByItem.has(variant.menu_item_id))variantsByItem.set(variant.menu_item_id,[]);
-      variantsByItem.get(variant.menu_item_id).push(variant);
-    });
+    (variantsResult.data||[]).forEach(variant=>{if(!variantsByItem.has(variant.menu_item_id))variantsByItem.set(variant.menu_item_id,[]);variantsByItem.get(variant.menu_item_id).push(variant);});
     state.items=databaseItems.map(item=>({...item,sales_count:Number(item.sales_count)||0,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=requests[4].data||[];
     state.tourSteps=requests[5].data||[];
     state.sampleMode=false;state.connected=true;success=true;
-    if(manager)await loadPromoCodes(false);
-    else state.promoCodes=[];
-    if(manager&&state.adminSection==='insights')await loadAdminInsights();
+    if(hasPermission('codes.edit'))await loadPromoCodes(false);else state.promoCodes=[];
+    if(hasAnyPermission(['analytics.view','reviews.moderate'])&&state.adminSection==='insights')await loadAdminInsights();
   }catch(error){
     console.error('Admin data load failed:',error);
     if(!silent)toast('MOON Control could not refresh the latest café data. Your last saved data remains visible.','error');
   }finally{
     state.adminLoadBusy=false;
     if(success&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
-      state.realtimePending=false;
-      applyBranding();
-      if(renderAfter)renderPreservingViewport();
+      state.realtimePending=false;applyBranding();if(renderAfter)renderPreservingViewport();
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
-    const queued=state.adminLoadQueued;
-    state.adminLoadQueued=false;
+    const queued=state.adminLoadQueued;state.adminLoadQueued=false;
     if(queued&&!isDirtyAdminForm())queueMicrotask(()=>loadAdminData({silent:true,renderAfter:true}));
   }
   return success;
