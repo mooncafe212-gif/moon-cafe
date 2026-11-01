@@ -1967,6 +1967,36 @@ async function invokeStaffAction(payload) {
   if(data?.error)throw new Error(data.error);
   return data||{};
 }
+const STAFF_PERMISSION_LABELS=[
+  ['staff.view','View team and activity'],['staff.invite','Invite team members'],['staff.manage','Pause and restore team access'],
+  ['menu.view','View menu'],['menu.edit','Edit products, prices and categories'],['menu.availability','Update item availability'],
+  ['offers.edit','Manage offers'],['branding.edit','Manage brand and appearance'],['content.edit','Manage pages and contact links'],
+  ['tour.edit','Manage first-visit tour'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
+];
+function staffPermissionChoices(selected=[]){
+  return STAFF_PERMISSION_LABELS.map(([value,label])=>\`<label class="moon-permission-option"><input type="checkbox" name="permissions" value="\${value}" \${selected.includes(value)?'checked':''}><span>\${label}</span></label>\`).join('');
+}
+function selectedStaffPermissions(form){
+  return [...form.querySelectorAll('input[name="permissions"]:checked')].map(input=>input.value);
+}
+async function createStaffRole(form){
+  const label=fieldVal(form,'label'),slug=fieldVal(form,'slug')||label,rank=Number(fieldVal(form,'rank')),permissions=selectedStaffPermissions(form);
+  if(!label.trim()||!Number.isInteger(rank)||rank<10||rank>998||!permissions.length)throw new Error('Add a rank name, order from 10–998, and at least one permission.');
+  await invokeStaffAction({action:'create_role',label,slug,rank,permissions});
+  toast('Custom staff rank created.');await loadStaffRoles();renderPreservingViewport();await loadAudit();
+}
+async function saveStaffRoleDefinition(form){
+  const slug=form.dataset.slug,label=fieldVal(form,'label'),rank=Number(fieldVal(form,'rank')),permissions=selectedStaffPermissions(form);
+  if(!label.trim()||!Number.isInteger(rank)||rank<10||rank>998||!permissions.length)throw new Error('Add a rank name, order from 10–998, and at least one permission.');
+  await invokeStaffAction({action:'update_role_definition',slug,label,rank,permissions});
+  toast('Staff rank permissions updated.');await loadStaffRoles();renderPreservingViewport();await loadProfiles();await loadAudit();
+}
+async function deleteStaffRole(slug){
+  if(!confirm('Delete the unused custom rank "'+slug+'"? This cannot be undone.'))return;
+  await invokeStaffAction({action:'delete_role',slug});
+  toast('Custom rank deleted.');await loadStaffRoles();renderPreservingViewport();await loadAudit();
+}
+
 async function inviteStaff(form) {
   const email=String(fieldVal(form,'email')||'').trim().toLowerCase();
   const display_name=String(fieldVal(form,'display_name')||'').trim();
@@ -2349,28 +2379,20 @@ async function loadProfiles() {
   const root=$('#profiles-list');
   if(!root||!client||!canManageStaff())return;
   const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at,last_seen_at,is_active').order('created_at');
-  if(error){root.innerHTML=`<div class="notice">Unable to load team: ${esc(error.message)}</div>`;return;}
+  if(error){root.innerHTML=\`<div class="notice">Unable to load team: \${esc(error.message)}</div>\`;return;}
   state.teamProfiles=data||[];
   const owner=state.profile.role==='owner';
-  root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>${state.teamProfiles.map(member=>{
-    const isSelf=member.id===state.session?.user?.id;
-    const isOwner=member.role==='owner';
-    const active=member.is_active!==false;
-    const canControl=!isSelf&&!isOwner&&(owner||member.role==='worker');
-    const rankControl=owner&&active&&!isSelf&&!isOwner
-      ? `<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select"><option value="worker" ${member.role==='worker'?'selected':''}>Worker</option><option value="manager" ${member.role==='manager'?'selected':''}>Manager</option></select>`
-      : `<span class="moon-rank-pill rank-${esc(member.role)}">${esc(member.role)}</span>`;
+  root.innerHTML=\`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>\${state.teamProfiles.map(member=>{
+    const isSelf=member.id===state.session?.user?.id,isOwner=member.role==='owner',active=member.is_active!==false;
+    const memberRank=roleRank(member.role);
+    const canControl=!isSelf&&!isOwner&&memberRank<roleRank()&&hasPermission('staff.manage');
+    const selectable=owner&&active&&!isSelf&&!isOwner;
+    const rankControl=selectable?\`<select data-action="staff-role" data-id="\${esc(member.id)}" class="role-select">\${state.staffRoles.filter(role=>role.is_active&&role.slug!=='owner'&&Number(role.rank)<roleRank()).map(role=>\`<option value="\${esc(role.slug)}" \${member.role===role.slug?'selected':''}>\${esc(role.label)}</option>\`).join('')}</select>\`:\`<span class="moon-rank-pill rank-\${esc(member.role)}">\${esc(roleLabel(member.role))}</span>\`;
     const stateLabel=active?(member.last_seen_at?'Active':'Invited · awaiting sign-in'):'Access paused';
-    const stateClass=active?'status':'status off';
-    const lastSeen=!active
-      ? (state.language==='ar'?'تم إيقاف الوصول بواسطة الإدارة':'Access paused by an administrator')
-      : member.last_seen_at
-        ? (state.language==='ar'?'آخر ظهور · ':'Last seen · ')+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
-        : (state.language==='ar'?'بانتظار أول تسجيل دخول':'Awaiting first sign-in');
-    return `<tr class="${active?'':'moon-staff-paused'}"><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><span class="${stateClass}">${esc(stateLabel)}</span><br><small>${esc(lastSeen)}</small></td><td>${canControl?`<button class="button ghost small" data-action="toggle-staff-active" data-id="${esc(member.id)}" data-active="${active?'true':'false'}">${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
-  }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
+    const lastSeen=!active?'Access paused by an administrator':member.last_seen_at?'Last seen · '+new Intl.DateTimeFormat('en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at)):'Awaiting first sign-in';
+    return \`<tr class="\${active?'':'moon-staff-paused'}"><td><strong>\${esc(member.display_name||'MOON Team')}</strong><br><small>\${esc(member.email||member.id)}</small></td><td>\${rankControl}</td><td><span class="status \${active?'':'off'}">\${esc(stateLabel)}</span><br><small>\${esc(lastSeen)}</small></td><td>\${canControl?\`<button class="button ghost small" data-action="toggle-staff-active" data-id="\${esc(member.id)}" data-active="\${active?'true':'false'}">\${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>\`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>\`;
+  }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>\`;
 }
-
 async function loadAudit() {
   const root=$('#audit-list');if(!root||!client)return;const {data,error}=await client.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at',{ascending:false}).limit(20);
   if(error){root.innerHTML=`<div class="notice">Unable to load activity: ${esc(error.message)}</div>`;return;}
