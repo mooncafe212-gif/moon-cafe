@@ -908,7 +908,7 @@ function mobileBottomNavigation(){
     <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
     <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
-    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Connect</small></button>
+    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Account</small></button>
   </nav>`;
 }
 function publicVisitDetail(value) {
@@ -1442,7 +1442,7 @@ function subscribeToLiveUpdates(){
   let channel=client.channel(isStaff?'moon-live-staff-sync':'moon-live-public-sync');
   // One public-safe version row broadcasts menu/page changes, including unpublishing and deletes.
   channel=channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'site_live_version'},()=>queueLiveRefresh());
-  if(isStaff&&canManageContent()){
+  if(isStaff&&hasAnyPermission(['branding.edit','content.edit'])){
     channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'site_settings_drafts'},()=>queueLiveRefresh());
   }
   if(isStaff){
@@ -1461,6 +1461,7 @@ function subscribeToLiveUpdates(){
       }
       const priorRole=state.profile?.role;
       state.profile=data;
+      await loadStaffRoles();
       if(priorRole!==data.role&&!canAccessAdminSection(state.adminSection)){
         state.adminSection='overview';
         history.replaceState({},'','/moon-control');
@@ -1721,14 +1722,18 @@ function adminTour() {
 }
 
 async function loadAdminInsights(force=false) {
-  if(!client||!canManageContent()||state.insightsLoading)return;
+  if(!client||!hasAnyPermission(['analytics.view','reviews.moderate'])||state.insightsLoading)return;
   if(state.insightsLoaded&&!force&&state.adminSection!=='insights')return;
   state.insightsLoading=true;
   try{
     const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
     const [eventsResult,reviewsResult]=await Promise.all([
-      client.from('site_analytics_events').select('event_type,page_path,menu_item_id,session_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),
-      client.from('customer_reviews').select('id,display_name,rating,message,locale,status,created_at').order('created_at',{ascending:false}).limit(300)
+      hasPermission('analytics.view')
+        ? client.from('site_analytics_events').select('event_type,page_path,menu_item_id,session_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000)
+        : Promise.resolve({data:[],error:null}),
+      hasPermission('reviews.moderate')
+        ? client.from('customer_reviews').select('id,display_name,rating,message,locale,status,created_at').order('created_at',{ascending:false}).limit(300)
+        : Promise.resolve({data:[],error:null})
     ]);
     if(eventsResult.error)throw eventsResult.error;
     if(reviewsResult.error)throw reviewsResult.error;
@@ -1778,7 +1783,7 @@ function adminInsights() {
     <section class="admin-card"><div class="admin-card-head"><div><h2>Customer reviews</h2><p>Only approved reviews appear on the public Reviews page.</p></div><span class="status draft">${pending.length} pending</span></div><div class="admin-table-wrap"><table class="admin-table moon-review-admin-table"><thead><tr><th>Guest</th><th>Rating</th><th>Status</th><th>Date</th><th>Moderation</th></tr></thead><tbody>${reviewRows||'<tr><td colspan="5">No reviews yet.</td></tr>'}</tbody></table></div></section>`;
 }
 async function moderateReview(id,status) {
-  if(!canManageContent()||!['approved','hidden'].includes(status))throw new Error('You cannot moderate this review.');
+  if(!hasPermission('reviews.moderate')||!['approved','hidden'].includes(status))throw new Error('You cannot moderate this review.');
   const {error}=await client.from('customer_reviews').update({status,updated_at:new Date().toISOString()}).eq('id',id);
   if(error)throw error;
   await audit('moderate','customer_review',id,'Set review status to '+status);
@@ -2736,11 +2741,26 @@ window.addEventListener('popstate', async () => {
   else{subscribeToLiveUpdates();await loadContent({silent:true});render();trackSiteEvent('page_view',state.route);}
 });
 
+let moonLastScrollY=window.scrollY,moonScrollFrame=0;
+window.addEventListener('scroll',()=>{
+  if(moonScrollFrame)return;
+  moonScrollFrame=requestAnimationFrame(()=>{
+    moonScrollFrame=0;
+    const header=document.querySelector('[data-moon-site-header]');
+    if(!header)return;
+    const current=window.scrollY,delta=current-moonLastScrollY;
+    if(current<36||delta< -5)header.classList.remove('is-scroll-hidden');
+    else if(delta>7&&!document.querySelector('.moon-connect-sheet,.modal-root [role="dialog"]'))header.classList.add('is-scroll-hidden');
+    moonLastScrollY=current;
+  });
+},{passive:true});
+
 async function boot() {
   const introStartedAt=Date.now();
   // Translate the static cup loader immediately for returning Arabic visitors.
   if(state.language==='ar')applyLanguageToDOM(document.body);
   state.route=currentRoute();
+  if(state.route==='/about'){state.route='/';history.replaceState({},'','/');}
   if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
   if(state.route.startsWith('/moon-control')) {
