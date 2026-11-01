@@ -1,11 +1,47 @@
 const CONFIG = window.MOON_CONFIG || { supabaseUrl: '', supabaseAnonKey: '' };
 const hasSupabaseConfig = Boolean(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
-// Load Supabase only when configured, so an unconfigured preview remains usable offline from the backend.
-const createClient = hasSupabaseConfig
-  ? (await import('https://esm.sh/@supabase/supabase-js@2')).createClient
-  : null;
-const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+const MOON_SUPABASE_IMPORT_TIMEOUT_MS = 6500;
+const MOON_SUPABASE_REQUEST_TIMEOUT_MS = 10000;
+function moonSupabaseFetch(input, init={}) {
+  const controller = new AbortController();
+  const callerSignal = init?.signal;
+  const abortFromCaller = () => controller.abort();
+  if (callerSignal?.aborted) controller.abort();
+  else callerSignal?.addEventListener?.('abort', abortFromCaller, { once:true });
+  const timeoutId = window.setTimeout(() => controller.abort(), MOON_SUPABASE_REQUEST_TIMEOUT_MS);
+  return fetch(input, { ...init, signal:controller.signal }).catch(error => {
+    if (controller.signal.aborted && !callerSignal?.aborted) {
+      const timeoutError = new Error('The café service did not respond within 10 seconds. Check the connection and try again.');
+      timeoutError.name = 'TimeoutError';
+      throw timeoutError;
+    }
+    throw error;
+  }).finally(() => {
+    window.clearTimeout(timeoutId);
+    callerSignal?.removeEventListener?.('abort', abortFromCaller);
+  });
+}
+// A blocked CDN or unreachable database must not trap visitors behind the static loading screen.
+let createClient = null;
+if (hasSupabaseConfig) {
+  let importTimer = 0;
+  try {
+    createClient = await Promise.race([
+      import('https://esm.sh/@supabase/supabase-js@2').then(module => module.createClient),
+      new Promise((_, reject) => {
+        importTimer = window.setTimeout(() => reject(new Error('Supabase client library loading timed out.')), MOON_SUPABASE_IMPORT_TIMEOUT_MS);
+      })
+    ]);
+  } catch (error) {
+    console.error('MOON database client could not initialize:', error);
+  } finally {
+    window.clearTimeout(importTimer);
+  }
+}
+const client = createClient ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  db: { retry:false },
+  global: { fetch:moonSupabaseFetch }
 }) : null;
 
 
@@ -803,6 +839,7 @@ async function loadContent({silent=false}={}) {
   const loadToken=++state.publicLoadToken;
   state.sampleMode=!client;
   state.reviews=[];
+  if(client&&!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
   if(!client){state.publicLoadError='';applyBranding();return;}
   try{
     const [settingsRes,categoryRes,itemRes,offerRes,tourRes]=await Promise.all([
@@ -846,7 +883,7 @@ async function loadContent({silent=false}={}) {
     if(!silent)console.warn('MOON live content is unavailable; sample items are intentionally not shown.');
   }
   if(loadToken!==state.publicLoadToken)return;
-  await loadPromoCodes(true);
+  try{await loadPromoCodes(true);}catch(error){console.warn('Public discount codes are temporarily unavailable:',error);}
   applyBranding();
 }
 function announcementBar() {
@@ -1339,7 +1376,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 2800;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1050;
 const MOON_BOOT_EXIT_MS = 180;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
@@ -1432,7 +1469,7 @@ const ADMIN_SECTIONS = [
   {id:'insights',label:'Insights & reviews',icon:'▤',desc:'Website visits, menu interest, ratings and best sellers.'}
 ];
 function renderAdmin() {
-  if(!client)return renderAdminLogin('Supabase is not configured yet. Add the project URL and public anon key in config.js, then deploy again. The dashboard never uses a fake login.');
+  if(!client)return renderAdminLogin(hasSupabaseConfig?'The secure MOON connection could not start. Check your internet connection and refresh this page. Your account and data have not been changed.':'Supabase is not configured yet. Add the project URL and public anon key in config.js, then deploy again. The dashboard never uses a fake login.');
   if(state.adminLoading)return cupLoadingScreen('Checking your secure MOON session…');
   if(!state.session||!state.profile)return renderAdminLogin();
   const allowed=sectionsForRole(state.profile.role);
@@ -1483,7 +1520,13 @@ async function loadStaffRoles(){
 function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"],#app form[data-moon-saving="true"],.modal-root form[data-moon-saving="true"]'));}
 function updateLiveStatusUI(){
   const target=document.querySelector('[data-moon-live-status]');
-  if(target){const connected=state.realtimeStatus==='SUBSCRIBED';const retrying=['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state.realtimeStatus);target.textContent=connected?'LIVE · SYNCED':retrying?'RECONNECTING':'CONNECTING';target.dataset.status=connected?'live':'pending';}
+  if(target){
+    const realtimeConnected=state.realtimeStatus==='SUBSCRIBED';
+    const apiConnected=Boolean(state.connected);
+    const retrying=['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state.realtimeStatus);
+    target.textContent=realtimeConnected?'LIVE · SYNCED':apiConnected?'CONNECTED':retrying?'RECONNECTING':'CONNECTING';
+    target.dataset.status=realtimeConnected?'live':apiConnected?'connected':'pending';
+  }
   const pending=document.querySelector('[data-moon-live-pending]');
   if(pending)pending.hidden=!state.realtimePending;
 }
@@ -1983,7 +2026,7 @@ function renderModal() {
   else if (state.modal.type==='promo-code-form') html=renderPromoCodeForm(state.modal.promoCode);
   else if (state.modal.type==='tour') html=renderTourMarkup();
   else return;
-  let root=$('.modal-root'); if(!root){root=document.createElement('div');root.className='modal-root';document.body.append(root);} root.innerHTML=html; applyLanguageToDOM(root);
+  let root=$('.modal-root'); if(!root){root=document.createElement('div');root.className='modal-root';document.body.append(root);} root.dataset.adminTheme=state.route.startsWith('/moon-control')?state.adminTheme:'light'; root.innerHTML=html; applyLanguageToDOM(root);
 }
 function renderItemForm(item) {
   const editing=Boolean(item);
@@ -2098,10 +2141,12 @@ async function ensureAdminSession({deferRender=false}={}) {
         state.adminLoginMessage=profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized to access MOON Control. Ask the owner to invite your email.';
       }else{
         state.profile=profile;
+        if(!state.hasLiveContent&&!state.connected){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
         await loadStaffRoles();
-        const {data,error:touchError}=await client.functions.invoke('manage-staff',{body:{action:'touch'}});
-        if(!touchError&&data?.last_seen_at)state.profile.last_seen_at=data.last_seen_at;
-        else if(touchError)console.warn('Could not update staff presence:',touchError.message);
+        void client.functions.invoke('manage-staff',{body:{action:'touch'}}).then(({data,error:touchError})=>{
+          if(!touchError&&data?.last_seen_at&&state.profile)state.profile.last_seen_at=data.last_seen_at;
+          else if(touchError)console.warn('Could not update staff presence:',touchError.message);
+        }).catch(touchError=>console.warn('Could not update staff presence:',touchError));
       }
     }else {state.profile=null;state.staffRoles=[];}
   }catch(error){
@@ -2113,7 +2158,11 @@ async function ensureAdminSession({deferRender=false}={}) {
   if(deferRender)state.adminSection=sectionFromPath(state.route);
   else render();
   subscribeToLiveUpdates();
-  if(state.session&&state.profile)await loadAdminData({renderAfter:!deferRender});
+  if(state.session&&state.profile){
+    const refresh=loadAdminData({renderAfter:!deferRender});
+    if(deferRender)void refresh.then(()=>{if(state.route.startsWith('/moon-control')&&state.session&&state.profile)renderPreservingViewport();});
+    else await refresh;
+  }
 }
 async function loadAdminData({silent=false,renderAfter=true}={}) {
   if(!client||!state.session||!state.profile)return false;
@@ -2545,6 +2594,8 @@ function fieldVal(form,name) { return String(new FormData(form).get(name)||'').t
 async function saveItem(form) {
   const id=form.dataset.id||null;
   if(form.dataset.moonImageUploading==='true')throw new Error('Please wait for the product image upload to finish before saving.');
+  const imageInput=form.querySelector('[data-image-url-target]');
+  if(imageInput?.value.trim()&&!await previewAdminImageUrl(imageInput))throw new Error('The product image has not loaded. Check the public image link and wait for its preview before saving.');
   const name=fieldVal(form,'name');
   const category_id=fieldVal(form,'category_id');
   const base_price=Number(fieldVal(form,'base_price'));
@@ -2568,12 +2619,12 @@ async function saveItem(form) {
     p_item_id:id,p_item:payload,p_variants:variants
   });
   if(error)throw error;
-  await audit(id?'update':'create','menu_item',itemId,`${id?'Updated':'Created'} menu item: ${name}`);
+  void audit(id?'update':'create','menu_item',itemId,`${id?'Updated':'Created'} menu item: ${name}`);
   state.modal=null;
   form.dataset.moonSaving='false';
   form.dataset.moonDirty='false';
   toast('Menu item saved.');
-  await loadAdminData();
+  void loadAdminData({silent:true,renderAfter:true});
 }
 async function deleteItem(id) { if(!confirm('Delete this menu item? This cannot be undone.'))return; const {error}=await client.from('menu_items').delete().eq('id',id); if(error){toast(error.message,'error');return;} await audit('delete','menu_item',id,'Deleted menu item'); toast('Menu item deleted.'); await loadAdminData(); }
 function addCategory(){state.modal={type:"category-form",category:null};renderModal();}
@@ -2758,6 +2809,22 @@ document.addEventListener('input', event => {
   if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
 });
 
+document.addEventListener('click',event=>{
+  const submit=event.target.closest?.('#item-form button[type="submit"]');
+  if(submit)submit.dataset.moonClickSubmit='true';
+},true);
+document.addEventListener('input',event=>{
+  const input=event.target;
+  if(input instanceof HTMLInputElement&&input.matches('[data-image-url-target]'))scheduleAdminImagePreview(input);
+});
+document.addEventListener('paste',event=>{
+  const input=event.target;
+  if(input instanceof HTMLInputElement&&input.matches('[data-image-url-target]'))window.setTimeout(()=>void previewAdminImageUrl(input),0);
+});
+document.addEventListener('blur',event=>{
+  const input=event.target;
+  if(input instanceof HTMLInputElement&&input.matches('[data-image-url-target]'))void previewAdminImageUrl(input);
+},true);
 document.addEventListener('submit', async event => {
   const form=event.target;
   if(!(form instanceof HTMLFormElement))return;
@@ -2807,7 +2874,15 @@ document.addEventListener('submit', async event => {
     return;
   }
   if(form.id==='item-form'){
-    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    event.preventDefault();
+    const submitter=event.submitter||form.querySelector('button[type="submit"][data-moon-click-submit="true"]');
+    if(submitter?.dataset.moonClickSubmit!=='true'){
+      const imageInput=form.querySelector('[data-image-url-target]');
+      if(imageInput)void previewAdminImageUrl(imageInput);
+      return;
+    }
+    delete submitter.dataset.moonClickSubmit;
+    form.dataset.moonDirty='false';form.dataset.moonSaving='true';
     const submit=$('button[type="submit"]',form);
     const originalLabel=submit?.textContent||'CREATE ITEM';
     if(submit){submit.disabled=true;submit.textContent='SAVING ITEM…';}
@@ -2854,6 +2929,18 @@ document.addEventListener('submit', async event => {
 });
 
 document.addEventListener('keydown', event => {
+  if(event.key==='Enter'&&!event.isComposing&&event.target instanceof HTMLInputElement){
+    const form=event.target.form;
+    if(form&&['item-form','offer-form','category-form'].includes(form.id)){
+      event.preventDefault();
+      if(event.target.matches('[data-image-url-target]')){
+        const imageInput=event.target;
+        imageInput.blur();
+        void previewAdminImageUrl(imageInput);
+      }
+      return;
+    }
+  }
   if(event.key==='Escape'&&$('.main-nav.open')&&!$('.modal-root [role="dialog"],.moon-palette-overlay.is-open,.moon-command-overlay.is-open')) {
     setMobileNavigation(false,$('.mobile-toggle'));
   }
@@ -2933,16 +3020,26 @@ async function boot() {
   if(state.language==='ar')applyLanguageToDOM(document.body);
   state.route=currentRoute();
   if(state.route==='/about'){state.route='/';history.replaceState({},'','/');}
-  if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
-  await loadContent();
-  if(state.route.startsWith('/moon-control')) {
-    if(client)await ensureAdminSession({deferRender:true});
-    else state.adminLoading=false;
+  const initialRoute=state.route;
+  const adminRoute=initialRoute.startsWith('/moon-control');
+  let publicLoad=null;
+  if(!adminRoute){
+    if(client)subscribeToLiveUpdates();
+    publicLoad=loadContent();
+    // Show the real page promptly; the live catalogue can finish loading behind it.
+    await Promise.race([publicLoad,new Promise(resolve=>window.setTimeout(resolve,850))]);
+  }else if(client){
+    await ensureAdminSession({deferRender:true});
+  }else{
+    state.adminLoading=false;
   }
   await waitForMoonBootIntro(introStartedAt);
   await dismissMoonBootLoader();
   render();
-  if(!state.route.startsWith('/moon-control'))trackSiteEvent('page_view',state.route);
+  if(publicLoad)void publicLoad.then(()=>{
+    if(state.route===initialRoute&&!state.route.startsWith('/moon-control'))renderPreservingViewport();
+  });
+  if(!adminRoute)trackSiteEvent('page_view',state.route);
   if(client) client.auth.onAuthStateChange((_event,session)=>{
     // Token refreshes are expected; re-check permissions on sign-in/out transitions only.
     if(_event==='SIGNED_OUT') {state.session=null;state.profile=null;state.realtimePending=false;subscribeToLiveUpdates();if(state.route.startsWith('/moon-control'))render();}
@@ -2983,11 +3080,83 @@ ADMIN_SECTIONS.push({id:"codes",label:"Discount codes",icon:"%",desc:"Manage pro
 const MOON_MEDIA_BUCKET="moon-media";
 const MOON_IMAGE_TYPES=["image/jpeg","image/png","image/webp","image/gif","image/avif"];
 
+const adminImagePreviewJobs = new WeakMap();
+const adminImagePreviewTimers = new WeakMap();
+function previewAdminImageUrl(input) {
+  const value=String(input?.value||'').trim();
+  const field=input?.closest('.image-field');
+  const preview=field?.querySelector('[data-image-preview]');
+  const status=field?.querySelector('.upload-status');
+  if(!value){
+    if(preview){preview.hidden=true;preview.removeAttribute('src');delete preview.dataset.loadedUrl;}
+    if(status)status.textContent='No image selected. You can add one later.';
+    adminImagePreviewJobs.delete(input);
+    return Promise.resolve(true);
+  }
+  const prior=adminImagePreviewJobs.get(input);
+  if(prior?.url===value)return prior.promise;
+  let parsed;
+  try{parsed=new URL(value);}catch{
+    if(status)status.textContent='Enter a complete public image URL.';
+    return Promise.resolve(false);
+  }
+  if(!['https:','http:'].includes(parsed.protocol)){
+    if(status)status.textContent='Use a public HTTPS or HTTP image URL.';
+    return Promise.resolve(false);
+  }
+  const imageUrl=parsed.href;
+  if(preview?.dataset.loadedUrl===imageUrl&&preview.complete&&preview.naturalWidth>0&&!preview.hidden)return Promise.resolve(true);
+  if(preview)preview.hidden=true;
+  if(status)status.textContent='Loading image preview…';
+  let trackedPromise;
+  const promise=new Promise(resolve=>{
+    const probe=new Image();
+    let settled=false,timeoutId=0;
+    const finish=loaded=>{
+      if(settled)return;
+      settled=true;
+      window.clearTimeout(timeoutId);
+      const stillCurrent=String(input.value||'').trim()===value;
+      if(loaded&&stillCurrent&&preview){
+        preview.src=imageUrl;
+        preview.dataset.loadedUrl=imageUrl;
+        preview.hidden=false;
+        if(status)status.textContent='Image preview ready. Save when you are ready.';
+        resolve(true);
+      }else{
+        if(stillCurrent){
+          if(preview){preview.hidden=true;delete preview.dataset.loadedUrl;}
+          if(status)status.textContent='Image could not be loaded. Check the URL before saving.';
+        }
+        resolve(false);
+      }
+    };
+    timeoutId=window.setTimeout(()=>finish(false),8000);
+    probe.onload=()=>finish(true);
+    probe.onerror=()=>finish(false);
+    probe.src=imageUrl;
+    if(probe.complete)finish(probe.naturalWidth>0);
+  });
+  trackedPromise=promise.finally(()=>{
+    if(adminImagePreviewJobs.get(input)?.promise===trackedPromise)adminImagePreviewJobs.delete(input);
+  });
+  adminImagePreviewJobs.set(input,{url:value,promise:trackedPromise});
+  return trackedPromise;
+}
+function scheduleAdminImagePreview(input,delay=450) {
+  const previous=adminImagePreviewTimers.get(input);
+  if(previous)window.clearTimeout(previous);
+  const timer=window.setTimeout(()=>{
+    adminImagePreviewTimers.delete(input);
+    void previewAdminImageUrl(input);
+  },delay);
+  adminImagePreviewTimers.set(input,timer);
+}
 function imageField(name,label,value,hint) {
   const id="moon-image-"+name.replace(/[^a-z0-9_-]/gi,"-");
   const current=value?safeImage(value):"";
   return "<div class=\"field full image-field\"><label for=\""+id+"\">"+esc(label)+"</label>"+
-    "<input id=\""+id+"\" name=\""+esc(name)+"\" type=\"url\" value=\""+esc(value||"")+"\" placeholder=\"Paste a public image URL or upload below\">"+
+    "<input id=\""+id+"\" name=\""+esc(name)+"\" type=\"url\" data-image-url-target=\"true\" value=\""+esc(value||"")+"\" placeholder=\"Paste a public image URL or upload below\">"+
     "<div class=\"image-upload-row\"><input type=\"file\" accept=\"image/jpeg,image/png,image/webp,image/gif,image/avif\" data-image-target=\""+esc(name)+"\" aria-label=\"Upload "+esc(label.toLowerCase())+"\">"+
     "<small class=\"upload-status\" data-upload-status=\""+esc(name)+"\">"+esc(hint||"Upload an image or paste a public URL.")+" Images up to 8 MB.</small></div>"+
     "<img class=\"admin-upload-preview\" data-image-preview=\""+esc(name)+"\" src=\""+esc(current)+"\" alt=\"Image preview\" "+(current?"":"hidden")+"></div>";

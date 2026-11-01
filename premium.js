@@ -131,6 +131,7 @@
   }
 
   function addBackToTop() {
+    if (window.matchMedia("(max-width: 760px)").matches) return;
     if (document.querySelector(".moon-back-top")) return;
     const button = document.createElement("button");
     button.type = "button";

@@ -4377,3 +4377,129 @@ html,body{max-width:100%;overflow-x:clip}
   .moon-about-map-head{align-items:flex-start}
   .moon-about-map{height:300px}
 }
+
+
+/* Final mobile ergonomics, safe-area support, and independent dark Admin surfaces. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-width:320px;overflow-x:clip}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+img,svg,video{max-width:100%}
+.admin-shell .moon-live-status[data-status="connected"]{
+  background:#eaf1e8!important;color:#466147!important;border-color:#c5d5c2!important
+}
+.admin-shell[data-admin-theme="dark"] .moon-live-status[data-status="connected"]{
+  background:#25342b!important;color:#d2e8d5!important;border-color:#46644e!important
+}
+.modal-root[data-admin-theme="dark"] .admin-modal{
+  background:#1d251f!important;color:#f0eee7!important;border:1px solid #39473c!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.48)!important;color-scheme:dark
+}
+.modal-root[data-admin-theme="dark"] .modal-heading{border-color:#354238!important}
+.modal-root[data-admin-theme="dark"] .modal-heading h2,
+.modal-root[data-admin-theme="dark"] .modal-heading h3,
+.modal-root[data-admin-theme="dark"] .admin-modal h2,
+.modal-root[data-admin-theme="dark"] .admin-modal h3,
+.modal-root[data-admin-theme="dark"] .admin-modal strong{color:#f0eee7!important}
+.modal-root[data-admin-theme="dark"] .modal-heading .eyebrow,
+.modal-root[data-admin-theme="dark"] .admin-modal p,
+.modal-root[data-admin-theme="dark"] .admin-modal small{color:#aab5a9}
+.modal-root[data-admin-theme="dark"] .admin-modal .field label{color:#d8dfd5!important}
+.modal-root[data-admin-theme="dark"] .admin-modal .field input,
+.modal-root[data-admin-theme="dark"] .admin-modal .field select,
+.modal-root[data-admin-theme="dark"] .admin-modal .field textarea{
+  background:#141c16!important;color:#f2f0e9!important;border-color:#465448!important;
+  color-scheme:dark
+}
+.modal-root[data-admin-theme="dark"] .admin-modal .field input:focus,
+.modal-root[data-admin-theme="dark"] .admin-modal .field select:focus,
+.modal-root[data-admin-theme="dark"] .admin-modal .field textarea:focus{
+  border-color:#c69772!important;box-shadow:0 0 0 3px rgba(198,151,114,.17)!important
+}
+.modal-root[data-admin-theme="dark"] .admin-modal .form-checks,
+.modal-root[data-admin-theme="dark"] .moon-item-form-section,
+.modal-root[data-admin-theme="dark"] .moon-admin-advanced{
+  background:#202a23!important;border-color:#39483d!important;color:#e9eee6!important
+}
+.modal-root[data-admin-theme="dark"] .moon-admin-advanced summary,
+.modal-root[data-admin-theme="dark"] .moon-admin-advanced summary strong{color:#e9eee6!important}
+.modal-root[data-admin-theme="dark"] .moon-admin-advanced summary small{color:#aab5a9!important}
+.modal-root[data-admin-theme="dark"] .moon-item-category-warning{
+  background:#382d21!important;color:#f1d7b8!important;border-color:#bd895d!important
+}
+.modal-root[data-admin-theme="dark"] .admin-modal .button.secondary{
+  background:#2a352d!important;color:#f0eee7!important;border-color:#4a594d!important
+}
+.modal-root[data-admin-theme="dark"] .admin-modal .modal-close{
+  background:#29342d!important;color:#f0eee7!important;border-color:#465448!important
+}
+.admin-shell[data-admin-theme="dark"] .admin-page-loading,
+.admin-shell[data-admin-theme="dark"] .empty-state{
+  background:#202720!important;color:#c9d1c7!important;border-color:#354238!important
+}
+.admin-shell[data-admin-theme="dark"] .admin-content{color:#f0eee7}
+.admin-shell[data-admin-theme="dark"] .moon-admin-utility,
+.admin-shell[data-admin-theme="dark"] .moon-admin-quick-actions{
+  background:#202720!important;color:#e8eee5!important;border-color:#39473c!important
+}
+.admin-shell[data-admin-theme="dark"] .moon-admin-quick-actions button,
+.admin-shell[data-admin-theme="dark"] .moon-admin-quick-actions a{
+  background:#29342d!important;color:#e8eee5!important;border-color:#465448!important
+}
+@media(max-width:760px){
+  .moon-back-top{display:none!important}
+  .site-header{min-height:64px;padding-top:env(safe-area-inset-top,0px)}
+  .site-header .header-right{min-width:0;gap:6px}
+  .moon-mobile-dock{
+    width:min(440px,calc(100vw - 24px));
+    min-height:62px;padding:6px 8px;
+    bottom:calc(8px + env(safe-area-inset-bottom,0px))
+  }
+  .moon-mobile-dock a,.moon-mobile-dock button{min-height:48px}
+  .admin-shell{min-height:100vh;min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+  .admin-main{min-width:0;width:100%;overflow-x:clip}
+  .admin-topbar{min-height:72px;height:auto;padding:12px 14px;gap:10px;align-items:center}
+  .admin-user{gap:7px;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+  .admin-content{width:100%;min-width:0;padding:18px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+  .admin-welcome{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px}
+  .admin-welcome h1{font-size:clamp(28px,7vw,38px);overflow-wrap:anywhere}
+  .admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .metric-card,.admin-card{min-width:0;padding:15px}
+  .admin-card-head{align-items:flex-start;flex-wrap:wrap}
+  .admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .modal-root{align-items:flex-end!important;padding:8px 8px 0!important}
+  .modal-root .modal-backdrop{padding:8px 8px 0!important;align-items:flex-end!important}
+  .modal-root .admin-modal{
+    width:100%!important;max-width:100%!important;max-height:calc(92vh - env(safe-area-inset-top,0px))!important;
+    max-height:calc(92dvh - env(safe-area-inset-top,0px))!important;
+    margin:0!important;padding:20px 16px max(20px,env(safe-area-inset-bottom,0px))!important;
+    border-radius:20px 20px 0 0!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain
+  }
+  .modal-root .moon-item-editor .modal-heading{gap:10px}
+  .modal-root .moon-item-editor .form-grid{grid-template-columns:minmax(0,1fr)!important}
+  .modal-root .admin-modal .form-actions{flex-wrap:wrap}
+  .modal-root .admin-modal .form-actions .button{min-height:44px;flex:1 1 140px}
+  .admin-modal .image-upload-row{flex-wrap:wrap}
+  .admin-modal .upload-status{overflow-wrap:anywhere}
+  .toast{left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));max-width:none}
+  .admin-shell .admin-table-wrap{margin-inline:-4px}
+}
+@media(max-width:390px){
+  .admin-content{padding-inline:11px}
+  .admin-topbar{padding-inline:11px}
+  .admin-topbar-title{font-size:12px}
+  .admin-user{font-size:10px}
+  .admin-metrics{grid-template-columns:minmax(0,1fr)}
+  .moon-mobile-dock{width:calc(100vw - 18px)}
+  .moon-mobile-dock small{font-size:8px}
+  .modal-root .admin-modal{padding-inline:13px!important}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px){
+  .modal-root .admin-modal{max-height:calc(100vh - 12px)!important;max-height:calc(100dvh - 12px)!important}
+  .moon-cup-loader{min-height:100vh;min-height:100dvh;padding-block:12px;gap:5px}
+  .moon-loader-stage{transform:scale(.8);transform-origin:center}
+}
+@supports not (height:100dvh){
+  .admin-shell{min-height:100vh}
+  @media(max-width:760px){.modal-root .admin-modal{max-height:92vh!important}}
+}

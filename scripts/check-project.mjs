@@ -506,4 +506,17 @@ assert.match(app, /input\("mapLongitude","MAP PIN LONGITUDE"/, 'Map longitude mu
 assert.match(app, /Enter both map coordinates, or leave both empty/, 'Map coordinates must be validated as a complete pair.');
 assert.match(app, /map\.directionsUrl/, 'About directions must use the configured map pin.');
 
-console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
+assert.match(app,/MOON_SUPABASE_REQUEST_TIMEOUT_MS = 10000/,'Every Supabase HTTP request must have a firm timeout.');
+assert.match(app,/db: \{ retry:false \}/,'PostgREST retry backoff must not leave admin saves spinning indefinitely.');
+assert.match(app,/data-image-url-target="true"/,'Admin image URL fields must support explicit preview before save.');
+assert.match(app,/await previewAdminImageUrl\(imageInput\)/,'Product saves must wait for a confirmed image preview when a URL is supplied.');
+assert.match(app,/moonClickSubmit/,'Product creation must only submit from the explicit Save Item button.');
+assert.match(app,/CONNECTED':retrying\?'RECONNECTING'/,'Admin must distinguish a working database from a delayed realtime channel.');
+assert.match(app,/if\(deferRender\)void refresh\.then/,'Admin shell must render without waiting for the full catalogue refresh.');
+assert.match(app,/MOON_BOOT_MINIMUM_MS.*1050/,'The first-visit loading intro must stay brief.');
+assert.match(premium,/matchMedia\("\(max-width: 760px\)"\)\.matches\) return/,'Back-to-top control must not be created on phones.');
+assert.match(styles,/\.moon-back-top\{display:none!important\}/,'Back-to-top control must be hidden at phone breakpoints.');
+assert.match(styles,/modal-root\[data-admin-theme="dark"\]/,'Admin modal portals must follow the selected dark theme.');
+assert.match(styles,/env\(safe-area-inset-bottom/,'Phone layouts must respect iOS safe-area insets.');
+assert.match(html,/viewport-fit=cover/,'The viewport must enable safe-area layout on iPhones.');
+console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);
