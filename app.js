@@ -514,6 +514,9 @@ const state = {
   realtimeChannel: null, realtimeTimer: null, realtimeStatus: 'CONNECTING',
   realtimePending: false, hasLiveContent: false, publicLoadError: '',
   menuBookPageIndex: 0, menuImportRows: [], menuImportErrors: [],
+  menuPresentation: (()=>{try{return localStorage.getItem('moon-menu-view')||'';}catch{return '';}})(),
+  adminTheme: (()=>{try{return localStorage.getItem('moon-admin-theme')==='dark'?'dark':'light';}catch{return 'light';}})(),
+  staffRoles: [],
   reviews: [], analyticsEvents: [], adminReviews: [], insightsLoaded: false, insightsLoading: false
 };
 
@@ -1304,12 +1307,41 @@ function renderAdmin() {
   return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${sectionNav}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Live café workspace<br><span style="opacity:.65">${esc(state.profile.role)} access</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user"><span class="moon-live-status" data-moon-live-status data-status="pending">CONNECTING</span>${languageToggle()}<span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role)}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><div class="moon-live-pending" data-moon-live-pending ${state.realtimePending?'':'hidden'}><span>New café changes arrived while you were editing.</span><button type="button" class="button small" data-action="refresh-live">APPLY UPDATES</button></div><nav class="mobile-admin-head">${mobileNav}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
 }
 function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
-const ROLE_RANK=Object.freeze({worker:1,manager:2,owner:3});
-function roleRank(role=state.profile?.role){return ROLE_RANK[role]||0;}
-function canManageContent(){return roleRank()>=ROLE_RANK.manager;}
-function canManageStaff(){return roleRank()>=ROLE_RANK.manager;}
-function sectionsForRole(role=state.profile?.role){return ADMIN_SECTIONS.filter(section=>role!=='worker'||['overview','menu'].includes(section.id));}
+const SECTION_PERMISSIONS=Object.freeze({
+  overview:[],menu:['menu.view','menu.edit','menu.availability'],offers:['offers.edit'],
+  branding:['branding.edit'],content:['content.edit'],tour:['tour.edit'],
+  access:['staff.view'],insights:['analytics.view','reviews.moderate'],codes:['codes.edit']
+});
+function hasPermission(permission,profile=state.profile){
+  const permissions=profile?.permissions||[];
+  return profile?.role==='owner'||permissions.includes('*')||permissions.includes(permission);
+}
+function hasAnyPermission(permissions,profile=state.profile){
+  return profile?.role==='owner'||permissions.some(permission=>hasPermission(permission,profile));
+}
+function roleRank(role=state.profile?.role){
+  if(role==='owner')return 999;
+  return Number(state.staffRoles?.find(entry=>entry.slug===role)?.rank)||Number(state.profile?.rank)||0;
+}
+function roleLabel(role=state.profile?.role){
+  return state.staffRoles?.find(entry=>entry.slug===role)?.label||(role==='owner'?'Owner':role==='manager'?'Manager':role==='worker'?'Worker':role||'Staff');
+}
+function canManageContent(){return hasAnyPermission(['menu.edit','offers.edit','branding.edit','content.edit','tour.edit','analytics.view','reviews.moderate','codes.edit']);}
+function canManageStaff(){return hasPermission('staff.view');}
+function sectionsForRole(role=state.profile?.role){
+  const profile=role===state.profile?.role?state.profile:{role,permissions:state.staffRoles?.find(entry=>entry.slug===role)?.permissions||[]};
+  return ADMIN_SECTIONS.filter(section=>section.id==='overview'||hasAnyPermission(SECTION_PERMISSIONS[section.id]||[],profile));
+}
 function canAccessAdminSection(section,role=state.profile?.role){return sectionsForRole(role).some(item=>item.id===section);}
+async function loadStaffRoles(){
+  if(!client||!state.session)return [];
+  const {data,error}=await client.from('staff_roles').select('slug,label,rank,permissions,is_system,is_active').order('rank',{ascending:false});
+  if(error)throw error;
+  state.staffRoles=data||[];
+  const current=state.staffRoles.find(role=>role.slug===state.profile?.role&&role.is_active);
+  if(current&&state.profile)state.profile={...state.profile,role_label:current.label,rank:Number(current.rank),permissions:current.permissions||[]};
+  return state.staffRoles;
+}
 function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"],#app form[data-moon-saving="true"],.modal-root form[data-moon-saving="true"]'));}
 function updateLiveStatusUI(){
   const target=document.querySelector('[data-moon-live-status]');
