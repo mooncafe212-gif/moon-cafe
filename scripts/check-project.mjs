@@ -443,7 +443,7 @@ assert.match(styles, /\.moon-credit-developer\{/, 'The Nova Studioz credit must 
 
 
 assert.match(styles, /\.moon-loader-frame\{[\s\S]*animation:moon-drink-reveal 2\.52s/, 'Each loader drink frame must be visible and animated on the same timed cycle.');
-assert.doesNotMatch(styles, /\.moon-loader-frame\{display:none!important;animation:none!important;opacity:0!important\}/, 'No later CSS rule may hide all drink frames by default.');
+assert.match(styles, /\.moon-loader-frame\{display:flex!important;animation:moon-drink-reveal 2\.52s/, 'The normal loader rules must display all six animated drink layers.');
 assert.match(styles, /@media\(min-width:761px\)\{[\s\S]*\.moon-mobile-dock\{display:none!important\}/, 'Desktop must use the horizontal header navigation rather than the phone dock.');
 
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
