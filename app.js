@@ -1835,6 +1835,20 @@ function renderModal() {
         </div>
       </section>
     </div>`;
+  } else if (state.modal.type==='connect') {
+    const s=state.settings||{},socials=socialLinks(s);
+    const contacts=[
+      s.whatsapp?\`<a class="moon-connect-link" href="\${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><b>Message MOON ↗</b></a>\`:'',
+      s.phone?\`<a class="moon-connect-link" href="tel:\${esc(String(s.phone).replace(/[^+\\d]/g,''))}"><span>Phone</span><b>\${esc(s.phone)}</b></a>\`:'',
+      s.contactEmail?\`<a class="moon-connect-link" href="mailto:\${esc(s.contactEmail)}"><span>Email</span><b>\${esc(s.contactEmail)}</b></a>\`:''
+    ].filter(Boolean).join('');
+    html=\`<div class="modal-backdrop moon-connect-backdrop" data-action="close-modal"><section class="moon-connect-sheet" role="dialog" aria-modal="true" aria-labelledby="moon-connect-title" data-stop-close>
+      <button class="modal-close" data-action="close-modal" aria-label="Close">×</button><span class="eyebrow">STAY IN TOUCH</span><h2 id="moon-connect-title" class="serif">A little closer to MOON.</h2><p>Find our latest updates, ask us a question, or plan your next visit.</p>
+      \${socials?\`<nav class="moon-connect-socials" aria-label="MOON social channels">\${socials}</nav>\`:''}
+      \${contacts?\`<div class="moon-connect-contacts">\${contacts}</div>\`:''}
+      \${!socials&&!contacts?'<p class="moon-connect-empty">Our contact channels will appear here soon.</p>':''}
+      <a class="button full" href="/visit" data-link>VISIT DETAILS ↗</a>
+    </section></div>\`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
@@ -2481,7 +2495,25 @@ document.addEventListener('click', async event => {
   const button=event.target.closest('[data-action]'); if(!button)return;
   const action=button.dataset.action;
   try {
-    if(action==='refresh-content') { button.disabled=true; await loadContent(); render(); button.disabled=false; }
+    if(action==='mobile-search') {
+      if(state.route!=='/menu')setRoute('/menu');
+      requestAnimationFrame(()=>$('#menu-search')?.focus({preventScroll:true}));
+    }
+    else if(action==='open-connect') { state.modal={type:'connect'};renderModal();$('.moon-connect-sheet .modal-close')?.focus(); }
+    else if(action==='menu-view') {
+      state.menuPresentation=button.dataset.view==='book'?'book':'quick';
+      try{localStorage.setItem('moon-menu-view',state.menuPresentation);}catch{}
+      updateMenuResults();
+      $('.moon-menu-view-switch [data-view]').forEach(node=>node.classList.toggle('active',node.dataset.view===state.menuPresentation));
+    }
+    else if(action==='admin-theme') {
+      state.adminTheme=state.adminTheme==='dark'?'light':'dark';
+      try{localStorage.setItem('moon-admin-theme',state.adminTheme);}catch{}
+      const shell=$('.admin-shell');if(shell)shell.dataset.adminTheme=state.adminTheme;
+      button.textContent=state.adminTheme==='dark'?'LIGHT MODE ☼':'DARK MODE ◐';
+    }
+    else if(action==='delete-staff-role') await deleteStaffRole(button.dataset.slug);
+    else if(action==='refresh-content') { button.disabled=true; await loadContent(); render(); button.disabled=false; }
     else if(action==='refresh-live') { if(isDirtyAdminForm()){toast('Save or close your current edit before applying live changes.','error');return;} await loadAdminData({silent:false,renderAfter:true}); if(state.adminSection==='access'){await Promise.all([loadProfiles(),loadAudit()]);} }
     else if(action==='reload-team') { await Promise.all([loadProfiles(),loadAudit()]); }
     else if(action==='toggle-availability') { const nextAvailable=button.dataset.available!=='true';button.disabled=true;try{await setItemAvailability(button.dataset.id,nextAvailable);}finally{button.disabled=false;} }
@@ -2561,6 +2593,18 @@ document.addEventListener('input', event => {
 document.addEventListener('submit', async event => {
   const form=event.target;
   if(!(form instanceof HTMLFormElement))return;
+  if(form.classList.contains('staff-role-create-form')){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{await createStaffRole(form);}catch(error){toast(error.message||'Unable to create rank.','error');}
+    finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}
+    return;
+  }
+  if(form.classList.contains('staff-role-edit-form')){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{await saveStaffRoleDefinition(form);}catch(error){toast(error.message||'Unable to save rank.','error');}
+    finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}
+    return;
+  }
   if(form.id==='customer-review-form'){
     event.preventDefault();
     const feedback=$('#review-feedback');
