@@ -514,6 +514,9 @@ const state = {
   realtimeChannel: null, realtimeTimer: null, realtimeStatus: 'CONNECTING',
   realtimePending: false, hasLiveContent: false, publicLoadError: '',
   menuBookPageIndex: 0, menuImportRows: [], menuImportErrors: [],
+  menuPresentation: (()=>{try{return localStorage.getItem('moon-menu-view')||'';}catch{return '';}})(),
+  adminTheme: (()=>{try{return localStorage.getItem('moon-admin-theme')==='dark'?'dark':'light';}catch{return 'light';}})(),
+  staffRoles: [],
   reviews: [], analyticsEvents: [], adminReviews: [], insightsLoaded: false, insightsLoading: false
 };
 
@@ -860,14 +863,53 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
-    <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/about" data-link class="${active==='about'?'active':''}">Our story</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-controls="main-nav" aria-expanded="false">☰</button></div></header>`;
+  return `${announcementBar()}<header class="site-header" data-moon-site-header>${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
+    <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}</div></header>`;
+}function socialLinks(settings=state.settings){
+  const destinations=[
+    ['facebook','Facebook',settings.facebook,'f'],['messenger','Messenger',settings.messenger,'✉'],
+    ['instagram','Instagram',settings.instagram,'◎'],['tiktok','TikTok',settings.tiktok,'♪'],
+    ['youtube','YouTube',settings.youtube,'▶'],['snapchat','Snapchat',settings.snapchat,'◉'],['xSocial','X',settings.xSocial,'𝕏']
+  ].filter(([,label,url])=>String(url||'').trim()&&safeExternal(url)!=='#');
+  return destinations.map(([key,label,url,icon])=>`<a class="moon-social-link social-${key}" href="${esc(safeExternal(url))}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}"><span aria-hidden="true">${icon}</span><small>${label}</small></a>`).join('');
 }
 function footer() {
   const s=localizedSettings(state.settings);
   const address=publicVisitDetail(s.address);
-  return `<footer class="site-footer"><div class="footer-main"><div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p></div><div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/about" data-link>Our story</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div><div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.phone?`<a href="tel:${esc(s.phone.replace(/[^+\\d]/g,''))}">${esc(s.phone)}</a>`:''}${s.instagram?`<a href="${esc(safeExternal(s.instagram))}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>`:''}${s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div></footer>`;
+  const socials=socialLinks(s);
+  const contacts=[
+    s.phone?`<a href="tel:${esc(String(s.phone).replace(/[^+\\d]/g,''))}">${esc(s.phone)}</a>`:'',
+    s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:'',
+    s.contactEmail?`<a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a>`:''
+  ].filter(Boolean).join('');
+  return `<footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>${socials?`<nav class="moon-footer-socials" aria-label="MOON social channels">${socials}</nav>`:''}</div>
+      <div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
+      <div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.openingHours?`<p>${esc(s.openingHours)}</p>`:''}${contacts}</div>
+    </div>
+    <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div>
+    <div class="moon-credits" aria-label="MOON credits">
+      <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
+      <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
+      <a class="moon-credit-developer" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Developed by Nova Studioz. Open Nova Studioz on Instagram.">
+        <span>DEVELOPED BY</span><strong>Nova <i>Studioz</i></strong><small>DESIGN · DIGITAL · EXPERIENCE</small><b aria-hidden="true">↗</b>
+      </a>
+    </div>
+  </footer>`;
+}
+function mobileBottomNavigation(){
+  if(state.route.startsWith('/moon-control'))return '';
+  const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
+  const reserveHref=whatsapp?`https://wa.me/${whatsapp}?text=${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}`:'/visit';
+  const reserveLink=whatsapp?` target="_blank" rel="noopener noreferrer"`:' data-link';
+  return `<nav class="moon-mobile-dock" aria-label="Quick navigation">
+    <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
+    <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
+    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reservations</small></a>
+    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Account</small></button>
+  </nav>`;
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -981,6 +1023,27 @@ function menuBookPageMarkup(page,index,total,settings,pages) {
     ${footer}
   </article>`;
 }
+function menuQuickGrid(items=visibleMenuItems()){
+  const groups=state.categories.map(category=>({
+    category,
+    items:items.filter(item=>item.category_id===category.id||item.category_slug===category.slug)
+  })).filter(group=>group.items.length);
+  if(!groups.length&&items.length)groups.push({category:{name:state.language==='ar'?'القائمة':'Menu'},items});
+  if(!items.length)return `<div class="moon-quick-empty"><span aria-hidden="true">◐</span><h2>${state.language==='ar'?'لا توجد أصناف متاحة الآن':'Nothing on the menu just yet.'}</h2><p>${state.language==='ar'?'جرّب قسمًا آخر أو عد لاحقًا.':'Try another category or check back soon.'}</p></div>`;
+  return `<div class="moon-quick-menu">${groups.map(group=>`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} ${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">${group.items.map(item=>{
+    const name=localizedContent(item,'name','name_ar'),description=localizedContent(item,'description','description_ar');
+    return `<button type="button" class="moon-quick-product" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc('View '+name+' details')}">
+      <span class="moon-quick-image">${productVisual(item,name)}</span>
+      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${esc(menuBookPrice(item))}<i>DETAILS ↗</i></span></span>
+    </button>`;
+  }).join('')}</div></section>`).join('')}</div>`;
+}
+function menuDisplayMarkup(items=visibleMenuItems()){
+  const fallback=window.matchMedia('(max-width:760px)').matches?'quick':'book';
+  const view=state.menuPresentation==='quick'||state.menuPresentation==='book'?state.menuPresentation:fallback;
+  return view==='quick'?menuQuickGrid(items):menuBookMarkup(items);
+}
+
 function menuBookMarkup(items=visibleMenuItems()) {
   const pages=menuBookPages(items);
   const maxIndex=Math.max(0,pages.length-1);
@@ -1072,7 +1135,7 @@ function productGrid(items, emptyText='No menu items to show yet.') {
 function updateMenuResults() {
   const visible=visibleMenuItems();
   const results=$('#menu-results');
-  if(results){state.menuBookPageIndex=0;results.innerHTML=menuBookMarkup(visible);}
+  if(results){state.menuBookPageIndex=0;results.innerHTML=menuDisplayMarkup(visible);}
   const count=$('.menu-result-count');
   if(count)count.textContent=state.language==='ar'
     ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
@@ -1119,7 +1182,6 @@ function homePage() {
   return `${header('home')}${sampleNotice()}<main class="moon-home-page"><section class="home-hero"><div class="hero-copy"><div class="eyebrow">${esc(s.tagline || DEFAULT_SETTINGS.tagline)}</div><h1 class="serif">${esc(s.heroTitle||DEFAULT_SETTINGS.heroTitle).replace(/\s+/, ' ')}</h1><p>${esc(s.heroDescription||DEFAULT_SETTINGS.heroDescription)}</p><div class="hero-actions"><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a><a class="button secondary" href="/offers" data-link>SEE THE OFFERS</a></div><div class="hero-note"><span class="tiny-dots"><i></i><i></i><i></i></span><span>${esc(s.heroNote||DEFAULT_SETTINGS.heroNote)}</span></div></div><div class="hero-visual"><div class="hero-photo" style="background-image:url('${esc(safeImage(s.heroImage))}')"></div><div class="hero-orbit"></div><div class="hero-caption"><strong>${esc(s.heroCaptionTitle||DEFAULT_SETTINGS.heroCaptionTitle)}</strong><small>${esc(s.heroCaptionSub||DEFAULT_SETTINGS.heroCaptionSub)}</small></div><div class="floating-stamp">A LITTLE<br>MORE <span>${esc(s.heroStamp||'MOON')}</span><br>MOON</div></div></section><div class="intro-strip"><div><span class="symbol">◐</span><span>${esc(s.introOne||DEFAULT_SETTINGS.introOne)}</span></div><div><span class="symbol">✳</span><span>${esc(s.introTwo||DEFAULT_SETTINGS.introTwo)}</span></div><div><span class="symbol">⌁</span><span>${esc(s.introThree||DEFAULT_SETTINGS.introThree)}</span></div></div>
   <section class="section"><div class="section-head"><div><div class="eyebrow">${esc(s.homeMenuEyebrow||DEFAULT_SETTINGS.homeMenuEyebrow)}</div><h2 class="serif">${esc(s.homeMenuTitle||DEFAULT_SETTINGS.homeMenuTitle).replace(/\n/g,'<br>')}</h2></div><div><p>${esc(s.homeMenuDescription||DEFAULT_SETTINGS.homeMenuDescription)}</p><a class="text-link" href="/menu" data-link style="margin-top:20px">VIEW THE FULL MENU <span>↗</span></a></div></div>${productGrid(picks,'Add published menu items from the admin dashboard to feature them here.')}</section>
   ${firstOffer?`<section class="offer-band"><div class="offer-band-image" style="background-image:url('${esc(safeImage(firstOffer.image_url))}')"></div><div class="offer-band-copy"><div class="eyebrow">A LITTLE SOMETHING EXTRA</div><h2 class="serif">${esc(firstOffer.title)}</h2><p>${esc(firstOffer.description)}</p><div class="offer-code">${esc(firstOffer.offer_price!=null?money(firstOffer.offer_price):'MADE FOR YOUR NEXT PAUSE')}</div><a class="button" href="/offers" data-link>DISCOVER THE OFFER <span>↗</span></a></div></section>`:`<section class="offer-band"><div class="offer-band-image"></div><div class="offer-band-copy"><div class="eyebrow">THE GOOD THINGS</div><h2 class="serif">Something special<br>is always brewing.</h2><p>Check back for seasonal favourites and thoughtful little combinations from MOON.</p><a class="button" href="/offers" data-link>EXPLORE OFFERS <span>↗</span></a></div></section>`}
-  <section class="section"><div class="story-grid"><div class="story-image" role="img" aria-label="A warm, welcoming café interior" style="background-image:url(&quot;${esc(safeImage(s.aboutImage))}&quot;)"></div><div class="story-copy"><div class="eyebrow">${esc(s.homeStoryEyebrow||DEFAULT_SETTINGS.homeStoryEyebrow)}</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p><a class="button secondary" href="/about" data-link>GET TO KNOW MOON <span>↗</span></a><div class="quote-block"><p>“${esc(s.homeQuote||DEFAULT_SETTINGS.homeQuote)}”</p></div></div></div></section>
   <section class="visit-band"><div class="visit-copy"><div class="eyebrow">${esc(s.homeVisitEyebrow||DEFAULT_SETTINGS.homeVisitEyebrow)}</div><h2 class="serif">${esc(s.homeVisitTitle||DEFAULT_SETTINGS.homeVisitTitle).replace(/\n/g,'<br>')}</h2><div class="visit-meta"><div><b>FIND US</b><span>${esc(address||'Our address will be added soon.')}</span></div><div><b>HOURS</b><span>${esc(openingHours||'Opening hours will be added soon.')}</span></div></div><a class="button" href="/visit" data-link>PLAN YOUR VISIT <span>↗</span></a></div><div class="visit-image" role="img" aria-label="Coffee and café atmosphere" style="background-image:url(&quot;${esc(safeImage(s.visitImage))}&quot;)"></div></section></main>${footer()}`;
 }
 function menuPage() {
@@ -1130,7 +1192,7 @@ function menuPage() {
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
     <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
-      ${categoryPills()}<div id="menu-results" aria-live="polite">${menuBookMarkup(visible)}</div>
+      ${categoryPills()}<div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK MENU</button><button type="button" data-action="menu-view" data-view="book" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
     </div>
   </section></main>${footer()}`;
 }
@@ -1138,7 +1200,6 @@ function offersPage() {
   const s=localizedSettings(state.settings);
   const offers=liveOffers(); const codes=livePromoCodes(); return `${header('offers')}${sampleNotice()}<main class="moon-offers-page"><section class="page-hero"><div class="eyebrow">${esc(s.offersPageEyebrow||DEFAULT_SETTINGS.offersPageEyebrow)}</div><h1 class="serif">${esc(s.offersPageTitle||DEFAULT_SETTINGS.offersPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.offersPageIntro||DEFAULT_SETTINGS.offersPageIntro)}</p></section><section class="section offer-list-section">${offers.length?`<div class="offer-grid">${offers.map(offerCard).join('')}</div>`:`<div class="empty-state"><span>✳</span><h3>Nothing to announce just yet</h3><p>When there's a new MOON offer, you'll find it here. For now, take a look at the menu.</p><a href="/menu" data-link class="button secondary">EXPLORE MENU <span>↗</span></a></div>`} </section>${codes.length?`<section class="section promo-codes-section"><div class="section-head"><div><div class="eyebrow">A LITTLE EXTRA</div><h2 class="serif">Codes to know.</h2></div><p>Show these codes when ordering directly with the café. Online checkout and automatic redemption are not enabled.</p></div><div class="promo-code-grid">${codes.map(promoCodeCard).join('')}</div></section>`:''}</main>${footer()}`;
 }
-function aboutPage() { const s=localizedSettings(state.settings); return `${header('about')}${sampleNotice()}<main class="moon-about-page"><section class="page-hero"><div class="eyebrow">${esc(s.aboutPageEyebrow||DEFAULT_SETTINGS.aboutPageEyebrow)}</div><h1 class="serif">${esc(s.aboutPageTitle||DEFAULT_SETTINGS.aboutPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p></section><section class="section"><div class="page-split"><div class="page-photo" style="background-image:url(&quot;${esc(safeImage(s.aboutPageImage))}&quot;)"></div><div class="page-copy"><div class="eyebrow">${esc(s.homeStoryEyebrow||DEFAULT_SETTINGS.homeStoryEyebrow)}</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>${esc(s.aboutPageBody||DEFAULT_SETTINGS.aboutPageBody)}</p><p>${esc((s.aboutPageSecondParagraph||DEFAULT_SETTINGS.aboutPageSecondParagraph).replace(/MOON/g,s.brandName||'MOON'))}</p><a class="button" href="/menu" data-link>FIND YOUR FAVOURITE <span>↗</span></a></div></div></section><section class="section"><div class="quote-block"><p>“${esc(s.aboutPageQuote||DEFAULT_SETTINGS.aboutPageQuote)}”</p></div></section></main>${footer()}`; }
 function visitPage() {
   const s=localizedSettings(state.settings);
   const address=publicVisitDetail(s.address);
@@ -1184,7 +1245,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
     ? {coffee:'قهوة',juice:'عصير طازج',smoothie:'سموذي',tea:'شاي',iced:'مشروبات مثلجة',shake:'ميلك شيك'}
     : {coffee:'Coffee',juice:'Fresh juice',smoothie:'Smoothie',tea:'Tea',iced:'Iced drinks',shake:'Milkshake'};
   const drinkFrames=Object.entries(icons)
-    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.4}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
+    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.6}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
     .join('');
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
@@ -1198,7 +1259,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 420;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1500;
 const MOON_BOOT_EXIT_MS = 180;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
@@ -1238,7 +1299,7 @@ async function dismissMoonBootLoader() {
 
 function renderPublic() {
   switch(state.route) {
-    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
+    case '/': return homePage(); case '/about': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
     default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
   }
 }
@@ -1246,7 +1307,7 @@ function render() {
   applyBranding();
   const app=$('#app');
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
-  else app.innerHTML=renderPublic();
+  else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
@@ -1301,15 +1362,44 @@ function renderAdmin() {
   const section=ADMIN_SECTIONS.find(item=>item.id===state.adminSection)||ADMIN_SECTIONS[0];
   const sectionNav=allowed.map(item=>`<button type="button" data-action="admin-nav" data-section="${item.id}" class="${item.id===state.adminSection?'active':''}"><span class="nav-icon">${item.icon}</span>${esc(item.label)}</button>`).join('');
   const mobileNav=allowed.map(item=>`<button type="button" data-action="admin-nav" data-section="${item.id}" class="${item.id===state.adminSection?'active':''}">${esc(item.label)}</button>`).join('');
-  return `<div class="admin-shell"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${sectionNav}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Live café workspace<br><span style="opacity:.65">${esc(state.profile.role)} access</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user"><span class="moon-live-status" data-moon-live-status data-status="pending">CONNECTING</span>${languageToggle()}<span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(state.profile.role)}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><div class="moon-live-pending" data-moon-live-pending ${state.realtimePending?'':'hidden'}><span>New café changes arrived while you were editing.</span><button type="button" class="button small" data-action="refresh-live">APPLY UPDATES</button></div><nav class="mobile-admin-head">${mobileNav}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
+  return `<div class="admin-shell" data-admin-theme="${state.adminTheme}"><aside class="admin-sidebar">${brandBlock('admin-brand')}<div class="admin-label">WORKSPACE</div><nav class="admin-nav" aria-label="Admin navigation">${sectionNav}</nav><div class="admin-sidebar-bottom">MOON CONTROL<br>Live café workspace<br><span style="opacity:.65">${esc(roleLabel())} access</span></div></aside><div class="admin-main"><div class="admin-topbar"><div><div class="admin-breadcrumb">MOON CONTROL / ${esc(section.label.toUpperCase())}</div><div class="admin-topbar-title">${esc(section.label)}</div></div><div class="admin-user"><span class="moon-live-status" data-moon-live-status data-status="pending">CONNECTING</span>${languageToggle()}<button type="button" class="button ghost small admin-theme-toggle" data-action="admin-theme">${state.adminTheme==='dark'?'LIGHT MODE ☼':'DARK MODE ◐'}</button><span class="admin-avatar">${esc((state.profile.display_name||state.session.user.email||'M').slice(0,1).toUpperCase())}</span><span><strong>${esc(state.profile.display_name||'MOON Team')}</strong><br><small style="color:#89877d">${esc(roleLabel())}</small></span><button class="button ghost small" data-action="sign-out">Sign out</button></div></div><div class="moon-live-pending" data-moon-live-pending ${state.realtimePending?'':'hidden'}><span>New café changes arrived while you were editing.</span><button type="button" class="button small" data-action="refresh-live">APPLY UPDATES</button></div><nav class="mobile-admin-head">${mobileNav}</nav><main class="admin-content">${renderAdminSection(state.adminSection)}</main></div></div>`;
 }
 function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
-const ROLE_RANK=Object.freeze({worker:1,manager:2,owner:3});
-function roleRank(role=state.profile?.role){return ROLE_RANK[role]||0;}
-function canManageContent(){return roleRank()>=ROLE_RANK.manager;}
-function canManageStaff(){return roleRank()>=ROLE_RANK.manager;}
-function sectionsForRole(role=state.profile?.role){return ADMIN_SECTIONS.filter(section=>role!=='worker'||['overview','menu'].includes(section.id));}
+const SECTION_PERMISSIONS=Object.freeze({
+  overview:[],menu:['menu.view','menu.edit','menu.availability'],offers:['offers.edit'],
+  branding:['branding.edit'],content:['content.edit'],tour:['tour.edit'],
+  access:['staff.view'],insights:['analytics.view','reviews.moderate'],codes:['codes.edit']
+});
+function hasPermission(permission,profile=state.profile){
+  const permissions=profile?.permissions||[];
+  return profile?.role==='owner'||permissions.includes('*')||permissions.includes(permission);
+}
+function hasAnyPermission(permissions,profile=state.profile){
+  return profile?.role==='owner'||permissions.some(permission=>hasPermission(permission,profile));
+}
+function roleRank(role=state.profile?.role){
+  if(role==='owner')return 999;
+  return Number(state.staffRoles?.find(entry=>entry.slug===role)?.rank)||Number(state.profile?.rank)||0;
+}
+function roleLabel(role=state.profile?.role){
+  return state.staffRoles?.find(entry=>entry.slug===role)?.label||(role==='owner'?'Owner':role==='manager'?'Manager':role==='worker'?'Worker':role||'Staff');
+}
+function canManageContent(){return hasAnyPermission(['menu.edit','offers.edit','branding.edit','content.edit','tour.edit','analytics.view','reviews.moderate','codes.edit']);}
+function canManageStaff(){return hasPermission('staff.view');}
+function sectionsForRole(role=state.profile?.role){
+  const profile=role===state.profile?.role?state.profile:{role,permissions:state.staffRoles?.find(entry=>entry.slug===role)?.permissions||[]};
+  return ADMIN_SECTIONS.filter(section=>section.id==='overview'||hasAnyPermission(SECTION_PERMISSIONS[section.id]||[],profile));
+}
 function canAccessAdminSection(section,role=state.profile?.role){return sectionsForRole(role).some(item=>item.id===section);}
+async function loadStaffRoles(){
+  if(!client||!state.session)return [];
+  const {data,error}=await client.from('staff_roles').select('slug,label,rank,permissions,is_system,is_active').order('rank',{ascending:false});
+  if(error)throw error;
+  state.staffRoles=data||[];
+  const current=state.staffRoles.find(role=>role.slug===state.profile?.role&&role.is_active);
+  if(current&&state.profile)state.profile={...state.profile,role_label:current.label,rank:Number(current.rank),permissions:current.permissions||[]};
+  return state.staffRoles;
+}
 function isDirtyAdminForm(){return Boolean(document.querySelector('#app form[data-moon-dirty="true"],.modal-root form[data-moon-dirty="true"],#app form[data-moon-saving="true"],.modal-root form[data-moon-saving="true"]'));}
 function updateLiveStatusUI(){
   const target=document.querySelector('[data-moon-live-status]');
@@ -1339,7 +1429,7 @@ function subscribeToLiveUpdates(){
   let channel=client.channel(isStaff?'moon-live-staff-sync':'moon-live-public-sync');
   // One public-safe version row broadcasts menu/page changes, including unpublishing and deletes.
   channel=channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'site_live_version'},()=>queueLiveRefresh());
-  if(isStaff&&canManageContent()){
+  if(isStaff&&hasAnyPermission(['branding.edit','content.edit'])){
     channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'site_settings_drafts'},()=>queueLiveRefresh());
   }
   if(isStaff){
@@ -1358,6 +1448,7 @@ function subscribeToLiveUpdates(){
       }
       const priorRole=state.profile?.role;
       state.profile=data;
+      await loadStaffRoles();
       if(priorRole!==data.role&&!canAccessAdminSection(state.adminSection)){
         state.adminSection='overview';
         history.replaceState({},'','/moon-control');
@@ -1390,8 +1481,8 @@ function renderAdminLogin(message='') {
 }
 function adminOverview() {
   const activeOffers=liveOffers().length;
-  if(state.profile?.role==='worker'){
-    return `<div class="admin-welcome"><div><h1>Welcome to MOON, ${esc((state.profile.display_name||'team').split(' ')[0])}.</h1><p>Your team workspace is ready. You can check the menu and update item availability.</p></div><span class="moon-rank-pill rank-worker">worker</span></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Items you can update</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Current café offers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick shift actions</h2><p>Availability changes are shared with the public menu automatically.</p></div></div><div class="admin-list-row"><div><h3>Update menu availability</h3><p>Mark a published item available or unavailable for customers.</p></div><button class="button" data-action="admin-nav" data-section="menu">OPEN MENU ↗</button></div></section><section class="admin-card"><h2>Your permissions</h2><p>Workers can update availability only. Prices, menu details, offers, branding and team access are managed by a manager or owner.</p></section>`;
+  if(!canManageContent()&&!canManageStaff()){
+    return `<div class="admin-welcome"><div><h1>Welcome to MOON, ${esc((state.profile.display_name||'team').split(' ')[0])}.</h1><p>Your team workspace is ready. ${hasPermission('menu.availability')?'You can update menu availability.':'You have read-only access.'}</p></div><span class="moon-rank-pill">${esc(roleLabel())}</span></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Items you can update</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Current café offers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu workspace</h2><p>${hasPermission('menu.availability')?'Availability changes are shared with the public menu automatically.':'Browse the products available to the public.'}</p></div></div><div class="admin-list-row"><div><h3>${hasPermission('menu.availability')?'Update menu availability':'View the menu'}</h3><p>${hasPermission('menu.availability')?'Mark a published item available or unavailable for customers.':'Review published products and customer-facing prices.'}</p></div><button class="button" data-action="admin-nav" data-section="menu">OPEN MENU ↗</button></div></section><section class="admin-card"><h2>Your permissions</h2><p>Your access is defined by the permissions assigned to the ${esc(roleLabel())} rank. Other sections remain hidden until your rank is granted access.</p></section>`;
   }
   const settings=state.settings||{};
   const missingCafeDetails=[
@@ -1409,7 +1500,17 @@ function adminOverview() {
     ? activeOffers+' offer'+(activeOffers===1?' is':'s are')+' currently published and in date.'
     : 'No offers are currently active and public. Add only offers with confirmed prices, dates and terms.';
   const finishTitle=missingCafeDetails.length||!activeOffers?'Launch finishing touches':'Public details are in good shape';
-  return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>${finishTitle}</h2><p>Your live catalogue currently includes ${state.items.length} menu items across ${state.categories.length} categories.</p></div></div><div class="notice">${esc(detailsMessage)} ${esc(offersMessage)}</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">EDIT CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
+  const quickActions=[
+    hasPermission('menu.edit')?'<div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div>':'',
+    hasPermission('offers.edit')?'<div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div>':'',
+    hasPermission('branding.edit')?'<div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div>':''
+  ].filter(Boolean).join('');
+  const finishActions=[
+    hasPermission('content.edit')?'<button class="button secondary small" data-action="admin-nav" data-section="content">EDIT CAFÉ DETAILS</button>':'',
+    hasPermission('offers.edit')?'<button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS</button>':'',
+    hasPermission('branding.edit')?'<button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button>':''
+  ].filter(Boolean).join('');
+  return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list">${quickActions||'<p class="moon-permission-empty">No quick actions have been assigned to your rank yet.</p>'}</div></section><section class="admin-card"><div class="admin-card-head"><div><h2>${finishTitle}</h2><p>Your live catalogue currently includes ${state.items.length} menu items across ${state.categories.length} categories.</p></div></div><div class="notice">${esc(detailsMessage)} ${esc(offersMessage)}</div><div class="form-actions">${finishActions}</div></section>`;
 }
 function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
 
@@ -1445,8 +1546,9 @@ function menuBulkImportPanel() {
   </section>`;
 }
 function adminMenu() {
-  const manager=canManageContent();
-  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><span class="table-thumb moon-admin-product-art">${productVisual(item)} </span><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
+  const manager=hasPermission('menu.edit');
+  const canToggleAvailability=hasPermission('menu.availability');
+  return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Keep every item, price and detail accurate across MOON.':'Check published drinks and update availability for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD MENU ITEM</button>':'<span class="status">Worker controls</span>'}</div><section class="admin-card"><div class="admin-card-head"><div><h2>Your menu</h2><p>${state.items.length} published menu items loaded. ${manager?'Manage categories and item details below.':'Availability changes appear on the public menu live.'}</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div><div class="admin-tabs"><button class="admin-tab active" data-action="admin-menu-filter" data-filter="all">All items</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="published">Published</button><button class="admin-tab" data-action="admin-menu-filter" data-filter="unavailable">Unavailable</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${state.items.map(item=>`<tr><td><div class="table-product"><span class="table-thumb moon-admin-product-art">${productVisual(item)} </span><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td><td>${esc(localizedContent(state.categories.find(category=>category.id===item.category_id)||state.categories.find(category=>category.slug===item.category_slug),'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td><td>${esc(item.variants?.length?`From ${money(Math.min(...item.variants.map(variant=>Number(variant.price))))}`:money(item.base_price,item.currency))}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${manager?`<button class="button ghost small" data-action="edit-item" data-id="${esc(item.id)}">EDIT</button> <button class="confirm-delete" data-action="delete-item" data-id="${esc(item.id)}">DELETE</button>`:canToggleAvailability?`<button class="button ${item.is_available?'secondary':'small'}" data-action="toggle-availability" data-id="${esc(item.id)}" data-available="${item.is_available!==false?'true':'false'}">${item.is_available!==false?'MARK UNAVAILABLE':'MARK AVAILABLE'}</button>`:'<span class="status">VIEW ONLY</span>'}</td></tr>`).join('')||'<tr><td colspan="5">No published menu items are available.</td></tr>'}</tbody></table></div></section>${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} items</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
 }
 function adminOffers() {
   const offers=state.offers;
@@ -1592,14 +1694,18 @@ function settingsFields(settings, group) {
     input("heroCaptionTitle","HERO IMAGE CAPTION","Stay for the moment.")+input("heroCaptionTitleAr","HERO IMAGE CAPTION · ARABIC")+input("heroCaptionSub","HERO CAPTION SMALL LINE","MADE THOUGHTFULLY, ALWAYS")+input("heroCaptionSubAr","HERO CAPTION SMALL LINE · ARABIC")+input("heroStamp","HERO STAMP","MOON")+
     input("introOne","HOMEPAGE FEATURE 1","First small feature")+input("introOneAr","HOMEPAGE FEATURE 1 · ARABIC")+input("introTwo","HOMEPAGE FEATURE 2","Second small feature")+input("introTwoAr","HOMEPAGE FEATURE 2 · ARABIC")+input("introThree","HOMEPAGE FEATURE 3","Third small feature")+input("introThreeAr","HOMEPAGE FEATURE 3 · ARABIC")+
     input("homeMenuEyebrow","HOMEPAGE MENU SMALL HEADING")+area("homeMenuTitle","HOMEPAGE MENU HEADING","New line creates a line break")+area("homeMenuTitleAr","HOMEPAGE MENU HEADING · ARABIC")+area("homeMenuDescription","HOMEPAGE MENU DESCRIPTION")+area("homeMenuDescriptionAr","HOMEPAGE MENU DESCRIPTION · ARABIC")+
-    input("homeStoryEyebrow","HOMEPAGE STORY LABEL")+input("homeStoryEyebrowAr","HOMEPAGE STORY LABEL · ARABIC")+area("aboutTitle","ABOUT HEADING")+area("aboutTitleAr","ABOUT HEADING · ARABIC")+area("aboutText","ABOUT SHORT DESCRIPTION")+area("aboutTextAr","ABOUT SHORT DESCRIPTION · ARABIC")+img("aboutImage","HOMEPAGE STORY IMAGE")+area("homeQuote","HOMEPAGE QUOTE")+area("homeQuoteAr","HOMEPAGE QUOTE · ARABIC")+
+    
     input("homeVisitEyebrow","HOMEPAGE VISIT LABEL")+input("homeVisitEyebrowAr","HOMEPAGE VISIT LABEL · ARABIC")+area("homeVisitTitle","HOMEPAGE VISIT HEADING")+area("homeVisitTitleAr","HOMEPAGE VISIT HEADING · ARABIC")+img("visitImage","HOMEPAGE VISIT IMAGE")+
     input("menuPageEyebrow","MENU PAGE SMALL HEADING")+input("menuPageEyebrowAr","MENU PAGE SMALL HEADING · ARABIC")+area("menuPageTitle","MENU PAGE TITLE")+area("menuPageTitleAr","MENU PAGE TITLE · ARABIC")+area("menuPageIntro","MENU PAGE INTRODUCTION")+area("menuPageIntroAr","MENU PAGE INTRODUCTION · ARABIC")+
     input("offersPageEyebrow","OFFERS PAGE SMALL HEADING")+input("offersPageEyebrowAr","OFFERS PAGE SMALL HEADING · ARABIC")+area("offersPageTitle","OFFERS PAGE TITLE")+area("offersPageTitleAr","OFFERS PAGE TITLE · ARABIC")+area("offersPageIntro","OFFERS PAGE INTRODUCTION")+area("offersPageIntroAr","OFFERS PAGE INTRODUCTION · ARABIC")+
     input("aboutPageEyebrow","OUR STORY SMALL HEADING")+input("aboutPageEyebrowAr","OUR STORY SMALL HEADING · ARABIC")+area("aboutPageTitle","OUR STORY PAGE TITLE")+area("aboutPageTitleAr","OUR STORY PAGE TITLE · ARABIC")+img("aboutPageImage","OUR STORY PAGE IMAGE")+area("aboutPageBody","OUR STORY FIRST PARAGRAPH")+area("aboutPageBodyAr","OUR STORY FIRST PARAGRAPH · ARABIC")+area("aboutPageSecondParagraph","OUR STORY SECOND PARAGRAPH")+area("aboutPageSecondParagraphAr","OUR STORY SECOND PARAGRAPH · ARABIC")+area("aboutPageQuote","OUR STORY QUOTE")+area("aboutPageQuoteAr","OUR STORY QUOTE · ARABIC")+
     input("visitPageEyebrow","VISIT PAGE SMALL HEADING")+input("visitPageEyebrowAr","VISIT PAGE SMALL HEADING · ARABIC")+area("visitPageTitle","VISIT PAGE TITLE")+area("visitPageTitleAr","VISIT PAGE TITLE · ARABIC")+area("visitPageIntro","VISIT PAGE INTRODUCTION")+area("visitPageIntroAr","VISIT PAGE INTRODUCTION · ARABIC")+area("visitSectionTitle","VISIT DETAILS HEADING")+area("visitSectionTitleAr","VISIT DETAILS HEADING · ARABIC")+img("visitPageImage","VISIT PAGE IMAGE")+
     input("address","CAFÉ ADDRESS","Street, area, city")+input("addressAr","CAFÉ ADDRESS · ARABIC","العنوان بالعربية")+input("openingHours","OPENING HOURS","Days and hours")+input("openingHoursAr","OPENING HOURS · ARABIC","مواعيد العمل بالعربية")+input("phone","PHONE NUMBER","+20…","tel")+
-    input("whatsapp","WHATSAPP NUMBER","International digits, no spaces")+input("instagram","INSTAGRAM URL","https://instagram.com/…","url")+input("contactEmail","CONTACT EMAIL","hello@…","email")+
+    input("whatsapp","WHATSAPP NUMBER","International digits, no spaces")+input("instagram","INSTAGRAM URL","https://instagram.com/…","url")+
+    input("facebook","FACEBOOK PAGE","https://facebook.com/…","url")+input("messenger","MESSENGER LINK","https://m.me/…","url")+
+    input("tiktok","TIKTOK URL","https://tiktok.com/@…","url")+input("youtube","YOUTUBE CHANNEL","https://youtube.com/@…","url")+
+    input("snapchat","SNAPCHAT PROFILE","https://snapchat.com/add/…","url")+input("xSocial","X / TWITTER URL","https://x.com/…","url")+
+    input("contactEmail","CONTACT EMAIL","hello@…","email")+
     input("footerKicker","FOOTER CLOSING LINE","COFFEE · COMPANY · SLOW MOMENTS","text","","full")+area("footerKickerAr","FOOTER CLOSING LINE · ARABIC")+input("tourVersion","TOUR VERSION","1","number","Increase to show the tour again to returning visitors.")+
     "</div>";
 }
@@ -1613,14 +1719,18 @@ function adminTour() {
 }
 
 async function loadAdminInsights(force=false) {
-  if(!client||!canManageContent()||state.insightsLoading)return;
+  if(!client||!hasAnyPermission(['analytics.view','reviews.moderate'])||state.insightsLoading)return;
   if(state.insightsLoaded&&!force&&state.adminSection!=='insights')return;
   state.insightsLoading=true;
   try{
     const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
     const [eventsResult,reviewsResult]=await Promise.all([
-      client.from('site_analytics_events').select('event_type,page_path,menu_item_id,session_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),
-      client.from('customer_reviews').select('id,display_name,rating,message,locale,status,created_at').order('created_at',{ascending:false}).limit(300)
+      hasPermission('analytics.view')
+        ? client.from('site_analytics_events').select('event_type,page_path,menu_item_id,session_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000)
+        : Promise.resolve({data:[],error:null}),
+      hasPermission('reviews.moderate')
+        ? client.from('customer_reviews').select('id,display_name,rating,message,locale,status,created_at').order('created_at',{ascending:false}).limit(300)
+        : Promise.resolve({data:[],error:null})
     ]);
     if(eventsResult.error)throw eventsResult.error;
     if(reviewsResult.error)throw reviewsResult.error;
@@ -1670,7 +1780,7 @@ function adminInsights() {
     <section class="admin-card"><div class="admin-card-head"><div><h2>Customer reviews</h2><p>Only approved reviews appear on the public Reviews page.</p></div><span class="status draft">${pending.length} pending</span></div><div class="admin-table-wrap"><table class="admin-table moon-review-admin-table"><thead><tr><th>Guest</th><th>Rating</th><th>Status</th><th>Date</th><th>Moderation</th></tr></thead><tbody>${reviewRows||'<tr><td colspan="5">No reviews yet.</td></tr>'}</tbody></table></div></section>`;
 }
 async function moderateReview(id,status) {
-  if(!canManageContent()||!['approved','hidden'].includes(status))throw new Error('You cannot moderate this review.');
+  if(!hasPermission('reviews.moderate')||!['approved','hidden'].includes(status))throw new Error('You cannot moderate this review.');
   const {error}=await client.from('customer_reviews').update({status,updated_at:new Date().toISOString()}).eq('id',id);
   if(error)throw error;
   await audit('moderate','customer_review',id,'Set review status to '+status);
@@ -1682,7 +1792,12 @@ async function moderateReview(id,status) {
 }
 function adminAccess() {
   const owner=state.profile.role==='owner';
-  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Invite your café team and give each person only the controls they need.</p></div><span class="status">Owner → Manager → Worker</span></div><section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>TEAM MEMBER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role">${owner?'<option value="worker">Worker</option><option value="manager">Manager</option>':'<option value="worker">Worker</option>'}</select><small>${owner?'Managers can manage café content and invite workers.':'Managers can invite workers only.'}</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Owner: full control and staff ranks. Manager: café operations and worker invitations. Worker: published item availability only. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
+  const assignable=state.staffRoles.filter(role=>role.is_active&&role.slug!=='owner'&&Number(role.rank)<roleRank());
+  const customRoles=state.staffRoles.filter(role=>!role.is_system);
+  const inviteCard=hasPermission('staff.invite')?`<section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>TEAM MEMBER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role" required>${assignable.map(role=>`<option value="${esc(role.slug)}">${esc(role.label)}</option>`).join('')}</select><small>Only active ranks below your own can be assigned.</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section>`:'';
+  const roleEditor=owner?`<section class="admin-card"><div class="admin-card-head"><div><h2>Create a custom rank</h2><p>Choose its name, hierarchy order and exact capabilities.</p></div><span class="status">Owner only</span></div><form class="staff-role-create-form"><div class="form-grid"><div class="field"><label>RANK NAME</label><input name="label" required maxlength="40" placeholder="e.g. Content curator"></div><div class="field"><label>RANK ID (OPTIONAL)</label><input name="slug" maxlength="40" placeholder="content-curator"></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="200" required><small>Higher rank can manage only people below it. Owner is reserved.</small></div></div><h3 class="moon-permission-title">Permissions</h3><div class="moon-permission-grid">${staffPermissionChoices()}</div><div class="form-actions"><button type="submit" class="button">CREATE CUSTOM RANK ↗</button></div></form></section>`:'';
+  const roleCards=owner?`<section class="admin-card"><div class="admin-card-head"><div><h2>Custom ranks</h2><p>Built-in Owner, Manager and Worker ranks are protected.</p></div></div><div class="moon-role-editor-list">${customRoles.map(role=>`<form class="moon-role-edit-form staff-role-edit-form" data-slug="${esc(role.slug)}"><div class="moon-role-editor-head"><strong>${esc(role.label)}</strong><span class="moon-rank-pill">${esc(role.slug)} · ${role.rank}</span><button type="button" class="confirm-delete" data-action="delete-staff-role" data-slug="${esc(role.slug)}">DELETE</button></div><div class="form-grid"><div class="field"><label>DISPLAY NAME</label><input name="label" value="${esc(role.label)}" maxlength="40" required></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="${esc(role.rank)}" required></div></div><div class="moon-permission-grid">${staffPermissionChoices(role.permissions||[])}</div><div class="form-actions"><button type="submit" class="button secondary small">SAVE PERMISSIONS</button></div></form>`).join('')||'<p class="moon-permission-empty">No custom ranks yet. Create one above.</p>'}</div></section>`:'';
+  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Build the MOON team around clear, least-privilege access.</p></div><span class="status">Owner → Custom ranks → Team</span></div>${roleEditor}${inviteCard}<section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Higher ranks manage only staff below them. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section>${roleCards}<section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
@@ -1722,6 +1837,20 @@ function renderModal() {
         </div>
       </section>
     </div>`;
+  } else if (state.modal.type==='connect') {
+    const s=state.settings||{},socials=socialLinks(s);
+    const contacts=[
+      s.whatsapp?`<a class="moon-connect-link" href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><b>Message MOON ↗</b></a>`:'',
+      s.phone?`<a class="moon-connect-link" href="tel:${esc(String(s.phone).replace(/[^+\\d]/g,''))}"><span>Phone</span><b>${esc(s.phone)}</b></a>`:'',
+      s.contactEmail?`<a class="moon-connect-link" href="mailto:${esc(s.contactEmail)}"><span>Email</span><b>${esc(s.contactEmail)}</b></a>`:''
+    ].filter(Boolean).join('');
+    html=`<div class="modal-backdrop moon-connect-backdrop" data-action="close-modal"><section class="moon-connect-sheet" role="dialog" aria-modal="true" aria-labelledby="moon-connect-title" data-stop-close>
+      <button class="modal-close" data-action="close-modal" aria-label="Close">×</button><span class="eyebrow">STAY IN TOUCH</span><h2 id="moon-connect-title" class="serif">A little closer to MOON.</h2><p>Find our latest updates, ask us a question, or plan your next visit.</p>
+      ${socials?`<nav class="moon-connect-socials" aria-label="MOON social channels">${socials}</nav>`:''}
+      ${contacts?`<div class="moon-connect-contacts">${contacts}</div>`:''}
+      ${!socials&&!contacts?'<p class="moon-connect-empty">Our contact channels will appear here soon.</p>':''}
+      <a class="button full" href="/visit" data-link>VISIT DETAILS ↗</a>
+    </section></div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
@@ -1814,16 +1943,17 @@ async function ensureAdminSession({deferRender=false}={}) {
     if(session?.user){
       const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,last_seen_at,is_active').eq('id',session.user.id).maybeSingle();
       if(profileError)throw profileError;
-      if(!profile||profile.is_active===false||!['owner','manager','worker'].includes(profile.role)){
-        await client.auth.signOut();state.session=null;state.profile=null;
+      if(!profile||profile.is_active===false){
+        await client.auth.signOut();state.session=null;state.profile=null;state.staffRoles=[];
         state.adminLoginMessage=profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized to access MOON Control. Ask the owner to invite your email.';
       }else{
         state.profile=profile;
+        await loadStaffRoles();
         const {data,error:touchError}=await client.functions.invoke('manage-staff',{body:{action:'touch'}});
         if(!touchError&&data?.last_seen_at)state.profile.last_seen_at=data.last_seen_at;
         else if(touchError)console.warn('Could not update staff presence:',touchError.message);
       }
-    }else state.profile=null;
+    }else {state.profile=null;state.staffRoles=[];}
   }catch(error){
     console.error('Admin session check failed',error);
     state.session=null;state.profile=null;
@@ -1841,28 +1971,22 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
   state.adminLoadBusy=true;
   let success=false;
   try{
-    const manager=canManageContent();
-    const requests=manager
-      ? await Promise.all([
-          client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
-          client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle(),
-          client.from('menu_categories').select('*').order('sort_order'),
-          client.from('menu_items').select('*').order('sort_order'),
-          client.from('offers').select('*').order('sort_order'),
-          client.from('tour_steps').select('*').order('sort_order')
-        ])
-      : await Promise.all([
-          client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
-          Promise.resolve({data:null,error:null}),
-          client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
-          client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
-          client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-          client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
-        ]);
+    const canEditSettings=hasAnyPermission(['branding.edit','content.edit']);
+    const canEditMenu=hasPermission('menu.edit');
+    const canEditOffers=hasPermission('offers.edit');
+    const canEditTour=hasPermission('tour.edit');
+    const requests=await Promise.all([
+      client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
+      canEditSettings?client.from('site_settings_drafts').select('config').eq('id','main').maybeSingle():Promise.resolve({data:null,error:null}),
+      canEditMenu?client.from('menu_categories').select('*').order('sort_order'):client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
+      canEditMenu?client.from('menu_items').select('*').order('sort_order'):client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
+      canEditOffers?client.from('offers').select('*').order('sort_order'):client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
+      canEditTour?client.from('tour_steps').select('*').order('sort_order'):client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+    ]);
     const firstError=requests.find(result=>result.error)?.error;
     if(firstError)throw firstError;
     state.settings={...DEFAULT_SETTINGS,...(requests[0].data?.config||{})};
-    state.draftSettings=manager?{...state.settings,...(requests[1].data?.config||{})}:{...state.settings};
+    state.draftSettings=canEditSettings?{...state.settings,...(requests[1].data?.config||{})}:{...state.settings};
     state.categories=requests[2].data||[];
     const databaseItems=requests[3].data||[];
     const variantsResult=databaseItems.length
@@ -1870,31 +1994,24 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
       : {data:[],error:null};
     if(variantsResult.error)throw variantsResult.error;
     const variantsByItem=new Map();
-    (variantsResult.data||[]).forEach(variant=>{
-      if(!variantsByItem.has(variant.menu_item_id))variantsByItem.set(variant.menu_item_id,[]);
-      variantsByItem.get(variant.menu_item_id).push(variant);
-    });
+    (variantsResult.data||[]).forEach(variant=>{if(!variantsByItem.has(variant.menu_item_id))variantsByItem.set(variant.menu_item_id,[]);variantsByItem.get(variant.menu_item_id).push(variant);});
     state.items=databaseItems.map(item=>({...item,sales_count:Number(item.sales_count)||0,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=requests[4].data||[];
     state.tourSteps=requests[5].data||[];
     state.sampleMode=false;state.connected=true;success=true;
-    if(manager)await loadPromoCodes(false);
-    else state.promoCodes=[];
-    if(manager&&state.adminSection==='insights')await loadAdminInsights();
+    if(hasPermission('codes.edit'))await loadPromoCodes(false);else state.promoCodes=[];
+    if(hasAnyPermission(['analytics.view','reviews.moderate'])&&state.adminSection==='insights')await loadAdminInsights();
   }catch(error){
     console.error('Admin data load failed:',error);
     if(!silent)toast('MOON Control could not refresh the latest café data. Your last saved data remains visible.','error');
   }finally{
     state.adminLoadBusy=false;
     if(success&&state.route.startsWith('/moon-control')&&!isDirtyAdminForm()){
-      state.realtimePending=false;
-      applyBranding();
-      if(renderAfter)renderPreservingViewport();
+      state.realtimePending=false;applyBranding();if(renderAfter)renderPreservingViewport();
       if(state.adminSection==='access'&&canManageStaff())await Promise.all([loadProfiles(),loadAudit()]);
     }
     updateLiveStatusUI();
-    const queued=state.adminLoadQueued;
-    state.adminLoadQueued=false;
+    const queued=state.adminLoadQueued;state.adminLoadQueued=false;
     if(queued&&!isDirtyAdminForm())queueMicrotask(()=>loadAdminData({silent:true,renderAfter:true}));
   }
   return success;
@@ -1906,8 +2023,8 @@ async function signIn(form) {
     const {data,error}=await client.auth.signInWithPassword({email,password}); if(error)throw error;
     const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,is_active').eq('id',data.user.id).maybeSingle();
     if(profileError)throw profileError;
-    if(!profile || profile.is_active===false || !['owner','manager','worker'].includes(profile.role)) { await client.auth.signOut(); throw new Error(profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
-    state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
+    if(!profile || profile.is_active===false) { await client.auth.signOut(); throw new Error(profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
+    state.session=data.session; state.profile=profile; await loadStaffRoles(); state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
     render();
     await markStaffPresence(); subscribeToLiveUpdates();
     const loaded=await loadAdminData();
@@ -1929,13 +2046,43 @@ async function invokeStaffAction(payload) {
   if(data?.error)throw new Error(data.error);
   return data||{};
 }
+const STAFF_PERMISSION_LABELS=[
+  ['staff.view','View team and activity'],['staff.invite','Invite team members'],['staff.manage','Pause and restore team access'],
+  ['menu.view','View menu'],['menu.edit','Edit products, prices and categories'],['menu.availability','Update item availability'],
+  ['offers.edit','Manage offers'],['branding.edit','Manage brand and appearance'],['content.edit','Manage pages and contact links'],
+  ['tour.edit','Manage first-visit tour'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
+];
+function staffPermissionChoices(selected=[]){
+  return STAFF_PERMISSION_LABELS.map(([value,label])=>`<label class="moon-permission-option"><input type="checkbox" name="permissions" value="${value}" ${selected.includes(value)?'checked':''}><span>${label}</span></label>`).join('');
+}
+function selectedStaffPermissions(form){
+  return [...form.querySelectorAll('input[name="permissions"]:checked')].map(input=>input.value);
+}
+async function createStaffRole(form){
+  const label=fieldVal(form,'label'),slug=fieldVal(form,'slug')||label,rank=Number(fieldVal(form,'rank')),permissions=selectedStaffPermissions(form);
+  if(!label.trim()||!Number.isInteger(rank)||rank<10||rank>998||!permissions.length)throw new Error('Add a rank name, order from 10–998, and at least one permission.');
+  await invokeStaffAction({action:'create_role',label,slug,rank,permissions});
+  toast('Custom staff rank created.');await loadStaffRoles();renderPreservingViewport();await loadAudit();
+}
+async function saveStaffRoleDefinition(form){
+  const slug=form.dataset.slug,label=fieldVal(form,'label'),rank=Number(fieldVal(form,'rank')),permissions=selectedStaffPermissions(form);
+  if(!label.trim()||!Number.isInteger(rank)||rank<10||rank>998||!permissions.length)throw new Error('Add a rank name, order from 10–998, and at least one permission.');
+  await invokeStaffAction({action:'update_role_definition',slug,label,rank,permissions});
+  toast('Staff rank permissions updated.');await loadStaffRoles();renderPreservingViewport();await loadProfiles();await loadAudit();
+}
+async function deleteStaffRole(slug){
+  if(!confirm('Delete the unused custom rank "'+slug+'"? This cannot be undone.'))return;
+  await invokeStaffAction({action:'delete_role',slug});
+  toast('Custom rank deleted.');await loadStaffRoles();renderPreservingViewport();await loadAudit();
+}
+
 async function inviteStaff(form) {
   const email=String(fieldVal(form,'email')||'').trim().toLowerCase();
   const display_name=String(fieldVal(form,'display_name')||'').trim();
   const role=fieldVal(form,'role')||'worker';
   if(!email)throw new Error('Enter the team member email address.');
-  if(!['worker','manager'].includes(role))throw new Error('Choose a valid team rank.');
-  if(state.profile.role==='manager'&&role!=='worker')throw new Error('Managers can invite workers only.');
+  const selectedRole=state.staffRoles.find(entry=>entry.slug===role&&entry.is_active);
+  if(!selectedRole||Number(selectedRole.rank)>=roleRank())throw new Error('Choose an active staff rank lower than your own.');
   const submit=form.querySelector('button[type="submit"]');
   const feedback=$('#staff-invite-feedback');
   if(submit){submit.disabled=true;submit.textContent='SENDING INVITATION…';}
@@ -1956,7 +2103,7 @@ async function inviteStaff(form) {
   }
 }
 async function updateStaffRole(userId,role) {
-  if(state.profile.role!=='owner')throw new Error('Only the owner can change team ranks.');
+  if(state.profile.role!=='owner')throw new Error('Only the owner can assign team ranks.');
   await invokeStaffAction({action:'update_role',user_id:userId,role});
   toast('Team rank updated.');
   await loadProfiles();
@@ -1966,7 +2113,7 @@ async function setStaffActive(userId,nextActive) {
   const member=state.teamProfiles?.find(profile=>profile.id===userId);
   if(!member)throw new Error('Team member not found. Refresh the team list.');
   if(member.role==='owner'||member.id===state.session?.user?.id)throw new Error('The owner account cannot be paused or changed here.');
-  if(state.profile.role==='manager'&&member.role!=='worker')throw new Error('Managers can pause or restore workers only.');
+  if(roleRank(member.role)>=roleRank())throw new Error('You can only pause or restore staff below your own rank.');
   const action=nextActive?'restore':'pause';
   const verb=nextActive?'restore access for ':'pause access for ';
   if(!confirm('Are you sure you want to '+verb+(member.email||member.display_name)+'?'))return;
@@ -2315,24 +2462,16 @@ async function loadProfiles() {
   state.teamProfiles=data||[];
   const owner=state.profile.role==='owner';
   root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>${state.teamProfiles.map(member=>{
-    const isSelf=member.id===state.session?.user?.id;
-    const isOwner=member.role==='owner';
-    const active=member.is_active!==false;
-    const canControl=!isSelf&&!isOwner&&(owner||member.role==='worker');
-    const rankControl=owner&&active&&!isSelf&&!isOwner
-      ? `<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select"><option value="worker" ${member.role==='worker'?'selected':''}>Worker</option><option value="manager" ${member.role==='manager'?'selected':''}>Manager</option></select>`
-      : `<span class="moon-rank-pill rank-${esc(member.role)}">${esc(member.role)}</span>`;
+    const isSelf=member.id===state.session?.user?.id,isOwner=member.role==='owner',active=member.is_active!==false;
+    const memberRank=roleRank(member.role);
+    const canControl=!isSelf&&!isOwner&&memberRank<roleRank()&&hasPermission('staff.manage');
+    const selectable=owner&&active&&!isSelf&&!isOwner;
+    const rankControl=selectable?`<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select">${state.staffRoles.filter(role=>role.is_active&&role.slug!=='owner'&&Number(role.rank)<roleRank()).map(role=>`<option value="${esc(role.slug)}" ${member.role===role.slug?'selected':''}>${esc(role.label)}</option>`).join('')}</select>`:`<span class="moon-rank-pill rank-${esc(member.role)}">${esc(roleLabel(member.role))}</span>`;
     const stateLabel=active?(member.last_seen_at?'Active':'Invited · awaiting sign-in'):'Access paused';
-    const stateClass=active?'status':'status off';
-    const lastSeen=!active
-      ? (state.language==='ar'?'تم إيقاف الوصول بواسطة الإدارة':'Access paused by an administrator')
-      : member.last_seen_at
-        ? (state.language==='ar'?'آخر ظهور · ':'Last seen · ')+new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at))
-        : (state.language==='ar'?'بانتظار أول تسجيل دخول':'Awaiting first sign-in');
-    return `<tr class="${active?'':'moon-staff-paused'}"><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><span class="${stateClass}">${esc(stateLabel)}</span><br><small>${esc(lastSeen)}</small></td><td>${canControl?`<button class="button ghost small" data-action="toggle-staff-active" data-id="${esc(member.id)}" data-active="${active?'true':'false'}">${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
+    const lastSeen=!active?'Access paused by an administrator':member.last_seen_at?'Last seen · '+new Intl.DateTimeFormat('en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at)):'Awaiting first sign-in';
+    return `<tr class="${active?'':'moon-staff-paused'}"><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><span class="status ${active?'':'off'}">${esc(stateLabel)}</span><br><small>${esc(lastSeen)}</small></td><td>${canControl?`<button class="button ghost small" data-action="toggle-staff-active" data-id="${esc(member.id)}" data-active="${active?'true':'false'}">${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
   }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
 }
-
 async function loadAudit() {
   const root=$('#audit-list');if(!root||!client)return;const {data,error}=await client.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at',{ascending:false}).limit(20);
   if(error){root.innerHTML=`<div class="notice">Unable to load activity: ${esc(error.message)}</div>`;return;}
@@ -2358,7 +2497,25 @@ document.addEventListener('click', async event => {
   const button=event.target.closest('[data-action]'); if(!button)return;
   const action=button.dataset.action;
   try {
-    if(action==='refresh-content') { button.disabled=true; await loadContent(); render(); button.disabled=false; }
+    if(action==='mobile-search') {
+      if(state.route!=='/menu')setRoute('/menu');
+      requestAnimationFrame(()=>$('#menu-search')?.focus({preventScroll:true}));
+    }
+    else if(action==='open-connect') { state.modal={type:'connect'};renderModal();$('.moon-connect-sheet .modal-close')?.focus(); }
+    else if(action==='menu-view') {
+      state.menuPresentation=button.dataset.view==='book'?'book':'quick';
+      try{localStorage.setItem('moon-menu-view',state.menuPresentation);}catch{}
+      updateMenuResults();
+      $('.moon-menu-view-switch [data-view]').forEach(node=>node.classList.toggle('active',node.dataset.view===state.menuPresentation));
+    }
+    else if(action==='admin-theme') {
+      state.adminTheme=state.adminTheme==='dark'?'light':'dark';
+      try{localStorage.setItem('moon-admin-theme',state.adminTheme);}catch{}
+      const shell=$('.admin-shell');if(shell)shell.dataset.adminTheme=state.adminTheme;
+      button.textContent=state.adminTheme==='dark'?'LIGHT MODE ☼':'DARK MODE ◐';
+    }
+    else if(action==='delete-staff-role') await deleteStaffRole(button.dataset.slug);
+    else if(action==='refresh-content') { button.disabled=true; await loadContent(); render(); button.disabled=false; }
     else if(action==='refresh-live') { if(isDirtyAdminForm()){toast('Save or close your current edit before applying live changes.','error');return;} await loadAdminData({silent:false,renderAfter:true}); if(state.adminSection==='access'){await Promise.all([loadProfiles(),loadAudit()]);} }
     else if(action==='reload-team') { await Promise.all([loadProfiles(),loadAudit()]); }
     else if(action==='toggle-availability') { const nextAvailable=button.dataset.available!=='true';button.disabled=true;try{await setItemAvailability(button.dataset.id,nextAvailable);}finally{button.disabled=false;} }
@@ -2438,6 +2595,18 @@ document.addEventListener('input', event => {
 document.addEventListener('submit', async event => {
   const form=event.target;
   if(!(form instanceof HTMLFormElement))return;
+  if(form.classList.contains('staff-role-create-form')){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{await createStaffRole(form);}catch(error){toast(error.message||'Unable to create rank.','error');}
+    finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}
+    return;
+  }
+  if(form.classList.contains('staff-role-edit-form')){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    try{await saveStaffRoleDefinition(form);}catch(error){toast(error.message||'Unable to save rank.','error');}
+    finally{form.dataset.moonSaving='false';form.dataset.moonDirty='false';}
+    return;
+  }
   if(form.id==='customer-review-form'){
     event.preventDefault();
     const feedback=$('#review-feedback');
@@ -2569,11 +2738,26 @@ window.addEventListener('popstate', async () => {
   else{subscribeToLiveUpdates();await loadContent({silent:true});render();trackSiteEvent('page_view',state.route);}
 });
 
+let moonLastScrollY=window.scrollY,moonScrollFrame=0;
+window.addEventListener('scroll',()=>{
+  if(moonScrollFrame)return;
+  moonScrollFrame=requestAnimationFrame(()=>{
+    moonScrollFrame=0;
+    const header=document.querySelector('[data-moon-site-header]');
+    if(!header)return;
+    const current=window.scrollY,delta=current-moonLastScrollY;
+    if(current<36||delta< -5)header.classList.remove('is-scroll-hidden');
+    else if(delta>7&&!document.querySelector('.moon-connect-sheet,.modal-root [role="dialog"]'))header.classList.add('is-scroll-hidden');
+    moonLastScrollY=current;
+  });
+},{passive:true});
+
 async function boot() {
   const introStartedAt=Date.now();
   // Translate the static cup loader immediately for returning Arabic visitors.
   if(state.language==='ar')applyLanguageToDOM(document.body);
   state.route=currentRoute();
+  if(state.route==='/about'){state.route='/';history.replaceState({},'','/');}
   if(!state.route.startsWith('/moon-control'))subscribeToLiveUpdates();
   await loadContent();
   if(state.route.startsWith('/moon-control')) {
@@ -2593,6 +2777,7 @@ async function boot() {
 
 // MOON Control additions: uploadable public images, category editing, and promo-code management.
 Object.assign(DEFAULT_SETTINGS, {
+  facebook:'',messenger:'',tiktok:'',youtube:'',snapchat:'',xSocial:'',
   aboutImage:'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1100&q=85',
   aboutPageImage:'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85',
   visitImage:'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1100&q=85',
