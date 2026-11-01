@@ -215,8 +215,8 @@ assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upl
 assert.match(app, /function adminPromoCodes\(\)/, 'Promotional codes must have an admin manager.');
 assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be editable.');
 assert.match(app, /function mobileBottomNavigation\(/, 'Phones must use the persistent four-action bottom navigation.');
-assert.match(app, /data-action="mobile-search"/, 'The mobile dock search action must focus the menu search.');
-assert.match(app, /data-action="open-connect"/, 'The mobile account action must open the configured contact sheet.');
+assert.match(app, /href:\'\/menu\',label:\'Menu\'/, 'The mobile dock must navigate to the real Menu page.');
+assert.match(app, /href:\'\/offers\',label:\'Offers\'/, 'The mobile dock must navigate to the real Offers page.');
 assert.match(app, /function menuQuickGrid\(/, 'Phones must have a fast product-grid menu view.');
 assert.match(app, /data-action="menu-view"/, 'The printed menu book must remain available as a selectable view.');
 assert.match(app, /data-moon-site-header/, 'The public header must be scroll-aware.');
