@@ -19,7 +19,7 @@ const AR_UI = {
   "MOON is a place for little rituals — carefully made drinks, thoughtful details, and time that feels like your own.":"MOON مساحة للطقوس الصغيرة؛ مشروبات محضّرة بعناية، وتفاصيل مدروسة، ووقت تستمتع به على طريقتك.",
   "FIND YOUR FAVOURITE":"اعثر على مشروبك المفضل","THE PRACTICAL DETAILS":"كل التفاصيل المهمة",
   "PLAN YOUR VISIT":"خطّط لزيارتك","FIND US":"موقعنا","HOURS":"مواعيد العمل","ADDRESS":"العنوان","OPENING HOURS":"مواعيد العمل",
-  "PHONE":"الهاتف","EMAIL":"البريد الإلكتروني","GET DIRECTIONS ↗":"احصل على الاتجاهات ↗","MESSAGE US ↗":"راسلنا ↗",
+  "PHONE":"الهاتف","EMAIL":"البريد الإلكتروني","GET DIRECTIONS ↗":"احصل على الاتجاهات ↗","MESSAGE US ↗":"راسلنا ↗","A LITTLE ABOUT MOON":"نبذة عن MOON","THE MOON EXPERIENCE":"تجربة MOON","A little space for good moments.":"مساحة صغيرة للحظات الجميلة.","THE PRACTICAL DETAILS":"كل التفاصيل المهمة","Find us. Get in touch.":"اعثر علينا وتواصل معنا.","Everything you need to find MOON, plan your visit, or reach our team.":"كل ما تحتاجه للوصول إلى MOON أو التخطيط لزيارتك أو التواصل مع فريقنا.","FIND YOUR WAY":"اعثر على الطريق","See you at MOON.":"نراك في MOON.","OPEN MAP":"افتح الخريطة","Our map will appear here":"ستظهر خريطتنا هنا","Add the café address in MOON Control → Pages & Content to show the map and directions automatically.":"أضف عنوان المقهى من لوحة التحكم ← الصفحات والمحتوى لعرض الخريطة والاتجاهات تلقائيًا.","FOLLOW THE MOON":"تابع MOON","Stay in the loop.":"ابقَ على اطلاع.","Follow our channels for updates, new favourites, and little moments from the café.":"تابع قنواتنا لمعرفة التحديثات والمشروبات الجديدة ولحظات من المقهى.","YOUR NEXT LITTLE PAUSE":"استراحتك القادمة","We saved you a moment.":"خصصنا لك لحظة.","Explore the menu and find something good.":"تصفح القائمة واختر ما تحب.","When to visit":"متى تزورنا","Visit MOON":"زر MOON","CALL THE CAFÉ":"اتصل بالمقهى","QUICK MESSAGE":"رسالة سريعة","Write to us":"راسلنا","FIND US":"موقعنا","OPENING HOURS":"مواعيد العمل","Phone":"الهاتف","WhatsApp":"واتساب","Email":"البريد الإلكتروني",
   "Visit details coming soon.":"ستُضاف تفاصيل الزيارة قريبًا.","Address to be confirmed":"سيتم تأكيد العنوان","Hours to be confirmed":"سيتم تأكيد مواعيد العمل",
   "The menu.":"القائمة","Good things, made thoughtfully. Explore the menu, take your time, and find your usual — or your new favourite.":"أشياء جميلة تُحضّر بعناية. تصفّح القائمة على مهل، واعثر على اختيارك المعتاد أو مفضّلك الجديد.",
   "Coffee":"القهوة","Iced drinks":"مشروبات باردة","Tea & more":"الشاي والمزيد","Something sweet":"حلويات","All menu":"كل القائمة",
@@ -870,13 +870,31 @@ function header(active='') {
     '<a href="/about" data-link class="'+(active==='about'?'active':'')+'" '+(active==='about'?'aria-current="page"':'')+'>About</a>'+
   '</nav><div class="header-right"><a href="/visit" data-link class="header-cta">VISIT MOON <span>↗</span></a>'+languageToggle()+'</div></header>';
 }
+function moonIcon(name){
+  const paths={
+    pin:'<path d="M20 10.2c0 5.1-8 11.3-8 11.3S4 15.3 4 10.2a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    phone:'<path d="M7 3.8 9.5 7l-1.4 2a14 14 0 0 0 6.9 6.9l2-1.4 3.2 2.5-.8 3.1c-.2.7-.9 1.1-1.6 1-8.7-1.2-15-7.5-16.2-16.2-.1-.7.3-1.4 1-1.6Z"/>',
+    whatsapp:'<path d="M20.3 11.8a8.2 8.2 0 0 1-12.1 7.2L4 20l1.1-4A8.2 8.2 0 1 1 20.3 11.8Z"/><path d="M9 8.5c.3-.5.7-.5 1-.1l1 1.3c.2.3.1.6-.2.9l-.5.6a7 7 0 0 0 2.6 2.6l.6-.5c.3-.3.6-.4.9-.2l1.3 1c.4.3.4.7-.1 1- .6.5-1.4.7-2.2.4-2.5-.9-4.5-2.9-5.4-5.4-.3-.8-.1-1.6.4-2.2Z"/>',
+    mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    arrow:'<path d="M7 17 17 7M7 7h10v10"/>',
+    facebook:'<path d="M13.5 21v-8h2.8l.4-3h-3.2V8.1c0-.9.3-1.5 1.6-1.5H17V3.9c-.4-.1-1.4-.2-2.7-.2-2.7 0-4.5 1.6-4.5 4.6V10H7v3h2.8v8Z" fill="currentColor" stroke="none"/>',
+    messenger:'<path d="M12 3.2a8.8 8.8 0 0 0-9 8.6c0 2.1 1 4.1 2.5 5.6V21l3.5-1.9c1 .3 2 .5 3 .5a8.8 8.8 0 0 0 9-8.6 8.8 8.8 0 0 0-9-8.6Z"/><path d="m6.8 14.3 4-4.3 2.7 2 3.7-2-4 4.3-2.7-2Z" fill="currentColor" stroke="none"/>',
+    instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.6" cy="6.7" r=".8" fill="currentColor" stroke="none"/>',
+    tiktok:'<path d="M14 4v10.5a4 4 0 1 1-3.2-3.9"/><path d="M14 4c.5 2.8 2.2 4.5 5 4.8"/>',
+    youtube:'<rect x="2.8" y="5.5" width="18.4" height="13" rx="3.5"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/>',
+    snapchat:'<path d="M12 3.2c-2.6 0-4.2 1.8-4.2 4.8 0 .9.1 1.7-.1 2.4-.2.8-1.1 1.5-2.1 1.8-.4.1-.6.5-.3.8.4.5 1.3.6 2 .8.4.1.6.5.7.9.2.7-.2 1.1-1 1.4-.4.2-.4.6 0 .8.5.3 1.2.2 1.8.5.6.3.8 1 1.3 1.2.6.2 1.1-.1 1.9-.1s1.3.3 1.9.1c.5-.2.7-.9 1.3-1.2.6-.3 1.3-.2 1.8-.5.4-.2.4-.6 0-.8-.8-.3-1.2-.7-1-1.4.1-.4.3-.8.7-.9.7-.2 1.6-.3 2-.8.3-.3.1-.7-.3-.8-1-.3-1.9-1-2.1-1.8-.2-.7-.1-1.5-.1-2.4 0-3-1.6-4.8-4.2-4.8Z"/>',
+    xSocial:'<path d="M4 4 20 20M20 4 4 20"/><path d="M5 4h4l10 16h-4Z" fill="none"/>'
+  };
+  return '<svg class="moon-ui-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.arrow)+'</svg>';
+}
 function socialLinks(settings=state.settings){
   const destinations=[
-    ['facebook','Facebook',settings.facebook,'f'],['messenger','Messenger',settings.messenger,'✉'],
-    ['instagram','Instagram',settings.instagram,'◎'],['tiktok','TikTok',settings.tiktok,'♪'],
-    ['youtube','YouTube',settings.youtube,'▶'],['snapchat','Snapchat',settings.snapchat,'◉'],['xSocial','X',settings.xSocial,'𝕏']
+    ['facebook','Facebook',settings.facebook],['messenger','Messenger',settings.messenger],
+    ['instagram','Instagram',settings.instagram],['tiktok','TikTok',settings.tiktok],
+    ['youtube','YouTube',settings.youtube],['snapchat','Snapchat',settings.snapchat],['xSocial','X',settings.xSocial]
   ].filter(([,label,url])=>String(url||'').trim()&&safeExternal(url)!=='#');
-  return destinations.map(([key,label,url,icon])=>`<a class="moon-social-link social-${key}" href="${esc(safeExternal(url))}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}"><span aria-hidden="true">${icon}</span><small>${label}</small></a>`).join('');
+  return destinations.map(([key,label,url])=>'<a class="moon-social-link social-'+key+'" href="'+esc(safeExternal(url))+'" target="_blank" rel="noopener noreferrer" aria-label="'+label+'" title="'+label+'">'+moonIcon(key)+'<small>'+label+'</small>'+moonIcon('arrow')+'</a>').join('');
 }
 function footer() {
   const s=localizedSettings(state.settings);
@@ -1199,14 +1217,34 @@ function menuPage() {
   </section></main>${footer()}`;
 }
 function aboutPage() {
-  const s=localizedSettings(state.settings);
+  const s=localizedSettings(state.settings||{});
+  const address=publicVisitDetail(s.address);
+  const hours=publicVisitDetail(s.openingHours);
+  const phone=String(s.phone||'').trim();
+  const phoneHref=phone.replace(/[^+\d]/g,'');
+  const email=String(s.contactEmail||'').trim();
+  const whatsapp=String(s.whatsapp||'').trim();
+  const socials=socialLinks(s);
+  const mapUrl=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
+  const mapEmbed=address?'https://www.google.com/maps?q='+encodeURIComponent(address)+'&output=embed':'';
   const image=s.aboutPageImage||s.heroImage||'';
-  const firstParagraph=s.aboutPageBody||s.heroDescription||'Thoughtful coffee, fresh favourites, and a calm place to pause.';
-  const secondParagraph=s.aboutPageSecondParagraph||'Good coffee, good company, and a little room to make the day your own.';
+  const aboutTitle=s.aboutTitle||s.aboutPageTitle||'A place to pause.';
+  const aboutCopy=s.aboutText||s.aboutPageBody||s.heroDescription||'Thoughtful coffee, fresh favourites, and a calm place to pause.';
+  const contactCards=[
+    address?'<article class="moon-about-detail-card moon-about-location"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Visit MOON</h3><p>'+esc(address)+'</p><a href="'+esc(mapUrl)+'" target="_blank" rel="noopener noreferrer">GET DIRECTIONS '+moonIcon('arrow')+'</a></div></article>':'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Location details</h3><p>Our address and directions will appear here as soon as they are added to the café details.</p></div></article>',
+    hours?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('clock')+'</span><div><small>OPENING HOURS</small><h3>When to visit</h3><p class="moon-about-hours">'+esc(hours)+'</p></div></article>':'',
+    phone?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('phone')+'</span><div><small>CALL THE CAFÉ</small><h3>Phone</h3><a href="tel:'+esc(phoneHref)+'">'+esc(phone)+'</a></div></article>':'',
+    whatsapp?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('whatsapp')+'</span><div><small>QUICK MESSAGE</small><h3>WhatsApp</h3><a href="'+esc(whatsappUrl(whatsapp))+'" target="_blank" rel="noopener noreferrer">Chat with MOON '+moonIcon('arrow')+'</a></div></article>':'',
+    email?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('mail')+'</span><div><small>EMAIL</small><h3>Write to us</h3><a href="mailto:'+esc(email)+'">'+esc(email)+'</a></div></article>':''
+  ].filter(Boolean).join('');
+  const mapSection=address?'<div class="moon-about-map-wrap"><div class="moon-about-map-head"><div><span class="eyebrow">FIND YOUR WAY</span><h3>See you at MOON.</h3><p>'+esc(address)+'</p></div><a class="button secondary" href="'+esc(mapUrl)+'" target="_blank" rel="noopener noreferrer">OPEN MAP '+moonIcon('arrow')+'</a></div><div class="moon-about-map"><iframe title="Map showing MOON Café location" src="'+esc(mapEmbed)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div></div>':'<div class="moon-about-map-placeholder"><span>'+moonIcon('pin')+'</span><strong>Our map will appear here</strong><p>Add the café address in MOON Control → Pages & Content to show the map and directions automatically.</p></div>';
   return header('about')+sampleNotice()+'<main class="moon-about-page">'+
-    '<section class="page-hero"><div class="eyebrow">A LITTLE ABOUT MOON</div><h1 class="serif">A place to pause<span>.</span></h1><p>'+esc(s.tagline||'Coffee · Good company · Slow moments')+'. '+esc(s.heroDescription||'Thoughtfully made, always.')+'</p></section>'+
-    '<section class="section"><div class="page-split"><div class="page-photo" style="background-image:url(&quot;'+esc(safeImage(image))+'&quot;)"></div><div class="page-copy"><div class="eyebrow">THE MOON EXPERIENCE</div><h2 class="serif">'+esc(s.brandName||'MOON')+' is made for your kind of moment.</h2><p>'+esc(firstParagraph)+'</p><p>'+esc(secondParagraph)+'</p><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a></div></div></section>'+
-    '<section class="section"><div class="quote-block"><p>“Good things take a little time.”</p></div></section></main>'+footer();
+    '<section class="page-hero moon-about-hero"><div class="eyebrow">A LITTLE ABOUT MOON</div><h1 class="serif">'+esc(aboutTitle).replace(/\n/g,'<br>')+'<span>.</span></h1><p>'+esc(s.tagline||'Coffee · Good company · Slow moments')+'. '+esc(s.heroDescription||'Thoughtfully made, always.')+'</p></section>'+
+    '<section class="section moon-about-story"><div class="moon-about-story-copy"><span class="eyebrow">THE MOON EXPERIENCE</span><h2 class="serif">A little space for good moments.</h2><p>'+esc(aboutCopy)+'</p><p>'+esc(s.aboutPageSecondParagraph||'Carefully made drinks, thoughtful details, and time that feels like your own.')+'</p><div class="moon-about-story-actions"><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a><a class="button secondary" href="/offers" data-link>SEE OUR OFFERS <span>↗</span></a></div></div><div class="moon-about-story-image" style="background-image:url(&quot;'+esc(safeImage(image))+'&quot;)"></div></section>'+
+    '<section class="section moon-about-find-section"><div class="moon-about-section-heading"><div><span class="eyebrow">THE PRACTICAL DETAILS</span><h2 class="serif">Find us. Get in touch.</h2></div><p>Everything you need to find MOON, plan your visit, or reach our team.</p></div><div class="moon-about-details-grid">'+contactCards+'</div>'+mapSection+'</section>'+
+    (socials?'<section class="section moon-about-social-section"><div class="moon-about-section-heading"><div><span class="eyebrow">FOLLOW THE MOON</span><h2 class="serif">Stay in the loop.</h2></div><p>Follow our channels for updates, new favourites, and little moments from the café.</p></div><nav class="moon-about-socials" aria-label="MOON social links">'+socials+'</nav></section>':'')+
+    '<section class="moon-about-last-call"><div><span class="eyebrow">YOUR NEXT LITTLE PAUSE</span><h2 class="serif">We saved you a moment.</h2><p>Explore the menu and find something good.</p></div><a class="button" href="/menu" data-link>EXPLORE MOON <span>↗</span></a></section>'+
+  '</main>'+footer();
 }
 function offersPage() {
   const s=localizedSettings(state.settings);
