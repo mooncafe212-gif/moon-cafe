@@ -446,4 +446,23 @@ assert.match(styles, /\.moon-loader-frame\{[\s\S]*animation:moon-drink-reveal 2\
 assert.match(styles, /\.moon-loader-frame\{display:flex!important;animation:moon-drink-reveal 2\.52s/, 'The normal loader rules must display all six animated drink layers.');
 assert.match(styles, /@media\(min-width:761px\)\{[\s\S]*\.moon-mobile-dock\{display:none!important\}/, 'Desktop must use the horizontal header navigation rather than the phone dock.');
 
+
+assert.match(app, /function moonIcon\(name\)/, 'Contact and social items must use the shared icon renderer.');
+assert.match(app, /function socialLinks\([\s\S]*settings\.facebook[\s\S]*settings\.messenger[\s\S]*settings\.instagram[\s\S]*settings\.tiktok[\s\S]*settings\.youtube[\s\S]*settings\.snapchat[\s\S]*settings\.xSocial/, 'All configured social channels must be available through one shared social renderer.');
+assert.match(app, /function aboutPage\(\)[\s\S]*publicVisitDetail\(s\.address\)[\s\S]*publicVisitDetail\(s\.openingHours\)/, 'The About page must read live café location and opening hours.');
+assert.match(app, /https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/, 'The About page must create a real Google Maps directions link from the saved address.');
+assert.match(app, /output=embed/, 'The About page must include an embedded map when an address is configured.');
+assert.match(app, /href="tel:/, 'The About page must expose tap-to-call phone links.');
+assert.match(app, /href="mailto:/, 'The About page must expose a direct email link.');
+assert.match(app, /whatsappUrl\(whatsapp\)/, 'The About page must expose the configured WhatsApp contact link.');
+assert.match(app, /moon-about-socials/, 'The About page must render configured social channels together.');
+assert.match(app, /moon-about-map-placeholder/, 'The About page must handle a missing address without inventing a location.');
+assert.match(styles, /\.moon-about-details-grid\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'About contact cards must use a responsive grid.');
+assert.match(styles, /@media\(max-width:560px\)[\s\S]*\.moon-about-details-grid\{grid-template-columns:minmax\(0,1fr\)\}/, 'About contact cards must fit narrow phones.');
+assert.match(styles, /@media\(max-width:760px\)[\s\S]*\.admin-topbar\{[\s\S]*flex-wrap:wrap/, 'MOON Control topbar must wrap correctly on phones.');
+assert.match(styles, /\.mobile-admin-head\{[\s\S]*overflow-x:auto/, 'Phone users must be able to reach every permitted Admin section.');
+assert.match(styles, /@media\(min-width:761px\)[\s\S]*\.mobile-admin-head\{display:none!important\}/, 'Desktop Admin must retain the full sidebar instead of the mobile section switcher.');
+assert.match(styles, /\.admin-table-wrap\{-webkit-overflow-scrolling:touch/, 'Admin data tables must scroll horizontally on touch screens without overflowing the page.');
+assert.match(styles, /@media\(max-width:380px\)[\s\S]*\.admin-metrics\{grid-template-columns:minmax\(0,1fr\)\}/, 'The Admin dashboard must collapse safely on the narrowest phone widths.');
+
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
