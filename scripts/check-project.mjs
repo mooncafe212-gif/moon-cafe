@@ -523,10 +523,16 @@ assert.match(html,/viewport-fit=cover/,'The viewport must enable safe-area layou
 assert.match(app,/function normalizeAdminImageUrl/,'Admin image links must normalize public share URLs.');
 assert.match(app,/drive\.google\.com\/thumbnail/,'Google Drive share links must be converted to image previews.');
 assert.match(app,/await validateAdminImageFields\(form\)/,'Admin image fields must validate before the relevant form is saved.');
-assert.match(app,/const source=customSource\|\|pexelsSource/,'Saved product image URLs must take priority over default catalogue artwork.');
+assert.match(app,/function isLegacyMenuThumbnail\(value\)/,'Imported price-stamped catalogue thumbnails must be identified and skipped on the public menu.');
+assert.match(app,/const customSource=storedImage===.*isLegacyMenuThumbnail\(storedImage\)/,'Images intentionally set through MOON Control must remain in use while legacy import thumbnails are bypassed.');
+assert.match(app,/const source=customSource\|\|pexelsSource/,'Product-specific catalogue photography must remain the default when no intentional admin image is set.');
 assert.match(app,/async function deleteAdminRecord\(table,id\)/,'Admin delete actions must verify the deleted record.');
 assert.match(app,/\.select\('id'\)\.maybeSingle\(\)/,'Admin delete actions must check that a row was actually deleted.');
 assert.match(app,/aria-pressed=/,'Quick and book view controls must expose their selected state.');
 assert.match(styles,/\.moon-quick-product\{[\s\S]*?border:0!important/,'Quick-view product tiles must not have individual card containers.');
 assert.match(styles,/\.moon-menu-paper \.moon-menu-view-controls/,'Menu view controls must remain inside the main paper surface.');
+assert.match(styles,/\.moon-menu-page \.moon-menu-paper\{[\s\S]*?background:transparent!important[\s\S]*?box-shadow:none!important/,'The oversized menu background panel must be removed.');
+assert.match(styles,/\.moon-menu-page \.moon-menu-paper:before\{[\s\S]*?display:none!important/,'The decorative inset menu border must be removed with the panel.');
+assert.match(styles,/\.moon-menu-page \.moon-menu-paper \.category-pills\{[\s\S]*?overflow-x:auto/,'Mobile menu categories must be swipe-scrollable rather than forcing a tall stack.');
+assert.match(styles,/\.moon-menu-page \.moon-menu-paper \.moon-book-stage\{[\s\S]*?background:transparent[\s\S]*?box-shadow:none/,'The book stage must not recreate a large backdrop on phones.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, image previews and priority, verified admin deletions, card-free selectable menu modes, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);

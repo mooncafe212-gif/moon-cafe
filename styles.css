@@ -4557,3 +4557,163 @@ img,svg,video{max-width:100%}
   .moon-quick-copy{padding-top:10px}
   .moon-quick-copy>strong{font-size:14px}
 }
+
+
+/* MOON menu canvas: remove the oversized background panel and let the catalogue breathe. */
+.moon-menu-page .moon-menu-paper{
+  width:min(1260px,100%);
+  padding:clamp(18px,2.8vw,36px) 0 0;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.moon-menu-page .moon-menu-paper:before{
+  content:none!important;
+  display:none!important;
+}
+.moon-menu-page .moon-menu-paper .search-wrap{
+  max-width:460px;
+}
+.moon-menu-page .moon-menu-paper .category-pills{
+  border-bottom:1px solid var(--menu-paper-rule);
+}
+.moon-menu-page .moon-menu-paper .moon-book-chapters{
+  scrollbar-width:none;
+}
+.moon-menu-page .moon-menu-paper .moon-book-chapters::-webkit-scrollbar{
+  display:none;
+}
+.moon-menu-page .moon-menu-paper .moon-quick-image .moon-product-photo,
+.moon-menu-page .moon-menu-paper .moon-book-item-image .moon-product-photo{
+  filter:none!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+}
+@media(max-width:760px){
+  .moon-menu-page .menu-section{
+    padding:42px 16px calc(82px + env(safe-area-inset-bottom,0px));
+  }
+  .moon-menu-page .moon-menu-paper{
+    width:100%;
+    padding:10px 0 0!important;
+    margin-top:0;
+  }
+  .moon-menu-page .moon-menu-paper:before{
+    display:none!important;
+  }
+  .moon-menu-page .moon-menu-editorial-head{
+    padding-inline:0;
+    margin-bottom:12px;
+  }
+  .moon-menu-page .moon-menu-paper .menu-tools{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .moon-menu-page .moon-menu-paper .search-wrap{
+    width:100%;
+    max-width:none;
+    min-height:48px;
+  }
+  .moon-menu-page .moon-menu-paper .menu-tools-note{
+    justify-self:end;
+    text-align:end;
+  }
+  .moon-menu-page .moon-menu-paper .moon-menu-paper-intro{
+    align-items:center;
+    margin:8px 0 16px;
+    font-size:7px;
+    letter-spacing:.12em;
+  }
+  .moon-menu-page .moon-menu-paper .category-pills{
+    display:flex;
+    flex-wrap:nowrap;
+    gap:8px;
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding:5px 1px 14px;
+    margin:0 0 18px;
+  }
+  .moon-menu-page .moon-menu-paper .category-pills::-webkit-scrollbar{
+    display:none;
+  }
+  .moon-menu-page .moon-menu-paper .category-pills button{
+    flex:0 0 auto;
+    min-height:39px;
+    padding:10px 14px;
+    border-radius:999px;
+    white-space:nowrap;
+    scroll-snap-align:start;
+  }
+  .moon-menu-page .moon-menu-paper .moon-menu-view-controls{
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0 0 21px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-menu-view-switch{
+    width:auto;
+    flex:0 0 auto;
+  }
+  .moon-menu-page .moon-menu-paper .moon-menu-view-switch button{
+    min-width:88px;
+    min-height:38px;
+    padding:9px 12px;
+    font-size:8px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:24px 13px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-image{
+    aspect-ratio:1/1;
+    border-radius:7px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-copy{
+    gap:6px;
+    padding:10px 1px 1px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-copy>strong{
+    font-size:13px;
+    line-height:1.35;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-copy>small{
+    font-size:9px;
+    line-height:1.5;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-price{
+    margin-top:2px;
+    font-size:11px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-book-stage{
+    padding:0;
+    background:transparent;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+  }
+  .moon-menu-page .moon-menu-paper .moon-book-page{
+    border-radius:8px;
+    box-shadow:0 8px 28px rgba(0,0,0,.12);
+  }
+}
+@media(max-width:380px){
+  .moon-menu-page .moon-menu-paper .moon-menu-view-label{
+    font-size:7px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-menu-view-switch button{
+    min-width:78px;
+    padding-inline:8px;
+    font-size:7px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-quick-grid{
+    gap:21px 10px;
+  }
+}

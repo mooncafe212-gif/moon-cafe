@@ -729,11 +729,17 @@ const MOON_PRODUCT_PHOTO_IDS = {
 function productPhotoSource(item) {
   return MOON_PRODUCT_PHOTO_IDS[String(item?.slug||'')] || null;
 }
+function isLegacyMenuThumbnail(value) {
+  if(!value||value==='#')return false;
+  try {
+    return /\/storage\/v1\/object\/public\/moon-media\/menu\/items\/[^/]+\/\d{3}-[^/]+\.jpe?g$/i.test(new URL(value).pathname);
+  } catch { return false; }
+}
 function productVisual(item,alt='') {
   const photoId=productPhotoSource(item);
   const label=esc(alt||item?.name||'MOON menu item');
   const storedImage=safeExternal(item?.image_url||'');
-  const customSource=storedImage==='#'?'':storedImage;
+  const customSource=storedImage==='#'||isLegacyMenuThumbnail(storedImage)?'':storedImage;
   const pexelsSource=photoId?'https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86':'';
   // A photo chosen in MOON Control must take priority over the catalogue default.
   const source=customSource||pexelsSource;
