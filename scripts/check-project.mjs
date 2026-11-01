@@ -117,7 +117,7 @@ assert.match(app, /async function setStaffActive\(/, 'Staff access must be rever
 assert.match(premium, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
 assert.doesNotMatch(html, /data-brew-cup/, 'The first-paint coffee cup must not require interaction.');
 assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
-assert.match(styles, /@keyframes moon-drink-reveal/, 'The illustrated drinks loader must animate through multiple beverages.');
+assert.match(styles, /@keyframes moon-loader-progress/, 'The compact coffee-cup loader must include a lightweight progress cue.');
 assert.match(styles, /\.moon-live-status/, 'The admin must show its live connection status.');
 assert.match(styles, /\.moon-rank-pill/, 'Team ranks must be visually distinct.');
 assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/, 'Cup and copy effects must respect reduced-motion users.');
@@ -334,7 +334,7 @@ assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a foc
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
 assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*420/, 'The intro should stay very brief and avoid delaying access to the menu.');
 assert.match(app, /const MOON_BOOT_EXIT_MS = 180/, 'The compact loading intro should exit promptly.');
-assert.match(app, /const MOON_BOOT_EXIT_MS = 180/, 'The compact loading intro should exit promptly.');
+
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
 assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorative cursor/theme overlays must be removed from MOON Control.');
 assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
