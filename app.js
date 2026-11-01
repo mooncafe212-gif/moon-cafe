@@ -473,7 +473,8 @@ const DEFAULT_SETTINGS = {
   heroImage: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=88',
   aboutTitle: 'Good coffee. Good company. A moment to yourself.',
   aboutText: 'MOON is a place for little rituals — carefully made drinks, thoughtful details, and time that feels like your own.',
-  address: '', phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', logoDarkUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
+  address: '', mapSearch: '', mapLatitude: '', mapLongitude: '',
+  phone: '', whatsapp: '', instagram: '', openingHours: '', contactEmail: '', logoUrl: '', logoDarkUrl: '', faviconUrl: '', tourEnabled: true, tourVersion: 1
 };
 
 const DEFAULT_CATEGORIES = [
@@ -943,6 +944,22 @@ function formatOpeningHours(value) {
   if(!detail)return '';
   return detail.replace(/\s+(?=(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b)/gi,'\n');
 }
+function mapLocationData(settings=state.settings||{}) {
+  const latitudeText=String(settings.mapLatitude??'').trim();
+  const longitudeText=String(settings.mapLongitude??'').trim();
+  const latitude=Number(latitudeText),longitude=Number(longitudeText);
+  const hasCoordinates=latitudeText!==''&&longitudeText!==''&&Number.isFinite(latitude)&&Number.isFinite(longitude)&&latitude>=-90&&latitude<=90&&longitude>=-180&&longitude<=180;
+  const address=publicVisitDetail(settings.address);
+  const override=publicVisitDetail(settings.mapSearch);
+  const query=hasCoordinates?latitude+','+longitude:(override||address);
+  if(!query)return null;
+  return {
+    query,label:address||override||'MOON Café',usesCoordinates:hasCoordinates,
+    searchUrl:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query),
+    directionsUrl:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(query),
+    embedUrl:'https://maps.google.com/maps?q='+encodeURIComponent(query)+'&z=16&output=embed'
+  };
+}
 function safeExternal(value) { try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)?u.href:'#'; } catch { return '#'; } }
 function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
 function sampleNotice() {
@@ -1231,28 +1248,33 @@ function aboutPage() {
   const email=String(s.contactEmail||'').trim();
   const whatsapp=String(s.whatsapp||'').trim();
   const socials=socialLinks(s);
-  const mapUrl=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
-  const mapEmbed=address?'https://www.google.com/maps?q='+encodeURIComponent(address)+'&output=embed':'';
+  const map=mapLocationData(s);
   const image=s.aboutPageImage||s.heroImage||'';
   const aboutEyebrow=s.aboutPageEyebrow||'A LITTLE ABOUT MOON';
   const aboutTitle=String(s.aboutPageTitle||s.aboutTitle||'A place to pause.').replace(/[.!?]+$/,'');
   const aboutCopy=s.aboutPageBody||s.aboutText||s.heroDescription||'Thoughtful coffee, fresh favourites, and a calm place to pause.';
+  const secondCopy=String(s.aboutPageSecondParagraph||'').trim();
   const aboutQuote=String(s.aboutPageQuote||'').trim();
-  const contactCards=[
-    address?'<article class="moon-about-detail-card moon-about-location"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Visit MOON</h3><p>'+esc(address)+'</p><a href="'+esc(mapUrl)+'" target="_blank" rel="noopener noreferrer">GET DIRECTIONS '+moonIcon('arrow')+'</a></div></article>':'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Location details</h3><p>Our address and directions will appear here as soon as they are added to the café details.</p></div></article>',
+  const cards=[
+    address?'<article class="moon-about-detail-card moon-about-location"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Visit MOON</h3><p>'+esc(address)+'</p>'+(map?'<a href="'+esc(map.directionsUrl)+'" target="_blank" rel="noopener noreferrer">GET DIRECTIONS '+moonIcon('arrow')+'</a>':'')+'</div></article>':
+      map?'<article class="moon-about-detail-card moon-about-location"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>MOON location pin</h3><p>Our map pin is set. Add a display address in MOON Control for written directions.</p><a href="'+esc(map.directionsUrl)+'" target="_blank" rel="noopener noreferrer">GET DIRECTIONS '+moonIcon('arrow')+'</a></div></article>':
+      '<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('pin')+'</span><div><small>FIND US</small><h3>Location</h3><p>Our café address will appear here when it is added in MOON Control.</p></div></article>',
     hours?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('clock')+'</span><div><small>OPENING HOURS</small><h3>When to visit</h3><p class="moon-about-hours">'+esc(formatOpeningHours(hours)).replace(/\n/g,'<br>')+'</p></div></article>':'',
     phone?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('phone')+'</span><div><small>CALL THE CAFÉ</small><h3>Phone</h3><a href="tel:'+esc(phoneHref)+'">'+esc(phone)+'</a></div></article>':'',
     whatsapp?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('whatsapp')+'</span><div><small>QUICK MESSAGE</small><h3>WhatsApp</h3><a href="'+esc(whatsappUrl(whatsapp))+'" target="_blank" rel="noopener noreferrer">Chat with MOON '+moonIcon('arrow')+'</a></div></article>':'',
     email?'<article class="moon-about-detail-card"><span class="moon-about-detail-icon">'+moonIcon('mail')+'</span><div><small>EMAIL</small><h3>Write to us</h3><a href="mailto:'+esc(email)+'">'+esc(email)+'</a></div></article>':''
   ].filter(Boolean).join('');
-  const mapSection=address?'<div class="moon-about-map-wrap"><div class="moon-about-map-head"><div><span class="eyebrow">FIND YOUR WAY</span><h3>See you at MOON.</h3><p>'+esc(address)+'</p></div><a class="button secondary" href="'+esc(mapUrl)+'" target="_blank" rel="noopener noreferrer">OPEN MAP '+moonIcon('arrow')+'</a></div><div class="moon-about-map"><iframe title="Map showing MOON Café location" src="'+esc(mapEmbed)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div></div>':'<div class="moon-about-map-placeholder"><span>'+moonIcon('pin')+'</span><strong>Our map will appear here</strong><p>Add the café address in MOON Control → Pages & Content to show the map and directions automatically.</p></div>';
-  return header('about')+sampleNotice()+'<main class="moon-about-page">'+
-    '<section class="page-hero moon-about-hero"><div class="eyebrow">'+esc(aboutEyebrow)+'</div><h1 class="serif">'+esc(aboutTitle).replace(/\n/g,'<br>')+'<span>.</span></h1><p>'+esc(s.tagline||'Coffee · Good company · Slow moments')+'. '+esc(s.heroDescription||'Thoughtfully made, always.')+'</p></section>'+
-    '<section class="section moon-about-story"><div class="moon-about-story-copy"><span class="eyebrow">THE MOON EXPERIENCE</span><h2 class="serif">A little space for good moments.</h2><p>'+esc(aboutCopy)+'</p><p>'+esc(s.aboutPageSecondParagraph||'Carefully made drinks, thoughtful details, and time that feels like your own.')+'</p>'+(aboutQuote?'<blockquote class="moon-about-quote">“'+esc(aboutQuote)+'”</blockquote>':'')+'<div class="moon-about-story-actions"><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a><a class="button secondary" href="/offers" data-link>SEE OUR OFFERS <span>↗</span></a></div></div><div class="moon-about-story-image" style="background-image:url(&quot;'+esc(safeImage(image))+'&quot;)"></div></section>'+
-    '<section class="section moon-about-find-section"><div class="moon-about-section-heading"><div><span class="eyebrow">THE PRACTICAL DETAILS</span><h2 class="serif">Find us. Get in touch.</h2></div><p>Everything you need to find MOON, plan your visit, or reach our team.</p></div><div class="moon-about-details-grid">'+contactCards+'</div>'+mapSection+'</section>'+
-    (socials?'<section class="section moon-about-social-section"><div class="moon-about-section-heading"><div><span class="eyebrow">FOLLOW THE MOON</span><h2 class="serif">Stay in the loop.</h2></div><p>Follow our channels for updates, new favourites, and little moments from the café.</p></div><nav class="moon-about-socials" aria-label="MOON social links">'+socials+'</nav></section>':'')+
-    '<section class="moon-about-last-call"><div><span class="eyebrow">YOUR NEXT LITTLE PAUSE</span><h2 class="serif">We saved you a moment.</h2><p>Explore the menu and find something good.</p></div><a class="button" href="/menu" data-link>EXPLORE MOON <span>↗</span></a></section>'+
-  '</main>'+footer();
+  const mapSection=map?
+    '<section class="moon-about-map-wrap"><div class="moon-about-map-head"><div><span class="eyebrow">FIND YOUR WAY</span><h3>Find MOON on the map.</h3><p>'+esc(address||map.label)+'</p></div><a class="button secondary" href="'+esc(map.searchUrl)+'" target="_blank" rel="noopener noreferrer">OPEN IN GOOGLE MAPS '+moonIcon('arrow')+'</a></div><div class="moon-about-map"><iframe title="Map showing MOON Café location" src="'+esc(map.embedUrl)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div></section>':
+    '<div class="moon-about-map-placeholder"><span>'+moonIcon('pin')+'</span><strong>Set the café map pin</strong><p>In MOON Control → Pages & Content, enter the address, a map search override, or both GPS coordinates.</p></div>';
+  const language=state.language==='ar';
+  return header('about')+sampleNotice()+
+    '<main class="moon-about-page">'+
+      '<section class="page-hero moon-about-hero"><div class="eyebrow">'+esc(aboutEyebrow)+'</div><h1 class="serif">'+esc(aboutTitle).replace(/\n/g,'<br>')+'<span>.</span></h1><p>'+esc(s.tagline||'Coffee · Good company · Slow moments')+'</p></section>'+
+      '<section class="section moon-about-story"><div class="moon-about-story-copy"><span class="eyebrow">'+(language?'عن MOON':'A LITTLE ABOUT US')+'</span><h2 class="serif">'+(language?'مساحة صغيرة للحظات جميلة':'A little room for good moments.')+'</h2><p>'+esc(aboutCopy)+'</p>'+(secondCopy?'<p>'+esc(secondCopy)+'</p>':'')+(aboutQuote?'<blockquote class="moon-about-quote">“'+esc(aboutQuote)+'”</blockquote>':'')+'<div class="moon-about-story-actions"><a class="button" href="/menu" data-link>'+(language?'استكشف القائمة':'EXPLORE THE MENU')+' <span>↗</span></a><a class="button secondary" href="/visit" data-link>'+(language?'تفاصيل الزيارة':'VISIT DETAILS')+' <span>↗</span></a></div></div><div class="moon-about-story-image" style="background-image:url(&quot;'+esc(safeImage(image))+'&quot;)" role="img" aria-label="'+esc(aboutEyebrow)+'"></div></section>'+
+      '<section class="section moon-about-find-section"><div class="moon-about-section-heading"><div><span class="eyebrow">'+(language?'خطط لزيارتك':'PLAN YOUR VISIT')+'</span><h2 class="serif">'+(language?'اعثر علينا وتواصل معنا':'Find us. Get in touch.')+'</h2></div><p>'+(language?'العنوان والمواعيد وطرق التواصل، كلها في مكان واحد.':'Location, opening hours, and the easiest ways to reach our team.')+'</p></div><div class="moon-about-details-grid">'+cards+'</div>'+mapSection+'</section>'+
+      (socials?'<section class="section moon-about-social-section"><div class="moon-about-section-heading"><div><span class="eyebrow">'+(language?'تابعنا':'FOLLOW MOON')+'</span><h2 class="serif">'+(language?'ابقَ على تواصل':'Stay in the loop.')+'</h2></div><p>'+(language?'تابع قنواتنا لمعرفة الجديد من MOON.':'Our website and social channels, all together.')+'</p></div><nav class="moon-about-socials" aria-label="MOON social links">'+socials+'</nav></section>':'')+
+    '</main>'+footer();
 }
 function offersPage() {
   const s=localizedSettings(state.settings);
@@ -1607,6 +1629,7 @@ function adminMenu() {
   const manager=hasPermission('menu.edit');
   const canToggleAvailability=hasPermission('menu.availability');
   const publishedCount=state.items.filter(item=>item.is_published).length;
+  const draftCount=state.items.filter(item=>!item.is_published).length;
   const unavailableCount=state.items.filter(item=>item.is_available===false).length;
   const rows=state.items.map(item=>{
     const category=state.categories.find(entry=>entry.id===item.category_id)||state.categories.find(entry=>entry.slug===item.category_slug);
@@ -1619,13 +1642,14 @@ function adminMenu() {
         :'<span class="status">VIEW ONLY</span>';
     return `<tr data-menu-row data-published="${item.is_published?'true':'false'}" data-available="${item.is_available!==false?'true':'false'}" data-search="${esc(searchText)}">
       <td><div class="table-product"><span class="table-thumb moon-admin-product-art">${productVisual(item)}</span><span><strong>${esc(localizedContent(item,'name','name_ar'))}</strong><small>${esc(item.slug)}</small></span></div></td>
-      <td>${esc(localizedContent(category,'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</td>
+      <td><span>${esc(localizedContent(category,'name','name_ar')||(state.language==='ar'?'بدون قسم':'Uncategorised'))}</span>${category&&!category.is_published?'<small class="moon-admin-hidden-category">CATEGORY HIDDEN</small>':''}</td>
       <td>${esc(price)}</td><td>${statusLabel(item.is_published,item.is_available)}</td><td>${actions}</td>
     </tr>`;
   }).join('');
   return `<div class="admin-welcome"><div><h1>Menu management</h1><p>${manager?'Add and update products, prices, photos and categories.':'Check the menu and keep availability accurate for the team.'}</p></div>${manager?'<button class="button" data-action="new-item">+ ADD PRODUCT</button>':'<span class="status">Worker controls</span>'}</div>
-    <section class="admin-card"><div class="admin-card-head"><div><h2>Product catalogue</h2><p>${state.items.length} products · ${publishedCount} published · ${state.items.length-publishedCount} drafts · ${unavailableCount} unavailable</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div>
-      <div class="moon-admin-menu-toolbar"><div class="admin-tabs"><button class="admin-tab active" type="button" data-action="admin-menu-filter" data-filter="all">All (${state.items.length})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="published">Published (${publishedCount})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="unavailable">Unavailable (${unavailableCount})</button></div><label class="moon-admin-menu-search"><span aria-hidden="true">⌕</span><input type="search" id="admin-menu-search" placeholder="Search products or categories…" aria-label="Search menu products" autocomplete="off"></label></div>
+    <section class="admin-card"><div class="admin-card-head"><div><h2>Product catalogue</h2><p>${state.items.length} products · ${publishedCount} published · ${draftCount} drafts · ${unavailableCount} unavailable</p></div>${manager?'<button class="button ghost small" data-action="add-category">+ CATEGORY</button>':''}</div>
+      <div class="moon-admin-menu-toolbar"><div class="admin-tabs"><button class="admin-tab active" type="button" data-action="admin-menu-filter" data-filter="all">All (${state.items.length})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="published">Published (${publishedCount})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="drafts">Drafts (${draftCount})</button><button class="admin-tab" type="button" data-action="admin-menu-filter" data-filter="unavailable">Unavailable (${unavailableCount})</button></div><label class="moon-admin-menu-search"><span aria-hidden="true">⌕</span><input type="search" id="admin-menu-search" placeholder="Search products or categories…" aria-label="Search menu products" autocomplete="off"></label></div>
+      <p class="moon-admin-publish-note">A product appears publicly only when both the product and its category are published.</p>
       <div class="admin-table-wrap moon-admin-menu-table-wrap"><table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No products yet. Add your first product to get started.</td></tr>'}<tr data-menu-empty hidden><td colspan="5">No products match your search or selected filter.</td></tr></tbody></table></div>
     </section>
     ${manager?`<section class="admin-card"><div class="admin-card-head"><div><h2>Categories</h2><p>Public category order controls how customers browse the menu.</p></div></div><div class="admin-list">${state.categories.map(category=>`<div class="admin-list-row">${category.image_url?`<img src="${esc(safeImage(category.image_url))}" alt="" class="table-thumb">`:''}<div style="flex:1"><h3>${esc(localizedContent(category,'name','name_ar'))}</h3><p>/${esc(category.slug)} · ${esc(localizedContent(category,'description','description_ar')||(state.language==='ar'?'لا يوجد وصف':'No description'))} · ${state.items.filter(item=>item.category_id===category.id||item.category_slug===category.slug).length} products</p><span class="status ${category.is_published?'':'draft'}">${category.is_published?'Visible':'Hidden'}</span></div><div class="form-actions" style="margin:0"><button class="button ghost small" data-action="edit-category" data-id="${esc(category.id)}">EDIT</button><button class="confirm-delete" data-action="delete-category" data-id="${esc(category.id)}">DELETE</button></div></div>`).join('')||'<p>No categories yet.</p>'}</div></section>${menuBulkImportPanel()}`:''}`;
@@ -1638,7 +1662,9 @@ function filterAdminMenuRows() {
   const rows=$$('tbody [data-menu-row]',table);
   let shown=0;
   rows.forEach(row=>{
-    const matchesFilter=filter==='published'?row.dataset.published==='true':filter==='unavailable'?row.dataset.available==='false':true;
+    const matchesFilter=filter==='published'?row.dataset.published==='true':
+      filter==='drafts'?row.dataset.published==='false':
+      filter==='unavailable'?row.dataset.available==='false':true;
     const matchesSearch=!query||String(row.dataset.search||'').includes(query);
     row.hidden=!(matchesFilter&&matchesSearch);
     if(!row.hidden)shown++;
@@ -1773,7 +1799,7 @@ function updateLogoStudio(form,lightUrl,darkUrl,accent,detail) {
 }
 function settingsFields(settings, group) {
   const input=(name,label,placeholder="",type="text",hint="",cls="") =>
-    "<div class=\"field "+cls+"\"><label for=\"setting-"+esc(name)+"\">"+esc(label)+"</label><input id=\"setting-"+esc(name)+"\" name=\""+esc(name)+"\" type=\""+esc(type)+"\" value=\""+esc(settings[name]??"")+"\" placeholder=\""+esc(placeholder)+"\">"+(hint?"<small>"+esc(hint)+"</small>":"")+"</div>";
+    "<div class=\"field "+cls+"\"><label for=\"setting-"+esc(name)+"\">"+esc(label)+"</label><input id=\"setting-"+esc(name)+"\" name=\""+esc(name)+"\" type=\""+esc(type)+"\""+(name==="mapLatitude"?" min=\"-90\" max=\"90\" step=\"any\"":name==="mapLongitude"?" min=\"-180\" max=\"180\" step=\"any\"":"")+" value=\""+esc(settings[name]??"")+"\" placeholder=\""+esc(placeholder)+"\">"+(hint?"<small>"+esc(hint)+"</small>":"")+"</div>";
   const area=(name,label,placeholder="",cls="full") =>
     "<div class=\"field "+cls+"\"><label for=\"setting-"+esc(name)+"\">"+esc(label)+"</label><textarea id=\"setting-"+esc(name)+"\" name=\""+esc(name)+"\" placeholder=\""+esc(placeholder)+"\">"+esc(settings[name]??"")+"</textarea></div>";
   const img=(name,label,hint="Upload an image or paste a public image URL.")=>imageField(name,label,settings[name],hint);
@@ -1796,7 +1822,11 @@ function settingsFields(settings, group) {
     input("offersPageEyebrow","OFFERS PAGE SMALL HEADING")+input("offersPageEyebrowAr","OFFERS PAGE SMALL HEADING · ARABIC")+area("offersPageTitle","OFFERS PAGE TITLE")+area("offersPageTitleAr","OFFERS PAGE TITLE · ARABIC")+area("offersPageIntro","OFFERS PAGE INTRODUCTION")+area("offersPageIntroAr","OFFERS PAGE INTRODUCTION · ARABIC")+
     input("aboutPageEyebrow","ABOUT PAGE SMALL HEADING")+input("aboutPageEyebrowAr","ABOUT PAGE SMALL HEADING · ARABIC")+area("aboutPageTitle","ABOUT PAGE TITLE")+area("aboutPageTitleAr","ABOUT PAGE TITLE · ARABIC")+img("aboutPageImage","ABOUT PAGE IMAGE")+area("aboutPageBody","ABOUT PAGE INTRODUCTION")+area("aboutPageBodyAr","ABOUT PAGE INTRODUCTION · ARABIC")+area("aboutPageSecondParagraph","ABOUT PAGE SECOND PARAGRAPH")+area("aboutPageSecondParagraphAr","ABOUT PAGE SECOND PARAGRAPH · ARABIC")+area("aboutPageQuote","ABOUT PAGE QUOTE")+area("aboutPageQuoteAr","ABOUT PAGE QUOTE · ARABIC")+
     input("visitPageEyebrow","VISIT PAGE SMALL HEADING")+input("visitPageEyebrowAr","VISIT PAGE SMALL HEADING · ARABIC")+area("visitPageTitle","VISIT PAGE TITLE")+area("visitPageTitleAr","VISIT PAGE TITLE · ARABIC")+area("visitPageIntro","VISIT PAGE INTRODUCTION")+area("visitPageIntroAr","VISIT PAGE INTRODUCTION · ARABIC")+area("visitSectionTitle","VISIT DETAILS HEADING")+area("visitSectionTitleAr","VISIT DETAILS HEADING · ARABIC")+img("visitPageImage","VISIT PAGE IMAGE")+
-    input("address","CAFÉ ADDRESS","Street, area, city")+input("addressAr","CAFÉ ADDRESS · ARABIC","العنوان بالعربية")+input("openingHours","OPENING HOURS","Days and hours")+input("openingHoursAr","OPENING HOURS · ARABIC","مواعيد العمل بالعربية")+input("phone","PHONE NUMBER","+20…","tel")+
+    input("address","CAFÉ ADDRESS","Street, area, city")+input("addressAr","CAFÉ ADDRESS · ARABIC","العنوان بالعربية")+
+    input("mapSearch","GOOGLE MAPS SEARCH OVERRIDE","Exact café place name or full address","text","Optional. This replaces the address only for the map search. Leave blank to use the café address.","full")+
+    input("mapLatitude","MAP PIN LATITUDE","e.g. 30.123456","number","Optional exact pin. Copy the latitude from Google Maps; enter longitude below.")+
+    input("mapLongitude","MAP PIN LONGITUDE","e.g. 31.123456","number","Use both coordinates together. They take priority over the address and search override.")+
+    input("openingHours","OPENING HOURS","Days and hours")+input("openingHoursAr","OPENING HOURS · ARABIC","مواعيد العمل بالعربية")+input("phone","PHONE NUMBER","+20…","tel")+
     input("whatsapp","WHATSAPP NUMBER","International digits, no spaces")+input("website","CAFÉ WEBSITE","https://…","url")+input("instagram","INSTAGRAM URL","https://instagram.com/…","url")+
     input("facebook","FACEBOOK PAGE","https://facebook.com/…","url")+input("messenger","MESSENGER LINK","https://m.me/…","url")+
     input("tiktok","TIKTOK URL","https://tiktok.com/@…","url")+input("youtube","YOUTUBE CHANNEL","https://youtube.com/@…","url")+
@@ -1957,9 +1987,11 @@ function renderModal() {
 }
 function renderItemForm(item) {
   const editing=Boolean(item);
-  const i={name:'',name_ar:'',description:'',description_ar:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:false,variants:[],currency:state.settings.currency,sales_count:0,...(item||{})};
+  const i={name:'',name_ar:'',description:'',description_ar:'',image_url:'',base_price:'',category_id:state.categories[0]?.id||'',tags:[],allergens:[],is_available:true,is_featured:false,is_published:true,variants:[],currency:state.settings.currency,sales_count:0,...(item||{})};
   const variants=(i.variants||[]).map(v=>v.name+':'+v.price).join(', ');
-  const categoryOptions=state.categories.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===i.category_id||c.slug===i.category_slug?'selected':'')+'>'+esc(localizedContent(c,'name','name_ar'))+'</option>').join('');
+  const selectedCategory=state.categories.find(c=>c.id===i.category_id||c.slug===i.category_slug);
+  const categoryOptions=state.categories.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===i.category_id||c.slug===i.category_slug?'selected':'')+'>'+esc(localizedContent(c,'name','name_ar'))+(c.is_published?'':' · HIDDEN')+'</option>').join('');
+  const categoryNotice=selectedCategory&&!selectedCategory.is_published?'<p class="moon-item-category-warning" role="note">This product is assigned to a hidden category. Publish the category too before expecting customers to see this product.</p>':'';
   return '<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal moon-item-editor" role="dialog" aria-modal="true" aria-label="'+(editing?'Edit':'Add')+' menu item" data-stop-close>'+
     '<div class="modal-heading"><div><div class="eyebrow">MENU MANAGEMENT</div><h2 class="serif">'+(editing?'Edit menu item':'Add menu item')+'</h2><p class="moon-item-editor-subtitle">Start with the product name, category and price. The extra details are optional.</p></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div>'+
     '<form id="item-form" class="moon-item-form" data-id="'+esc(i.id||'')+'">'+
@@ -1979,7 +2011,7 @@ function renderItemForm(item) {
         '<div class="field"><label>ALLERGENS <span>OPTIONAL</span></label><input name="allergens" value="'+esc((i.allergens||[]).join(', '))+'" placeholder="milk, nuts"></div>'+
         '<div class="field"><label>RECORDED SALES</label><input name="sales_count" type="number" min="0" step="1" value="'+esc(i.sales_count)+'"><small>Enter a real POS tally only.</small></div>'+
       '</div></details>'+
-      '<div class="form-checks"><label><input type="checkbox" name="is_available" '+(i.is_available!==false?'checked':'')+'> Available</label><label><input type="checkbox" name="is_featured" '+(i.is_featured?'checked':'')+'> Feature on homepage</label><label><input type="checkbox" name="is_published" '+(i.is_published?'checked':'')+'> Publish publicly</label></div>'+
+      '+categoryNotice+'<div class="form-checks"><label><input type="checkbox" name="is_available" '+(i.is_available!==false?'checked':'')+'> Available</label><label><input type="checkbox" name="is_featured" '+(i.is_featured?'checked':'')+'> Feature on homepage</label><label><input type="checkbox" name="is_published" '+(i.is_published?'checked':'')+'> Publish publicly</label></div>'+
       '<div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">'+(editing?'SAVE ITEM':'CREATE ITEM')+' ↗</button></div><p class="error-text" id="item-form-error" role="status" aria-live="polite"></p>'+
     '</form></section></div>';
 }
@@ -2560,7 +2592,15 @@ function readSettingsForm(form) {
   next.brandName=next.brandName||'MOON'; next.currency=(next.currency||'EGP').toUpperCase(); next.tourVersion=Math.max(1,Number(next.tourVersion)||1); return next;
 }
 async function saveSettings(form,intent) {
-  const next=readSettingsForm(form); if(!/^[A-Z]{3}$/.test(next.currency))throw new Error('Currency must be a three-letter code, such as EGP or USD.');
+  const next=readSettingsForm(form);
+  if(!/^[A-Z]{3}$/.test(next.currency))throw new Error('Currency must be a three-letter code, such as EGP or USD.');
+  const latitude=String(next.mapLatitude||'').trim(),longitude=String(next.mapLongitude||'').trim();
+  if(Boolean(latitude)!==Boolean(longitude))throw new Error('Enter both map coordinates, or leave both empty.');
+  if(latitude&&longitude){
+    const lat=Number(latitude),lng=Number(longitude);
+    if(!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lng)||lng< -180||lng>180)
+      throw new Error('Map coordinates are invalid. Latitude must be between -90 and 90 and longitude between -180 and 180.');
+  }
   state.draftSettings=next;
   const {error:draftError}=await client.from('site_settings_drafts').upsert({id:'main',config:next,updated_by:state.session.user.id,updated_at:new Date().toISOString()}); if(draftError)throw draftError;
   await audit('save_draft','site_settings','main','Saved global settings draft');
@@ -2622,6 +2662,7 @@ document.addEventListener('click', async event => {
   const link=event.target.closest('a[data-link]');
   if(link && !event.metaKey && !event.ctrlKey && !event.shiftKey && link.target!=='_blank') { event.preventDefault(); setRoute(link.getAttribute('href')); return; }
   const button=event.target.closest('[data-action]'); if(!button)return;
+  if(button.classList.contains('modal-backdrop')&&event.target!==button)return;
   const action=button.dataset.action;
   try {
     if(action==='mobile-search') {
@@ -2680,10 +2721,7 @@ document.addEventListener('click', async event => {
       renderModal();
       $('.modal-close')?.focus();
     }
-    else if(action==='close-modal') {
-      if(button.closest('[data-stop-close]') && !button.classList.contains('modal-close'))return;
-      closeActiveModal();
-    }
+    else if(action==='close-modal') closeActiveModal();
     else if(action==='new-item') { state.modal={type:'item-form',item:null};renderModal(); }
     else if(action==='edit-item') { state.modal={type:'item-form',item:state.items.find(i=>i.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-item') await deleteItem(button.dataset.id);

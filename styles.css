@@ -4327,3 +4327,53 @@ html,body{max-width:100%;overflow-x:clip}
   .modal-root .moon-item-editor{padding-inline:12px}
   .modal-root .moon-item-form .form-actions{margin-inline:-12px;padding-inline:12px}
 }
+
+
+/* MOON About page refinements and modal interaction polish. */
+.moon-about-page{min-width:0;overflow:clip}
+.moon-about-page .moon-about-hero{
+  width:min(1360px,100%);margin-inline:auto;
+  padding:clamp(62px,8vw,112px) clamp(20px,6vw,86px) clamp(42px,5vw,70px);
+}
+.moon-about-page .moon-about-hero h1{
+  max-width:920px;font-size:clamp(52px,8vw,102px);
+  line-height:.98;letter-spacing:-.055em;overflow-wrap:anywhere;
+}
+.moon-about-page .moon-about-hero>p{
+  max-width:520px;margin-top:20px;color:var(--muted);
+  font-size:clamp(12px,1.2vw,15px);line-height:1.85;
+}
+.moon-about-page .moon-about-story{padding-top:clamp(34px,5vw,66px);padding-bottom:clamp(58px,7vw,92px)}
+.moon-about-story-copy>p{max-width:570px;line-height:1.9}
+.moon-about-story-image{min-height:clamp(300px,40vw,540px);background-position:center}
+.moon-about-find-section{padding-top:clamp(48px,6vw,82px);padding-bottom:clamp(55px,7vw,90px)}
+.moon-about-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.moon-about-detail-card{min-height:132px;align-content:start}
+.moon-about-detail-card a{overflow-wrap:anywhere}
+.moon-about-map-wrap{margin-top:20px}
+.moon-about-map-head{align-items:center}
+.moon-about-map-head .button{min-height:44px}
+.moon-about-map{height:clamp(290px,38vw,470px)}
+.moon-about-map iframe{filter:none}
+.moon-about-social-section{padding-top:34px}
+.moon-about-socials{gap:10px}
+.moon-about-socials .moon-social-link{min-height:58px}
+.moon-about-quote{max-width:560px}
+.modal-root{z-index:10080}
+.modal-root .modal-backdrop{z-index:10081;isolation:isolate;overscroll-behavior:contain}
+.modal-root .moon-item-editor{position:relative;z-index:1;touch-action:pan-y}
+.admin-shell .moon-admin-publish-note{margin:-3px 0 14px;color:var(--admin-muted);font:400 10px/1.6 var(--sans)}
+.admin-shell .moon-admin-hidden-category{display:block;margin-top:4px;color:#9a6646;font:700 8px/1.35 var(--sans);letter-spacing:.08em}
+.modal-root .moon-item-category-warning{
+  margin:10px 0 12px;padding:10px 12px;
+  border-inline-start:3px solid #b17a4e;
+  background:#fbf4ec;color:#704d34;
+  font:500 10px/1.6 var(--sans);
+}
+@media(max-width:760px){
+  .moon-about-page .moon-about-hero{padding:48px 20px 35px}
+  .moon-about-page .moon-about-story{padding-top:26px}
+  .moon-about-details-grid{grid-template-columns:minmax(0,1fr)}
+  .moon-about-map-head{align-items:flex-start}
+  .moon-about-map{height:300px}
+}

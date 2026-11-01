@@ -493,4 +493,17 @@ assert.match(styles, /@media\(max-width:760px\)[\s\S]*\.moon-item-form \.form-gr
 
 assert.ok(app.includes("$('.admin-tabs [data-action=\"admin-menu-filter\"]')"), 'The menu filter handler must update all filter tabs using the query-all helper.');
 
+assert.match(app, /if\(button\.classList\.contains\('modal-backdrop'\)&&event\.target!==button\)return/, 'Clicking inside an admin dialog must not trigger its backdrop close action.');
+assert.match(app, /else if\(action==='close-modal'\) closeActiveModal\(\)/, 'Explicit Cancel and Close controls must close the dialog.');
+assert.match(app, /is_published:true,variants:\[\],currency:state\.settings\.currency/, 'New products must default to published while existing drafts retain their state.');
+assert.match(app, /data-filter="drafts"/, 'Admin menu must provide a dedicated drafts filter.');
+assert.match(app, /data-menu-row data-published=/, 'Inventory rows must expose the stored publish flag.');
+assert.match(app, /category\.is_published\?'<small class="moon-admin-hidden-category"/, 'Products in hidden categories must be flagged.');
+assert.match(app, /function mapLocationData\(/, 'About maps must resolve from coordinates, a search override, or the address.');
+assert.match(app, /input\("mapSearch","GOOGLE MAPS SEARCH OVERRIDE"/, 'Map search override must be editable in MOON Control.');
+assert.match(app, /input\("mapLatitude","MAP PIN LATITUDE"/, 'Map latitude must be editable in MOON Control.');
+assert.match(app, /input\("mapLongitude","MAP PIN LONGITUDE"/, 'Map longitude must be editable in MOON Control.');
+assert.match(app, /Enter both map coordinates, or leave both empty/, 'Map coordinates must be validated as a complete pair.');
+assert.match(app, /map\.directionsUrl/, 'About directions must use the configured map pin.');
+
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
