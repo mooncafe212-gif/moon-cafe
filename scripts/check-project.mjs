@@ -432,8 +432,8 @@ assert.match(customPermissionSql, /private\.moon_has_permission\('analytics\.vie
 assert.match(staffFunction, /action === "create_role"/, 'Only the secure staff function may create custom ranks.');
 assert.match(staffFunction, /action === "update_role_definition"/, 'Only the secure staff function may update custom rank permissions.');
 assert.match(staffFunction, /action === "delete_role"/, 'Only unused custom ranks may be deleted by the owner.');
-assert.match(styles, /\.moon-mobile-dock\{, 'The mobile quick navigation must have a dedicated premium dock layout.');
-assert.match(styles, /\.moon-quick-product\{, 'The mobile menu must have a fast, touch-friendly product-card layout.');
-assert.match(styles, /\.moon-credit-developer\{, 'The Nova Studioz credit must receive a distinctive design.');
+assert.match(styles, /\.moon-mobile-dock\{/, 'The mobile quick navigation must have a dedicated premium dock layout.');
+assert.match(styles, /\.moon-quick-product\{/, 'The mobile menu must have a fast, touch-friendly product-card layout.');
+assert.match(styles, /\.moon-credit-developer\{/, 'The Nova Studioz credit must receive a distinctive design.');
 
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
