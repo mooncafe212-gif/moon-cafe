@@ -306,7 +306,8 @@ assert.match(adminSql, /create policy "MOON staff upload media"/i, 'Media upload
 assert.match(adminSql, /alter table public\.promo_codes enable row level security/i, 'Promo code RLS must stay enabled.');
 assert.match(app, /moon-tour-version|tourVersion/, 'The first-visit tour must remember its version.');
 assert.match(app, /Preview mode|sample content|sampleMode/i, 'Unverified menu content must be visibly marked as sample data.');
-assert.match(app, /await import\('https:\/\/esm\.sh\/@supabase\/supabase-js@2'\)/, 'Supabase should only be dynamically loaded when configured.');
+assert.match(app, /import\('https:\/\/esm\.sh\/@supabase\/supabase-js@2'\)/, 'Supabase should only be dynamically loaded when configured.');
+assert.match(app, /MOON_SUPABASE_IMPORT_TIMEOUT_MS/, 'Supabase client initialization must be bounded by a timeout.');
 assert.doesNotMatch(config, /service_role|sb_secret_/i, 'Do not put privileged Supabase secrets in browser config.');
 assert.match(sql, /enable row level security/gi, 'RLS must be enabled in the schema.');
 for (const table of ['profiles','site_settings_public','site_settings_drafts','menu_categories','menu_items','menu_variants','offers','offer_items','tour_steps','audit_logs']) {
