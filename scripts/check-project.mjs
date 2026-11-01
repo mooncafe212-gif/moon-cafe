@@ -357,9 +357,7 @@ assert.match(styles, /body\.moon-dark \.moon-brand-logo-dark/, 'The contrasting 
 assert.match(styles, /\.moon-logo-theme-previews/, 'MOON Control must preview both themes before publication.');
 assert.match(gitignore, /\.vercel/);
 
-assert.match(app, /\['juice','عصائر طازجة'\]/, 'Arabic loading must include fresh juice.');
-assert.match(app, /\['shake','ميلك شيك'\]/, 'Arabic loading must include milkshakes.');
-assert.match(app, /\['iced','مشروبات مثلجة'\]/, 'Arabic loading must include iced drinks.');
+assert.match(app, /قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك/, 'The compact loader must retain its accessible Arabic description.');
 assert.match(packageImportFunction, /French Coffee/, 'The importer must correct Mano Coffee to match its French Coffee Arabic label.');
 assert.match(packageImportFunction, /Oreo Milkshake/, 'The importer must normalize milkshake product names.');
 assert.match(packageImportFunction, /Recover deleted menu categories\/items from the bilingual source package/, 'A package retry must recreate deleted source items and categories.');
