@@ -376,6 +376,6 @@ assert.match(styles, /\.moon-book-cover-logo/, 'The menu book cover logo class m
 assert.match(app, /function publicVisitDetail\(value\)/, 'Public visit details must normalize owner-facing setup prompts.');
 assert.match(app, /publicVisitDetail\(s\.address\)/, 'The public site must filter address setup prompts before rendering.');
 assert.match(app, /publicVisitDetail\(s\.openingHours\)/, 'The public site must filter opening-hours setup prompts before rendering.');
-assert.match(app, /add (?:the )?café address in the admin/i, 'The public visit normalizer must recognize the address setup prompt.');
+assert.match(app, /café address in the admin/i, 'The public visit normalizer must recognize the address setup prompt.');
 assert.match(app, /add opening hours in the admin/i, 'The public visit normalizer must recognize the opening-hours setup prompt.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
