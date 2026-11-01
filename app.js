@@ -2698,7 +2698,7 @@ document.addEventListener('click', async event => {
     else if(action==='tour-back') { state.tourIndex=Math.max(0,state.tourIndex-1);renderTour(); }
     else if(action==='tour-skip') { sessionStorage.setItem('moon-tour-session-skip','1');completeTour(); }
     else if(action==='reload-audit') await loadAudit();
-    else if(action==='admin-menu-filter') { $('.admin-tabs [data-action="admin-menu-filter"]').forEach(el=>el.classList.toggle('active',el===button));filterAdminMenuRows(); }
+    else if(action==='admin-menu-filter') { $$('.admin-tabs [data-action="admin-menu-filter"]').forEach(el=>el.classList.toggle('active',el===button));filterAdminMenuRows(); }
   } catch(error) { console.error(error); toast(error.message||'Something went wrong. Please try again.','error'); }
 });
 
