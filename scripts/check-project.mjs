@@ -170,7 +170,7 @@ assert.match(staffSignalSql, /update of role, email, display_name on public\.pro
 assert.match(app, /table:'site_live_version'/, 'Public live refresh must listen for content version events.');
 assert.match(app, /table:'staff_access_version'/, 'Staff sessions must revalidate when roles or memberships change.');
 assert.match(app, /form\[data-moon-saving="true"\]/, 'Live updates must not replace in-flight saves.');
-assert.match(app, /Quick shift actions/, 'Workers must have their own restricted operations dashboard.');
+assert.match(app, /Your access is defined by the permissions assigned to the/, 'Restricted ranks must receive their own permission-scoped dashboard.');
 assert.match(premium, /function setupInteractiveCopy\(/, 'Sentence-level pointer interactions must be installed.');
 assert.match(styles, /\.moon-loader-frame/, 'The loading state must use simple 2D drink illustrations.');
 assert.doesNotMatch(staffFunction, /return response\(\{[^}]*serviceKey/, 'Server credentials must never be returned to callers.');
