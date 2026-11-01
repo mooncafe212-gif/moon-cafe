@@ -2620,3 +2620,150 @@ body.moon-dark .moon-book-cover-logo .moon-brand-logo-light{display:none!importa
   .moon-cup-loader,.moon-cup-loader.is-exiting{transition:none!important}
   .moon-loader-line i{animation:none!important;transform:translateX(0)!important}
 }
+
+
+/* MOON menu book — let the printed pages, stage and logo belong to the active theme. */
+body[data-moon-palette="moon"]:not(.moon-dark){
+  --menu-paper-muted:#7b6b5d;
+  --menu-paper-rule:rgba(74,55,37,.2);
+}
+body[data-moon-palette="espresso"]:not(.moon-dark){
+  --menu-paper-muted:#786457;
+  --menu-paper-rule:rgba(74,42,27,.18);
+}
+body[data-moon-palette="matcha"]:not(.moon-dark){
+  --menu-paper-muted:#687561;
+  --menu-paper-rule:rgba(48,65,48,.18);
+}
+body[data-moon-palette="rosewood"]:not(.moon-dark){
+  --menu-paper-muted:#876b68;
+  --menu-paper-rule:rgba(89,54,50,.18);
+}
+body[data-moon-palette="blue-hour"]:not(.moon-dark){
+  --menu-paper-muted:#687b86;
+  --menu-paper-rule:rgba(48,69,81,.18);
+}
+.moon-book-stage{
+  background:
+    radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 67%),
+    linear-gradient(135deg,color-mix(in srgb,var(--accent) 38%,#292019) 0%,#17120f 54%,color-mix(in srgb,var(--accent) 24%,#25201c) 100%);
+  border-color:color-mix(in srgb,var(--menu-paper-ink) 16%,transparent);
+  box-shadow:0 28px 68px color-mix(in srgb,var(--menu-paper-ink) 26%,transparent);
+}
+.moon-book-spread:after{
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--menu-paper-ink) 22%,transparent),
+    color-mix(in srgb,var(--menu-paper-bg) 45%,transparent) 42%,
+    color-mix(in srgb,var(--menu-paper-ink) 24%,transparent));
+}
+.moon-book-page{
+  color:var(--menu-paper-ink);
+  background:
+    radial-gradient(ellipse at 8% 6%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 45%),
+    linear-gradient(90deg,color-mix(in srgb,var(--menu-paper-ink) 3%,transparent),transparent 20%,transparent 80%,color-mix(in srgb,var(--menu-paper-ink) 3%,transparent)),
+    var(--menu-paper-bg);
+  border-color:var(--menu-paper-rule);
+  box-shadow:inset 0 0 45px color-mix(in srgb,var(--menu-paper-ink) 5%,transparent);
+}
+.moon-book-page-kicker,
+.moon-book-page-footer{
+  border-color:var(--menu-paper-rule);
+  color:var(--menu-paper-muted);
+}
+.moon-book-moon{color:var(--accent);text-shadow:0 12px 28px color-mix(in srgb,var(--menu-paper-ink) 12%,transparent)}
+.moon-book-orbit{border-color:color-mix(in srgb,var(--accent) 58%,transparent)}
+.moon-book-star{color:var(--accent)}
+.moon-book-overline{color:var(--accent)}
+.moon-book-cover-copy h2,
+.moon-book-category-heading h2,
+.moon-book-page-empty h2{color:var(--menu-paper-ink)}
+.moon-book-cover-copy p,
+.moon-book-category-heading p,
+.moon-book-contents>p,
+.moon-book-item-copy small,
+.moon-book-page-empty p{color:var(--menu-paper-muted)}
+.moon-book-contents-head{
+  border-bottom-color:var(--menu-paper-rule);
+  color:var(--accent);
+}
+.moon-book-contents-head i{color:var(--menu-paper-muted)}
+.moon-book-contents>button{
+  border-bottom-color:var(--menu-paper-rule);
+  background:transparent;
+  color:var(--menu-paper-ink);
+}
+.moon-book-contents>button:after{border-bottom-color:var(--menu-paper-rule)}
+.moon-book-contents>button i{color:var(--accent)}
+.moon-book-contents>button:hover{color:var(--accent)}
+.moon-book-category-heading{border-bottom-color:var(--menu-paper-rule)}
+.moon-book-heading-rule{color:var(--accent)}
+.moon-book-item{
+  border-bottom-color:var(--menu-paper-rule);
+  color:var(--menu-paper-ink);
+}
+.moon-book-item:hover .moon-book-item-copy strong{color:var(--accent)}
+.moon-book-item-image{
+  background:color-mix(in srgb,var(--accent) 9%,var(--menu-paper-bg));
+  color:var(--accent);
+  border:1px solid color-mix(in srgb,var(--menu-paper-rule) 78%,transparent);
+}
+.moon-book-item-copy strong{color:var(--menu-paper-ink)}
+.moon-book-item-tags i{
+  background:color-mix(in srgb,var(--accent) 12%,var(--menu-paper-bg));
+  color:var(--accent);
+}
+.moon-book-item-price{color:var(--accent)}
+.moon-book-item-price small{color:var(--menu-paper-muted)}
+.moon-book-empty-mark{color:var(--accent)}
+.moon-book-page-blank{
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--menu-paper-bg) 88%,var(--menu-paper-ink)),
+    var(--menu-paper-bg));
+  box-shadow:inset 0 0 50px color-mix(in srgb,var(--menu-paper-ink) 7%,transparent);
+}
+.moon-book-toolbar-mark{
+  display:grid;
+  place-items:center;
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+  padding:4px;
+  overflow:hidden;
+  border:1px solid var(--menu-paper-rule);
+  border-radius:50%;
+  background:color-mix(in srgb,var(--accent) 8%,var(--menu-paper-bg));
+}
+.moon-book-cover-art{height:158px;margin:6px auto 3px}
+.moon-book-cover-logo{
+  box-sizing:border-box!important;
+  flex:0 0 130px!important;
+  width:130px!important;
+  height:130px!important;
+  max-width:70vw;
+  padding:14px;
+  overflow:hidden!important;
+  border:1px solid var(--menu-paper-rule)!important;
+  border-radius:50%!important;
+  background:var(--menu-paper-bg)!important;
+  box-shadow:0 12px 28px color-mix(in srgb,var(--menu-paper-ink) 15%,transparent);
+  filter:none!important;
+}
+.moon-book-cover-logo img{box-sizing:border-box}
+@media(max-width:600px){
+  .moon-book-cover-art{height:142px!important;min-height:142px}
+  .moon-book-cover-logo{flex-basis:116px!important;width:116px!important;height:116px!important;padding:12px}
+}
+@media print{
+  .moon-book-print-layout{
+    --menu-paper-bg:#fffdf8;
+    --menu-paper-ink:#2f261e;
+    --menu-paper-muted:#7b6957;
+    --menu-paper-rule:rgba(74,55,37,.22);
+    --accent:#875c3b;
+  }
+  .moon-book-print-layout .moon-book-page{
+    color:#2f261e!important;
+    background:#fffdf8!important;
+    border-color:transparent!important;
+  }
+}
