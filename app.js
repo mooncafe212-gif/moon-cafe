@@ -700,9 +700,9 @@ function productVisual(item,alt='') {
   const source=photoId
     ? 'https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86'
     : fallbackSource;
-  const small=esc(source+'&w=480');
-  const medium=esc(source+'&w=960');
-  const large=esc(source+'&w=1400');
+  const small=esc(photoId?source+'&w=480':source);
+  const medium=esc(photoId?source+'&w=960':source);
+  const large=esc(photoId?source+'&w=1400':source);
   const srcset=photoId?' srcset="'+small+' 480w, '+medium+' 960w, '+large+' 1400w"':'';
   const fallback=photoId&&fallbackSource?' data-fallback-src="'+esc(fallbackSource)+'"':'';
   return '<img class="moon-product-photo" src="'+medium+'"'+srcset+' sizes="(max-width:760px) 46vw, (max-width:1050px) 32vw, 26vw" width="960" height="1200" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer"'+fallback+' data-photo-id="'+(photoId||'stored')+'">';
@@ -725,9 +725,13 @@ document.addEventListener('error',event=>{
       image.src=fallback;
       return;
     }
-    image.classList.add('is-broken');
     image.removeAttribute('srcset');
     image.removeAttribute('src');
+    const placeholder=document.createElement('span');
+    placeholder.className='moon-product-photo is-image-missing';
+    placeholder.setAttribute('role','img');
+    placeholder.setAttribute('aria-label',(image.alt||'Menu item')+' photo unavailable');
+    image.replaceWith(placeholder);
   }
 },true);
 
