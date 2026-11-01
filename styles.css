@@ -4190,3 +4190,12 @@ html,body{max-width:100%;overflow-x:clip}
 @media(prefers-reduced-motion:reduce){
   .moon-about-detail-card,.moon-about-socials,.moon-about-last-call{transition:none!important}
 }
+
+.moon-about-quote{
+  margin:22px 0 0;
+  padding:15px 18px;
+  border-inline-start:2px solid var(--accent);
+  color:var(--ink);
+  background:color-mix(in srgb,var(--accent) 7%,var(--paper-2));
+  font:italic 500 clamp(17px,2vw,22px)/1.55 var(--serif);
+}
