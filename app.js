@@ -863,33 +863,33 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  return \`\${announcementBar()}<header class="site-header" data-moon-site-header>\${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
-    <a href="/menu" data-link class="\${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="\${active==='offers'?'active':''}">Offers</a><a href="/visit" data-link class="\${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>\${languageToggle()}</div></header>\`;
+  return `${announcementBar()}<header class="site-header" data-moon-site-header>${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
+    <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}</div></header>`;
 }function socialLinks(settings=state.settings){
   const destinations=[
     ['facebook','Facebook',settings.facebook,'f'],['messenger','Messenger',settings.messenger,'✉'],
     ['instagram','Instagram',settings.instagram,'◎'],['tiktok','TikTok',settings.tiktok,'♪'],
     ['youtube','YouTube',settings.youtube,'▶'],['snapchat','Snapchat',settings.snapchat,'◉'],['xSocial','X',settings.xSocial,'𝕏']
   ].filter(([,label,url])=>String(url||'').trim());
-  return destinations.map(([key,label,url,icon])=>\`<a class="moon-social-link social-\${key}" href="\${esc(safeExternal(url))}" target="_blank" rel="noopener noreferrer" aria-label="\${label}" title="\${label}"><span aria-hidden="true">\${icon}</span><small>\${label}</small></a>\`).join('');
+  return destinations.map(([key,label,url,icon])=>`<a class="moon-social-link social-${key}" href="${esc(safeExternal(url))}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}"><span aria-hidden="true">${icon}</span><small>${label}</small></a>`).join('');
 }
 function footer() {
   const s=localizedSettings(state.settings);
   const address=publicVisitDetail(s.address);
   const socials=socialLinks(s);
   const contacts=[
-    s.phone?\`<a href="tel:\${esc(String(s.phone).replace(/[^+\\d]/g,''))}">\${esc(s.phone)}</a>\`:'',
-    s.whatsapp?\`<a href="\${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>\`:'',
-    s.contactEmail?\`<a href="mailto:\${esc(s.contactEmail)}">\${esc(s.contactEmail)}</a>\`:''
+    s.phone?`<a href="tel:${esc(String(s.phone).replace(/[^+\\d]/g,''))}">${esc(s.phone)}</a>`:'',
+    s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:'',
+    s.contactEmail?`<a href="mailto:${esc(s.contactEmail)}">${esc(s.contactEmail)}</a>`:''
   ].filter(Boolean).join('');
-  return \`<footer class="site-footer">
+  return `<footer class="site-footer">
     <div class="footer-main">
-      <div class="footer-brand">\${brandBlock('footer-brand')}<p>\${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>\${socials?\`<nav class="moon-footer-socials" aria-label="MOON social channels">\${socials}</nav>\`:''}</div>
-      <div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">\${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
-      <div class="footer-col"><h4>FIND US</h4>\${address?\`<p>\${esc(address)}</p>\`:'<p>Visit details coming soon.</p>'}\${s.openingHours?\`<p>\${esc(s.openingHours)}</p>\`:''}\${contacts}</div>
+      <div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>${socials?`<nav class="moon-footer-socials" aria-label="MOON social channels">${socials}</nav>`:''}</div>
+      <div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
+      <div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.openingHours?`<p>${esc(s.openingHours)}</p>`:''}${contacts}</div>
     </div>
-    <div class="footer-bottom"><span>© \${new Date().getFullYear()} \${esc(s.brandName)} Café. Made for the moments in between.</span><span>\${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div>
+    <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div>
     <div class="moon-credits" aria-label="MOON credits">
       <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
       <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
@@ -897,19 +897,19 @@ function footer() {
         <span>DEVELOPED BY</span><strong>Nova <i>Studioz</i></strong><small>DESIGN · DIGITAL · EXPERIENCE</small><b aria-hidden="true">↗</b>
       </a>
     </div>
-  </footer>\`;
+  </footer>`;
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
   const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
-  const reserveHref=whatsapp?\`https://wa.me/\${whatsapp}?text=\${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}\`:'/visit';
-  const reserveLink=whatsapp?\` target="_blank" rel="noopener noreferrer"\`:' data-link';
-  return \`<nav class="moon-mobile-dock" aria-label="Quick navigation">
-    <a href="/" data-link class="\${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
+  const reserveHref=whatsapp?`https://wa.me/${whatsapp}?text=${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}`:'/visit';
+  const reserveLink=whatsapp?` target="_blank" rel="noopener noreferrer"`:' data-link';
+  return `<nav class="moon-mobile-dock" aria-label="Quick navigation">
+    <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
-    <a href="\${esc(reserveHref)}"\${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
+    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
     <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Connect</small></button>
-  </nav>\`;
+  </nav>`;
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -1026,14 +1026,14 @@ function menuBookPageMarkup(page,index,total,settings,pages) {
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
   const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
-  const reserveHref=whatsapp?\`https://wa.me/\${whatsapp}?text=\${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}\`:'/visit';
-  const reserveLink=whatsapp?\` target="_blank" rel="noopener noreferrer"\`:' data-link';
-  return \`<nav class="moon-mobile-dock" aria-label="Quick navigation">
-    <a href="/" data-link class="\${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
+  const reserveHref=whatsapp?`https://wa.me/${whatsapp}?text=${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}`:'/visit';
+  const reserveLink=whatsapp?` target="_blank" rel="noopener noreferrer"`:' data-link';
+  return `<nav class="moon-mobile-dock" aria-label="Quick navigation">
+    <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
-    <a href="\${esc(reserveHref)}"\${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
+    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
     <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Connect</small></button>
-  </nav>\`;
+  </nav>`;
 }
 function menuQuickGrid(items=visibleMenuItems()){
   const groups=state.categories.map(category=>({
@@ -1041,14 +1041,14 @@ function menuQuickGrid(items=visibleMenuItems()){
     items:items.filter(item=>item.category_id===category.id||item.category_slug===category.slug)
   })).filter(group=>group.items.length);
   if(!groups.length&&items.length)groups.push({category:{name:state.language==='ar'?'القائمة':'Menu'},items});
-  if(!items.length)return \`<div class="moon-quick-empty"><span aria-hidden="true">◐</span><h2>\${state.language==='ar'?'لا توجد أصناف متاحة الآن':'Nothing on the menu just yet.'}</h2><p>\${state.language==='ar'?'جرّب قسمًا آخر أو عد لاحقًا.':'Try another category or check back soon.'}</p></div>\`;
-  return \`<div class="moon-quick-menu">\${groups.map(group=>\`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>\${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>\${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} \${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">\${group.items.map(item=>{
+  if(!items.length)return `<div class="moon-quick-empty"><span aria-hidden="true">◐</span><h2>${state.language==='ar'?'لا توجد أصناف متاحة الآن':'Nothing on the menu just yet.'}</h2><p>${state.language==='ar'?'جرّب قسمًا آخر أو عد لاحقًا.':'Try another category or check back soon.'}</p></div>`;
+  return `<div class="moon-quick-menu">${groups.map(group=>`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} ${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">${group.items.map(item=>{
     const name=localizedContent(item,'name','name_ar'),description=localizedContent(item,'description','description_ar');
-    return \`<button type="button" class="moon-quick-product" data-action="product-detail" data-id="\${esc(item.id)}" aria-haspopup="dialog" aria-label="\${esc('View '+name+' details')}">
-      <span class="moon-quick-image">\${productVisual(item,name)}</span>
-      <span class="moon-quick-copy"><strong>\${esc(name)}</strong>\${description?\`<small>\${esc(description)}</small>\`:''}<span class="moon-quick-price">\${esc(menuBookPrice(item))}<i>DETAILS ↗</i></span></span>
-    </button>\`;
-  }).join('')}</div></section>\`).join('')}</div>\`;
+    return `<button type="button" class="moon-quick-product" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc('View '+name+' details')}">
+      <span class="moon-quick-image">${productVisual(item,name)}</span>
+      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${esc(menuBookPrice(item))}<i>DETAILS ↗</i></span></span>
+    </button>`;
+  }).join('')}</div></section>`).join('')}</div>`;
 }
 function menuDisplayMarkup(items=visibleMenuItems()){
   const fallback=window.matchMedia('(max-width:760px)').matches?'quick':'book';
@@ -1204,7 +1204,7 @@ function menuPage() {
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
     <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
-      ${categoryPills()}<div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" class="\${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK MENU</button><button type="button" data-action="menu-view" data-view="book" class="\${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div><div id="menu-results" aria-live="polite">\${menuDisplayMarkup(visible)}</div>
+      ${categoryPills()}<div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK MENU</button><button type="button" data-action="menu-view" data-view="book" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
     </div>
   </section></main>${footer()}`;
 }
@@ -1792,10 +1792,10 @@ function adminAccess() {
   const owner=state.profile.role==='owner';
   const assignable=state.staffRoles.filter(role=>role.is_active&&role.slug!=='owner'&&Number(role.rank)<roleRank());
   const customRoles=state.staffRoles.filter(role=>!role.is_system);
-  const inviteCard=hasPermission('staff.invite')?\`<section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>TEAM MEMBER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role" required>\${assignable.map(role=>\`<option value="\${esc(role.slug)}">\${esc(role.label)}</option>\`).join('')}</select><small>Only active ranks below your own can be assigned.</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section>\`:'';
-  const roleEditor=owner?\`<section class="admin-card"><div class="admin-card-head"><div><h2>Create a custom rank</h2><p>Choose its name, hierarchy order and exact capabilities.</p></div><span class="status">Owner only</span></div><form class="staff-role-create-form"><div class="form-grid"><div class="field"><label>RANK NAME</label><input name="label" required maxlength="40" placeholder="e.g. Content curator"></div><div class="field"><label>RANK ID (OPTIONAL)</label><input name="slug" maxlength="40" placeholder="content-curator"></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="200" required><small>Higher rank can manage only people below it. Owner is reserved.</small></div></div><h3 class="moon-permission-title">Permissions</h3><div class="moon-permission-grid">\${staffPermissionChoices()}</div><div class="form-actions"><button type="submit" class="button">CREATE CUSTOM RANK ↗</button></div></form></section>\`:'';
-  const roleCards=owner?\`<section class="admin-card"><div class="admin-card-head"><div><h2>Custom ranks</h2><p>Built-in Owner, Manager and Worker ranks are protected.</p></div></div><div class="moon-role-editor-list">\${customRoles.map(role=>\`<form class="moon-role-edit-form staff-role-edit-form" data-slug="\${esc(role.slug)}"><div class="moon-role-editor-head"><strong>\${esc(role.label)}</strong><span class="moon-rank-pill">\${esc(role.slug)} · \${role.rank}</span><button type="button" class="confirm-delete" data-action="delete-staff-role" data-slug="\${esc(role.slug)}">DELETE</button></div><div class="form-grid"><div class="field"><label>DISPLAY NAME</label><input name="label" value="\${esc(role.label)}" maxlength="40" required></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="\${esc(role.rank)}" required></div></div><div class="moon-permission-grid">\${staffPermissionChoices(role.permissions||[])}</div><div class="form-actions"><button type="submit" class="button secondary small">SAVE PERMISSIONS</button></div></form>\`).join('')||'<p class="moon-permission-empty">No custom ranks yet. Create one above.</p>'}</div></section>\`:'';
-  return \`<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Build the MOON team around clear, least-privilege access.</p></div><span class="status">Owner → Custom ranks → Team</span></div>\${roleEditor}\${inviteCard}<section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Higher ranks manage only staff below them. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section>\${roleCards}<section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>\`;
+  const inviteCard=hasPermission('staff.invite')?`<section class="admin-card"><div class="admin-card-head"><div><h2>Invite a team member</h2><p>Supabase sends a secure invitation link to their email address.</p></div></div><form id="staff-invite-form"><div class="form-grid"><div class="field"><label>TEAM MEMBER EMAIL</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>DISPLAY NAME</label><input name="display_name" maxlength="80" placeholder="Team member name"></div><div class="field"><label>ACCESS RANK</label><select name="role" required>${assignable.map(role=>`<option value="${esc(role.slug)}">${esc(role.label)}</option>`).join('')}</select><small>Only active ranks below your own can be assigned.</small></div></div><div class="form-actions"><button class="button" type="submit">SEND INVITATION ↗</button></div><p class="error-text" id="staff-invite-feedback" role="status"></p></form></section>`:'';
+  const roleEditor=owner?`<section class="admin-card"><div class="admin-card-head"><div><h2>Create a custom rank</h2><p>Choose its name, hierarchy order and exact capabilities.</p></div><span class="status">Owner only</span></div><form class="staff-role-create-form"><div class="form-grid"><div class="field"><label>RANK NAME</label><input name="label" required maxlength="40" placeholder="e.g. Content curator"></div><div class="field"><label>RANK ID (OPTIONAL)</label><input name="slug" maxlength="40" placeholder="content-curator"></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="200" required><small>Higher rank can manage only people below it. Owner is reserved.</small></div></div><h3 class="moon-permission-title">Permissions</h3><div class="moon-permission-grid">${staffPermissionChoices()}</div><div class="form-actions"><button type="submit" class="button">CREATE CUSTOM RANK ↗</button></div></form></section>`:'';
+  const roleCards=owner?`<section class="admin-card"><div class="admin-card-head"><div><h2>Custom ranks</h2><p>Built-in Owner, Manager and Worker ranks are protected.</p></div></div><div class="moon-role-editor-list">${customRoles.map(role=>`<form class="moon-role-edit-form staff-role-edit-form" data-slug="${esc(role.slug)}"><div class="moon-role-editor-head"><strong>${esc(role.label)}</strong><span class="moon-rank-pill">${esc(role.slug)} · ${role.rank}</span><button type="button" class="confirm-delete" data-action="delete-staff-role" data-slug="${esc(role.slug)}">DELETE</button></div><div class="form-grid"><div class="field"><label>DISPLAY NAME</label><input name="label" value="${esc(role.label)}" maxlength="40" required></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="${esc(role.rank)}" required></div></div><div class="moon-permission-grid">${staffPermissionChoices(role.permissions||[])}</div><div class="form-actions"><button type="submit" class="button secondary small">SAVE PERMISSIONS</button></div></form>`).join('')||'<p class="moon-permission-empty">No custom ranks yet. Create one above.</p>'}</div></section>`:'';
+  return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Build the MOON team around clear, least-privilege access.</p></div><span class="status">Owner → Custom ranks → Team</span></div>${roleEditor}${inviteCard}<section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Higher ranks manage only staff below them. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section>${roleCards}<section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
@@ -1838,17 +1838,17 @@ function renderModal() {
   } else if (state.modal.type==='connect') {
     const s=state.settings||{},socials=socialLinks(s);
     const contacts=[
-      s.whatsapp?\`<a class="moon-connect-link" href="\${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><b>Message MOON ↗</b></a>\`:'',
-      s.phone?\`<a class="moon-connect-link" href="tel:\${esc(String(s.phone).replace(/[^+\\d]/g,''))}"><span>Phone</span><b>\${esc(s.phone)}</b></a>\`:'',
-      s.contactEmail?\`<a class="moon-connect-link" href="mailto:\${esc(s.contactEmail)}"><span>Email</span><b>\${esc(s.contactEmail)}</b></a>\`:''
+      s.whatsapp?`<a class="moon-connect-link" href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><b>Message MOON ↗</b></a>`:'',
+      s.phone?`<a class="moon-connect-link" href="tel:${esc(String(s.phone).replace(/[^+\\d]/g,''))}"><span>Phone</span><b>${esc(s.phone)}</b></a>`:'',
+      s.contactEmail?`<a class="moon-connect-link" href="mailto:${esc(s.contactEmail)}"><span>Email</span><b>${esc(s.contactEmail)}</b></a>`:''
     ].filter(Boolean).join('');
-    html=\`<div class="modal-backdrop moon-connect-backdrop" data-action="close-modal"><section class="moon-connect-sheet" role="dialog" aria-modal="true" aria-labelledby="moon-connect-title" data-stop-close>
+    html=`<div class="modal-backdrop moon-connect-backdrop" data-action="close-modal"><section class="moon-connect-sheet" role="dialog" aria-modal="true" aria-labelledby="moon-connect-title" data-stop-close>
       <button class="modal-close" data-action="close-modal" aria-label="Close">×</button><span class="eyebrow">STAY IN TOUCH</span><h2 id="moon-connect-title" class="serif">A little closer to MOON.</h2><p>Find our latest updates, ask us a question, or plan your next visit.</p>
-      \${socials?\`<nav class="moon-connect-socials" aria-label="MOON social channels">\${socials}</nav>\`:''}
-      \${contacts?\`<div class="moon-connect-contacts">\${contacts}</div>\`:''}
-      \${!socials&&!contacts?'<p class="moon-connect-empty">Our contact channels will appear here soon.</p>':''}
+      ${socials?`<nav class="moon-connect-socials" aria-label="MOON social channels">${socials}</nav>`:''}
+      ${contacts?`<div class="moon-connect-contacts">${contacts}</div>`:''}
+      ${!socials&&!contacts?'<p class="moon-connect-empty">Our contact channels will appear here soon.</p>':''}
       <a class="button full" href="/visit" data-link>VISIT DETAILS ↗</a>
-    </section></div>\`;
+    </section></div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
@@ -2051,7 +2051,7 @@ const STAFF_PERMISSION_LABELS=[
   ['tour.edit','Manage first-visit tour'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
 ];
 function staffPermissionChoices(selected=[]){
-  return STAFF_PERMISSION_LABELS.map(([value,label])=>\`<label class="moon-permission-option"><input type="checkbox" name="permissions" value="\${value}" \${selected.includes(value)?'checked':''}><span>\${label}</span></label>\`).join('');
+  return STAFF_PERMISSION_LABELS.map(([value,label])=>`<label class="moon-permission-option"><input type="checkbox" name="permissions" value="${value}" ${selected.includes(value)?'checked':''}><span>${label}</span></label>`).join('');
 }
 function selectedStaffPermissions(form){
   return [...form.querySelectorAll('input[name="permissions"]:checked')].map(input=>input.value);
@@ -2456,19 +2456,19 @@ async function loadProfiles() {
   const root=$('#profiles-list');
   if(!root||!client||!canManageStaff())return;
   const {data,error}=await client.from('profiles').select('id,email,display_name,role,created_at,last_seen_at,is_active').order('created_at');
-  if(error){root.innerHTML=\`<div class="notice">Unable to load team: \${esc(error.message)}</div>\`;return;}
+  if(error){root.innerHTML=`<div class="notice">Unable to load team: ${esc(error.message)}</div>`;return;}
   state.teamProfiles=data||[];
   const owner=state.profile.role==='owner';
-  root.innerHTML=\`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>\${state.teamProfiles.map(member=>{
+  root.innerHTML=`<div class="admin-table-wrap"><table class="admin-table moon-team-table"><thead><tr><th>Team member</th><th>Rank</th><th>Last active</th><th>Controls</th></tr></thead><tbody>${state.teamProfiles.map(member=>{
     const isSelf=member.id===state.session?.user?.id,isOwner=member.role==='owner',active=member.is_active!==false;
     const memberRank=roleRank(member.role);
     const canControl=!isSelf&&!isOwner&&memberRank<roleRank()&&hasPermission('staff.manage');
     const selectable=owner&&active&&!isSelf&&!isOwner;
-    const rankControl=selectable?\`<select data-action="staff-role" data-id="\${esc(member.id)}" class="role-select">\${state.staffRoles.filter(role=>role.is_active&&role.slug!=='owner'&&Number(role.rank)<roleRank()).map(role=>\`<option value="\${esc(role.slug)}" \${member.role===role.slug?'selected':''}>\${esc(role.label)}</option>\`).join('')}</select>\`:\`<span class="moon-rank-pill rank-\${esc(member.role)}">\${esc(roleLabel(member.role))}</span>\`;
+    const rankControl=selectable?`<select data-action="staff-role" data-id="${esc(member.id)}" class="role-select">${state.staffRoles.filter(role=>role.is_active&&role.slug!=='owner'&&Number(role.rank)<roleRank()).map(role=>`<option value="${esc(role.slug)}" ${member.role===role.slug?'selected':''}>${esc(role.label)}</option>`).join('')}</select>`:`<span class="moon-rank-pill rank-${esc(member.role)}">${esc(roleLabel(member.role))}</span>`;
     const stateLabel=active?(member.last_seen_at?'Active':'Invited · awaiting sign-in'):'Access paused';
     const lastSeen=!active?'Access paused by an administrator':member.last_seen_at?'Last seen · '+new Intl.DateTimeFormat('en-EG',{dateStyle:'medium',timeStyle:'short'}).format(new Date(member.last_seen_at)):'Awaiting first sign-in';
-    return \`<tr class="\${active?'':'moon-staff-paused'}"><td><strong>\${esc(member.display_name||'MOON Team')}</strong><br><small>\${esc(member.email||member.id)}</small></td><td>\${rankControl}</td><td><span class="status \${active?'':'off'}">\${esc(stateLabel)}</span><br><small>\${esc(lastSeen)}</small></td><td>\${canControl?\`<button class="button ghost small" data-action="toggle-staff-active" data-id="\${esc(member.id)}" data-active="\${active?'true':'false'}">\${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>\`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>\`;
-  }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>\`;
+    return `<tr class="${active?'':'moon-staff-paused'}"><td><strong>${esc(member.display_name||'MOON Team')}</strong><br><small>${esc(member.email||member.id)}</small></td><td>${rankControl}</td><td><span class="status ${active?'':'off'}">${esc(stateLabel)}</span><br><small>${esc(lastSeen)}</small></td><td>${canControl?`<button class="button ghost small" data-action="toggle-staff-active" data-id="${esc(member.id)}" data-active="${active?'true':'false'}">${active?'PAUSE ACCESS':'RESTORE ACCESS'}</button>`:isSelf?'<span class="status">You</span>':isOwner?'<span class="status">Owner</span>':''}</td></tr>`;
+  }).join('')||'<tr><td colspan="4">No team members yet.</td></tr>'}</tbody></table></div>`;
 }
 async function loadAudit() {
   const root=$('#audit-list');if(!root||!client)return;const {data,error}=await client.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,summary,created_at').order('created_at',{ascending:false}).limit(20);
