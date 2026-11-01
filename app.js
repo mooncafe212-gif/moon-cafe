@@ -10,7 +10,7 @@ const client = hasSupabaseConfig ? createClient(CONFIG.supabaseUrl, CONFIG.supab
 
 
 const AR_UI = {
-  "Menu":"القائمة","Offers":"العروض","Our story":"قصتنا","Visit":"زورونا","EXPLORE MENU":"استكشف القائمة",
+  "Home":"الرئيسية","Menu":"القائمة","Offers":"العروض","About":"عن MOON","Visit":"زورونا","EXPLORE MENU":"استكشف القائمة",
   "A little slower. A little better.":"على مهل… بمذاق أفضل.","Make time for something good.":"اجعل وقتك لأشياء جميلة.","Thoughtfully made coffee, fresh favourites, and a calm place to pause.":"قهوة مُحضّرة بعناية، اختيارات طازجة، ومكان هادئ للاستراحة.","Thoughtful coffee, made with care. Find your usual, discover something new, and stay for the moment.":"قهوة محضّرة بعناية. استمتع بمذاقك المعتاد، واكتشف شيئًا جديدًا، وخذ وقتك للحظة هادئة.",
   "MADE FOR YOUR KIND OF MOMENT":"للحظتك الخاصة","EXPLORE THE MENU":"استكشف القائمة","SEE THE OFFERS":"اكتشف العروض",
   "A LITTLE MORE MOON":"المزيد من MOON","THE GOOD THINGS":"الأشياء الجميلة","Something special is always brewing.":"هناك دائمًا شيء مميز يُحضّر.","Check back for seasonal favourites and thoughtful little combinations from MOON.":"ترقّبوا نكهات موسمية وتوليفات مميزة من MOON.",
@@ -863,10 +863,14 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  return `${announcementBar()}<header class="site-header" data-moon-site-header>${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
-    <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}</div></header>`;
-}function socialLinks(settings=state.settings){
+  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" aria-label="Main navigation">'+
+    '<a href="/" data-link class="'+(active==='home'?'active':'')+'" '+(active==='home'?'aria-current="page"':'')+'>Home</a>'+
+    '<a href="/menu" data-link class="'+(active==='menu'?'active':'')+'" '+(active==='menu'?'aria-current="page"':'')+'>Menu</a>'+
+    '<a href="/offers" data-link class="'+(active==='offers'?'active':'')+'" '+(active==='offers'?'aria-current="page"':'')+'>Offers</a>'+
+    '<a href="/about" data-link class="'+(active==='about'?'active':'')+'" '+(active==='about'?'aria-current="page"':'')+'>About</a>'+
+  '</nav><div class="header-right"><a href="/visit" data-link class="header-cta">VISIT MOON <span>↗</span></a>'+languageToggle()+'</div></header>';
+}
+function socialLinks(settings=state.settings){
   const destinations=[
     ['facebook','Facebook',settings.facebook,'f'],['messenger','Messenger',settings.messenger,'✉'],
     ['instagram','Instagram',settings.instagram,'◎'],['tiktok','TikTok',settings.tiktok,'♪'],
@@ -901,15 +905,13 @@ function footer() {
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
-  const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
-  const reserveHref=whatsapp?`https://wa.me/${whatsapp}?text=${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}`:'/visit';
-  const reserveLink=whatsapp?` target="_blank" rel="noopener noreferrer"`:' data-link';
-  return `<nav class="moon-mobile-dock" aria-label="Quick navigation">
-    <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
-    <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
-    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reservations</small></a>
-    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Account</small></button>
-  </nav>`;
+  const links=[
+    {href:'/',label:'Home',icon:'⌂',active:state.route==='/'},
+    {href:'/menu',label:'Menu',icon:'▤',active:state.route==='/menu'},
+    {href:'/offers',label:'Offers',icon:'✳',active:state.route==='/offers'},
+    {href:'/about',label:'About',icon:'ⓘ',active:state.route==='/about'}
+  ];
+  return '<nav class="moon-mobile-dock" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.active?'active':'')+'" '+(link.active?'aria-current="page"':'')+' aria-label="'+link.label+'"><span aria-hidden="true">'+link.icon+'</span><small>'+link.label+'</small></a>').join('')+'</nav>';
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -1196,6 +1198,16 @@ function menuPage() {
     </div>
   </section></main>${footer()}`;
 }
+function aboutPage() {
+  const s=localizedSettings(state.settings);
+  const image=s.aboutPageImage||s.heroImage||'';
+  const firstParagraph=s.aboutPageBody||s.heroDescription||'Thoughtful coffee, fresh favourites, and a calm place to pause.';
+  const secondParagraph=s.aboutPageSecondParagraph||'Good coffee, good company, and a little room to make the day your own.';
+  return header('about')+sampleNotice()+'<main class="moon-about-page">'+
+    '<section class="page-hero"><div class="eyebrow">A LITTLE ABOUT MOON</div><h1 class="serif">A place to pause<span>.</span></h1><p>'+esc(s.tagline||'Coffee · Good company · Slow moments')+'. '+esc(s.heroDescription||'Thoughtfully made, always.')+'</p></section>'+
+    '<section class="section"><div class="page-split"><div class="page-photo" style="background-image:url(&quot;'+esc(safeImage(image))+'&quot;)"></div><div class="page-copy"><div class="eyebrow">THE MOON EXPERIENCE</div><h2 class="serif">'+esc(s.brandName||'MOON')+' is made for your kind of moment.</h2><p>'+esc(firstParagraph)+'</p><p>'+esc(secondParagraph)+'</p><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a></div></div></section>'+
+    '<section class="section"><div class="quote-block"><p>“Good things take a little time.”</p></div></section></main>'+footer();
+}
 function offersPage() {
   const s=localizedSettings(state.settings);
   const offers=liveOffers(); const codes=livePromoCodes(); return `${header('offers')}${sampleNotice()}<main class="moon-offers-page"><section class="page-hero"><div class="eyebrow">${esc(s.offersPageEyebrow||DEFAULT_SETTINGS.offersPageEyebrow)}</div><h1 class="serif">${esc(s.offersPageTitle||DEFAULT_SETTINGS.offersPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.offersPageIntro||DEFAULT_SETTINGS.offersPageIntro)}</p></section><section class="section offer-list-section">${offers.length?`<div class="offer-grid">${offers.map(offerCard).join('')}</div>`:`<div class="empty-state"><span>✳</span><h3>Nothing to announce just yet</h3><p>When there's a new MOON offer, you'll find it here. For now, take a look at the menu.</p><a href="/menu" data-link class="button secondary">EXPLORE MENU <span>↗</span></a></div>`} </section>${codes.length?`<section class="section promo-codes-section"><div class="section-head"><div><div class="eyebrow">A LITTLE EXTRA</div><h2 class="serif">Codes to know.</h2></div><p>Show these codes when ordering directly with the café. Online checkout and automatic redemption are not enabled.</p></div><div class="promo-code-grid">${codes.map(promoCodeCard).join('')}</div></section>`:''}</main>${footer()}`;
@@ -1245,7 +1257,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
     ? {coffee:'قهوة',juice:'عصير طازج',smoothie:'سموذي',tea:'شاي',iced:'مشروبات مثلجة',shake:'ميلك شيك'}
     : {coffee:'Coffee',juice:'Fresh juice',smoothie:'Smoothie',tea:'Tea',iced:'Iced drinks',shake:'Milkshake'};
   const drinkFrames=Object.entries(icons)
-    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.6}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
+    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.42}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
     .join('');
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
@@ -1259,7 +1271,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1500;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 2800;
 const MOON_BOOT_EXIT_MS = 180;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
@@ -1299,7 +1311,7 @@ async function dismissMoonBootLoader() {
 
 function renderPublic() {
   switch(state.route) {
-    case '/': return homePage(); case '/about': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
+    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
     default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
   }
 }
