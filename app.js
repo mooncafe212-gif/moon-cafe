@@ -871,7 +871,7 @@ function header(active='') {
     ['facebook','Facebook',settings.facebook,'f'],['messenger','Messenger',settings.messenger,'✉'],
     ['instagram','Instagram',settings.instagram,'◎'],['tiktok','TikTok',settings.tiktok,'♪'],
     ['youtube','YouTube',settings.youtube,'▶'],['snapchat','Snapchat',settings.snapchat,'◉'],['xSocial','X',settings.xSocial,'𝕏']
-  ].filter(([,label,url])=>String(url||'').trim());
+  ].filter(([,label,url])=>String(url||'').trim()&&safeExternal(url)!=='#');
   return destinations.map(([key,label,url,icon])=>`<a class="moon-social-link social-${key}" href="${esc(safeExternal(url))}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}"><span aria-hidden="true">${icon}</span><small>${label}</small></a>`).join('');
 }
 function footer() {
@@ -1200,7 +1200,6 @@ function offersPage() {
   const s=localizedSettings(state.settings);
   const offers=liveOffers(); const codes=livePromoCodes(); return `${header('offers')}${sampleNotice()}<main class="moon-offers-page"><section class="page-hero"><div class="eyebrow">${esc(s.offersPageEyebrow||DEFAULT_SETTINGS.offersPageEyebrow)}</div><h1 class="serif">${esc(s.offersPageTitle||DEFAULT_SETTINGS.offersPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.offersPageIntro||DEFAULT_SETTINGS.offersPageIntro)}</p></section><section class="section offer-list-section">${offers.length?`<div class="offer-grid">${offers.map(offerCard).join('')}</div>`:`<div class="empty-state"><span>✳</span><h3>Nothing to announce just yet</h3><p>When there's a new MOON offer, you'll find it here. For now, take a look at the menu.</p><a href="/menu" data-link class="button secondary">EXPLORE MENU <span>↗</span></a></div>`} </section>${codes.length?`<section class="section promo-codes-section"><div class="section-head"><div><div class="eyebrow">A LITTLE EXTRA</div><h2 class="serif">Codes to know.</h2></div><p>Show these codes when ordering directly with the café. Online checkout and automatic redemption are not enabled.</p></div><div class="promo-code-grid">${codes.map(promoCodeCard).join('')}</div></section>`:''}</main>${footer()}`;
 }
-function aboutPage() { const s=localizedSettings(state.settings); return `${header('about')}${sampleNotice()}<main class="moon-about-page"><section class="page-hero"><div class="eyebrow">${esc(s.aboutPageEyebrow||DEFAULT_SETTINGS.aboutPageEyebrow)}</div><h1 class="serif">${esc(s.aboutPageTitle||DEFAULT_SETTINGS.aboutPageTitle).replace(/\n/g,'<br>')}</h1><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p></section><section class="section"><div class="page-split"><div class="page-photo" style="background-image:url(&quot;${esc(safeImage(s.aboutPageImage))}&quot;)"></div><div class="page-copy"><div class="eyebrow">${esc(s.homeStoryEyebrow||DEFAULT_SETTINGS.homeStoryEyebrow)}</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>${esc(s.aboutPageBody||DEFAULT_SETTINGS.aboutPageBody)}</p><p>${esc((s.aboutPageSecondParagraph||DEFAULT_SETTINGS.aboutPageSecondParagraph).replace(/MOON/g,s.brandName||'MOON'))}</p><a class="button" href="/menu" data-link>FIND YOUR FAVOURITE <span>↗</span></a></div></div></section><section class="section"><div class="quote-block"><p>“${esc(s.aboutPageQuote||DEFAULT_SETTINGS.aboutPageQuote)}”</p></div></section></main>${footer()}`; }
 function visitPage() {
   const s=localizedSettings(state.settings);
   const address=publicVisitDetail(s.address);
@@ -1246,7 +1245,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
     ? {coffee:'قهوة',juice:'عصير طازج',smoothie:'سموذي',tea:'شاي',iced:'مشروبات مثلجة',shake:'ميلك شيك'}
     : {coffee:'Coffee',juice:'Fresh juice',smoothie:'Smoothie',tea:'Tea',iced:'Iced drinks',shake:'Milkshake'};
   const drinkFrames=Object.entries(icons)
-    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.4}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
+    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.6}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
     .join('');
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
@@ -1260,7 +1259,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 420;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1500;
 const MOON_BOOT_EXIT_MS = 180;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
@@ -1685,7 +1684,7 @@ function settingsFields(settings, group) {
     input("heroCaptionTitle","HERO IMAGE CAPTION","Stay for the moment.")+input("heroCaptionTitleAr","HERO IMAGE CAPTION · ARABIC")+input("heroCaptionSub","HERO CAPTION SMALL LINE","MADE THOUGHTFULLY, ALWAYS")+input("heroCaptionSubAr","HERO CAPTION SMALL LINE · ARABIC")+input("heroStamp","HERO STAMP","MOON")+
     input("introOne","HOMEPAGE FEATURE 1","First small feature")+input("introOneAr","HOMEPAGE FEATURE 1 · ARABIC")+input("introTwo","HOMEPAGE FEATURE 2","Second small feature")+input("introTwoAr","HOMEPAGE FEATURE 2 · ARABIC")+input("introThree","HOMEPAGE FEATURE 3","Third small feature")+input("introThreeAr","HOMEPAGE FEATURE 3 · ARABIC")+
     input("homeMenuEyebrow","HOMEPAGE MENU SMALL HEADING")+area("homeMenuTitle","HOMEPAGE MENU HEADING","New line creates a line break")+area("homeMenuTitleAr","HOMEPAGE MENU HEADING · ARABIC")+area("homeMenuDescription","HOMEPAGE MENU DESCRIPTION")+area("homeMenuDescriptionAr","HOMEPAGE MENU DESCRIPTION · ARABIC")+
-    input("homeStoryEyebrow","HOMEPAGE STORY LABEL")+input("homeStoryEyebrowAr","HOMEPAGE STORY LABEL · ARABIC")+area("aboutTitle","ABOUT HEADING")+area("aboutTitleAr","ABOUT HEADING · ARABIC")+area("aboutText","ABOUT SHORT DESCRIPTION")+area("aboutTextAr","ABOUT SHORT DESCRIPTION · ARABIC")+img("aboutImage","HOMEPAGE STORY IMAGE")+area("homeQuote","HOMEPAGE QUOTE")+area("homeQuoteAr","HOMEPAGE QUOTE · ARABIC")+
+    
     input("homeVisitEyebrow","HOMEPAGE VISIT LABEL")+input("homeVisitEyebrowAr","HOMEPAGE VISIT LABEL · ARABIC")+area("homeVisitTitle","HOMEPAGE VISIT HEADING")+area("homeVisitTitleAr","HOMEPAGE VISIT HEADING · ARABIC")+img("visitImage","HOMEPAGE VISIT IMAGE")+
     input("menuPageEyebrow","MENU PAGE SMALL HEADING")+input("menuPageEyebrowAr","MENU PAGE SMALL HEADING · ARABIC")+area("menuPageTitle","MENU PAGE TITLE")+area("menuPageTitleAr","MENU PAGE TITLE · ARABIC")+area("menuPageIntro","MENU PAGE INTRODUCTION")+area("menuPageIntroAr","MENU PAGE INTRODUCTION · ARABIC")+
     input("offersPageEyebrow","OFFERS PAGE SMALL HEADING")+input("offersPageEyebrowAr","OFFERS PAGE SMALL HEADING · ARABIC")+area("offersPageTitle","OFFERS PAGE TITLE")+area("offersPageTitleAr","OFFERS PAGE TITLE · ARABIC")+area("offersPageIntro","OFFERS PAGE INTRODUCTION")+area("offersPageIntroAr","OFFERS PAGE INTRODUCTION · ARABIC")+
