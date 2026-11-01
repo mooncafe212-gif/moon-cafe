@@ -863,14 +863,41 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  return `${announcementBar()}<header class="site-header">${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
-    <a href="/menu" data-link class="${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="${active==='offers'?'active':''}">Offers</a><a href="/about" data-link class="${active==='about'?'active':''}">Our story</a><a href="/visit" data-link class="${active==='visit'?'active':''}">Visit</a>
-  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>${languageToggle()}<button class="mobile-toggle" type="button" data-action="mobile-nav" aria-label="Open navigation" aria-controls="main-nav" aria-expanded="false">☰</button></div></header>`;
+  return \`\${announcementBar()}<header class="site-header" data-moon-site-header>\${brandBlock()}<nav class="main-nav" id="main-nav" aria-label="Main navigation">
+    <a href="/menu" data-link class="\${active==='menu'?'active':''}">Menu</a><a href="/offers" data-link class="\${active==='offers'?'active':''}">Offers</a><a href="/visit" data-link class="\${active==='visit'?'active':''}">Visit</a>
+  </nav><div class="header-right"><a href="/menu" data-link class="header-cta">EXPLORE MENU <span>↗</span></a>\${languageToggle()}</div></header>\`;
+}function socialLinks(settings=state.settings){
+  const destinations=[
+    ['facebook','Facebook',settings.facebook,'f'],['messenger','Messenger',settings.messenger,'✉'],
+    ['instagram','Instagram',settings.instagram,'◎'],['tiktok','TikTok',settings.tiktok,'♪'],
+    ['youtube','YouTube',settings.youtube,'▶'],['snapchat','Snapchat',settings.snapchat,'◉'],['xSocial','X',settings.xSocial,'𝕏']
+  ].filter(([,label,url])=>String(url||'').trim());
+  return destinations.map(([key,label,url,icon])=>\`<a class="moon-social-link social-\${key}" href="\${esc(safeExternal(url))}" target="_blank" rel="noopener noreferrer" aria-label="\${label}" title="\${label}"><span aria-hidden="true">\${icon}</span><small>\${label}</small></a>\`).join('');
 }
 function footer() {
   const s=localizedSettings(state.settings);
   const address=publicVisitDetail(s.address);
-  return `<footer class="site-footer"><div class="footer-main"><div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p></div><div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/about" data-link>Our story</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div><div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.phone?`<a href="tel:${esc(s.phone.replace(/[^+\\d]/g,''))}">${esc(s.phone)}</a>`:''}${s.instagram?`<a href="${esc(safeExternal(s.instagram))}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>`:''}${s.whatsapp?`<a href="${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div></footer>`;
+  const socials=socialLinks(s);
+  const contacts=[
+    s.phone?\`<a href="tel:\${esc(String(s.phone).replace(/[^+\\d]/g,''))}">\${esc(s.phone)}</a>\`:'',
+    s.whatsapp?\`<a href="\${esc(whatsappUrl(s.whatsapp))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>\`:'',
+    s.contactEmail?\`<a href="mailto:\${esc(s.contactEmail)}">\${esc(s.contactEmail)}</a>\`:''
+  ].filter(Boolean).join('');
+  return \`<footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand">\${brandBlock('footer-brand')}<p>\${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>\${socials?\`<nav class="moon-footer-socials" aria-label="MOON social channels">\${socials}</nav>\`:''}</div>
+      <div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">\${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
+      <div class="footer-col"><h4>FIND US</h4>\${address?\`<p>\${esc(address)}</p>\`:'<p>Visit details coming soon.</p>'}\${s.openingHours?\`<p>\${esc(s.openingHours)}</p>\`:''}\${contacts}</div>
+    </div>
+    <div class="footer-bottom"><span>© \${new Date().getFullYear()} \${esc(s.brandName)} Café. Made for the moments in between.</span><span>\${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div>
+    <div class="moon-credits" aria-label="MOON credits">
+      <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
+      <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
+      <a class="moon-credit-developer" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Developed by Nova Studioz. Open Nova Studioz on Instagram.">
+        <span>DEVELOPED BY</span><strong>Nova <i>Studioz</i></strong><small>DESIGN · DIGITAL · EXPERIENCE</small><b aria-hidden="true">↗</b>
+      </a>
+    </div>
+  </footer>\`;
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -1122,7 +1149,6 @@ function homePage() {
   return `${header('home')}${sampleNotice()}<main class="moon-home-page"><section class="home-hero"><div class="hero-copy"><div class="eyebrow">${esc(s.tagline || DEFAULT_SETTINGS.tagline)}</div><h1 class="serif">${esc(s.heroTitle||DEFAULT_SETTINGS.heroTitle).replace(/\s+/, ' ')}</h1><p>${esc(s.heroDescription||DEFAULT_SETTINGS.heroDescription)}</p><div class="hero-actions"><a class="button" href="/menu" data-link>EXPLORE THE MENU <span>↗</span></a><a class="button secondary" href="/offers" data-link>SEE THE OFFERS</a></div><div class="hero-note"><span class="tiny-dots"><i></i><i></i><i></i></span><span>${esc(s.heroNote||DEFAULT_SETTINGS.heroNote)}</span></div></div><div class="hero-visual"><div class="hero-photo" style="background-image:url('${esc(safeImage(s.heroImage))}')"></div><div class="hero-orbit"></div><div class="hero-caption"><strong>${esc(s.heroCaptionTitle||DEFAULT_SETTINGS.heroCaptionTitle)}</strong><small>${esc(s.heroCaptionSub||DEFAULT_SETTINGS.heroCaptionSub)}</small></div><div class="floating-stamp">A LITTLE<br>MORE <span>${esc(s.heroStamp||'MOON')}</span><br>MOON</div></div></section><div class="intro-strip"><div><span class="symbol">◐</span><span>${esc(s.introOne||DEFAULT_SETTINGS.introOne)}</span></div><div><span class="symbol">✳</span><span>${esc(s.introTwo||DEFAULT_SETTINGS.introTwo)}</span></div><div><span class="symbol">⌁</span><span>${esc(s.introThree||DEFAULT_SETTINGS.introThree)}</span></div></div>
   <section class="section"><div class="section-head"><div><div class="eyebrow">${esc(s.homeMenuEyebrow||DEFAULT_SETTINGS.homeMenuEyebrow)}</div><h2 class="serif">${esc(s.homeMenuTitle||DEFAULT_SETTINGS.homeMenuTitle).replace(/\n/g,'<br>')}</h2></div><div><p>${esc(s.homeMenuDescription||DEFAULT_SETTINGS.homeMenuDescription)}</p><a class="text-link" href="/menu" data-link style="margin-top:20px">VIEW THE FULL MENU <span>↗</span></a></div></div>${productGrid(picks,'Add published menu items from the admin dashboard to feature them here.')}</section>
   ${firstOffer?`<section class="offer-band"><div class="offer-band-image" style="background-image:url('${esc(safeImage(firstOffer.image_url))}')"></div><div class="offer-band-copy"><div class="eyebrow">A LITTLE SOMETHING EXTRA</div><h2 class="serif">${esc(firstOffer.title)}</h2><p>${esc(firstOffer.description)}</p><div class="offer-code">${esc(firstOffer.offer_price!=null?money(firstOffer.offer_price):'MADE FOR YOUR NEXT PAUSE')}</div><a class="button" href="/offers" data-link>DISCOVER THE OFFER <span>↗</span></a></div></section>`:`<section class="offer-band"><div class="offer-band-image"></div><div class="offer-band-copy"><div class="eyebrow">THE GOOD THINGS</div><h2 class="serif">Something special<br>is always brewing.</h2><p>Check back for seasonal favourites and thoughtful little combinations from MOON.</p><a class="button" href="/offers" data-link>EXPLORE OFFERS <span>↗</span></a></div></section>`}
-  <section class="section"><div class="story-grid"><div class="story-image" role="img" aria-label="A warm, welcoming café interior" style="background-image:url(&quot;${esc(safeImage(s.aboutImage))}&quot;)"></div><div class="story-copy"><div class="eyebrow">${esc(s.homeStoryEyebrow||DEFAULT_SETTINGS.homeStoryEyebrow)}</div><h2 class="serif">${esc(s.aboutTitle||DEFAULT_SETTINGS.aboutTitle)}</h2><p>${esc(s.aboutText||DEFAULT_SETTINGS.aboutText)}</p><a class="button secondary" href="/about" data-link>GET TO KNOW MOON <span>↗</span></a><div class="quote-block"><p>“${esc(s.homeQuote||DEFAULT_SETTINGS.homeQuote)}”</p></div></div></div></section>
   <section class="visit-band"><div class="visit-copy"><div class="eyebrow">${esc(s.homeVisitEyebrow||DEFAULT_SETTINGS.homeVisitEyebrow)}</div><h2 class="serif">${esc(s.homeVisitTitle||DEFAULT_SETTINGS.homeVisitTitle).replace(/\n/g,'<br>')}</h2><div class="visit-meta"><div><b>FIND US</b><span>${esc(address||'Our address will be added soon.')}</span></div><div><b>HOURS</b><span>${esc(openingHours||'Opening hours will be added soon.')}</span></div></div><a class="button" href="/visit" data-link>PLAN YOUR VISIT <span>↗</span></a></div><div class="visit-image" role="img" aria-label="Coffee and café atmosphere" style="background-image:url(&quot;${esc(safeImage(s.visitImage))}&quot;)"></div></section></main>${footer()}`;
 }
 function menuPage() {
@@ -1241,7 +1267,7 @@ async function dismissMoonBootLoader() {
 
 function renderPublic() {
   switch(state.route) {
-    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
+    case '/': return homePage(); case '/about': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
     default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
   }
 }
