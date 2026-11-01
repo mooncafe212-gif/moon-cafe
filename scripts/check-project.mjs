@@ -225,7 +225,7 @@ assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, '
 assert.doesNotMatch(app, /legacyPackageImage/, 'Public product surfaces must not fall back to blurry or price-stamped source photos.');
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image uploads must remain available for administrators.');
 assert.doesNotMatch(app, /class="product-modal-category"/, 'Product detail artwork must not have category or price overlays baked over it.');
-assert.match(app, /moon-loader-frame moon-loader-coffee/, 'The first-paint loader must show one centered cup instead of overlapping labels.');
+assert.match(app, /Object\.entries\(icons\)[\s\S]*moon-loader-frame/, 'The authenticated admin loader must render its full rotating drink sequence.');
 assert.match(styles, /\.moon-cup-loader:before,.moon-cup-loader:after\{[\s\S]*?content:none!important;display:none!important/, 'Both oversized loader pseudo-element circles must be removed.');
 assert.match(styles, /MOON final product art treatment/, 'Product images must share the final neutral art treatment.');
 
@@ -400,4 +400,9 @@ assert.ok(styles.includes('var(--menu-paper-bg)')&&styles.includes('.moon-book-p
 assert.ok(styles.includes('.moon-book-cover-logo{')&&styles.includes('background:var(--menu-paper-bg)!important'),'The cover logo must sit on a palette-matched seal.');
 assert.ok(styles.includes('.moon-book-toolbar-mark{')&&styles.includes('var(--menu-paper-rule)'),'The book toolbar logo must use the book palette.');
 assert.ok(styles.includes('.moon-book-stage{')&&styles.includes('color-mix(in srgb,var(--accent)'),'The book stage must respond to the selected palette.');
+assert.ok(app.includes('Object.entries(icons)')&&app.includes('moon-loader-orbit'),'Admin loading states must cycle through all illustrated drinks and retain the halo/orbit artwork.');
+assert.ok(app.includes("{coffee:'قهوة',juice:'عصير طازج',smoothie:'سموذي',tea:'شاي',iced:'مشروبات مثلجة',shake:'ميلك شيك'}"),'The restored admin loader must label all six drinks in Arabic.');
+assert.ok(app.includes('Your live catalogue currently includes ${state.items.length} menu items across ${state.categories.length} categories.'),'The admin overview must not display a stale hard-coded menu total.');
+assert.ok(styles.includes('body.moon-dark .admin-shell')&&styles.includes('color-scheme:light'),'MOON Control must keep a consistent high-contrast light workspace in public dark mode.');
+assert.ok(styles.includes('.admin-shell .admin-list-row p{color:var(--admin-muted)!important'),'Admin quick-action descriptions must remain readable on their light surfaces.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
