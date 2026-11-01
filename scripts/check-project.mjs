@@ -117,7 +117,7 @@ assert.match(app, /async function setStaffActive\(/, 'Staff access must be rever
 assert.match(premium, /function setupInteractiveCopy\(/, 'Text elements must receive pointer-aware interaction enhancements.');
 assert.doesNotMatch(html, /data-brew-cup/, 'The first-paint coffee cup must not require interaction.');
 assert.match(premium, /moon-interactive-copy/, 'Headings and sentences must receive interactive copy behavior.');
-assert.match(styles, /@keyframes moon-drink-reveal/, 'The illustrated drinks loader must animate through multiple beverages.');
+assert.match(styles, /@keyframes moon-loader-progress/, 'The compact coffee-cup loader must include a lightweight progress cue.');
 assert.match(styles, /\.moon-live-status/, 'The admin must show its live connection status.');
 assert.match(styles, /\.moon-rank-pill/, 'Team ranks must be visually distinct.');
 assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/, 'Cup and copy effects must respect reduced-motion users.');
@@ -211,12 +211,21 @@ assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize 
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
 assert.doesNotMatch(app, /onerror\\s*=/i, 'Product image fallbacks must not use CSP-blocked inline event handlers.');
-assert.match(app, /function productArtwork\(item\)[\s\S]*aria-label/, 'Product artwork must be self-contained, accessible and not depend on blurry external fallbacks.');
-assert.match(app, /function productVisual\(item,alt[\s\S]*?return productArtwork\(item\)/, 'Every public product surface must use clean scalable product artwork instead of legacy photos.');
+assert.match(app, /const MOON_PRODUCT_PHOTO_IDS = \{/, 'The menu must have a product-slug photo catalogue.');
+assert.match(app, /function productPhotoSource\(item\)/, 'Every menu product must resolve by its exact catalogue slug.');
+const moonPhotoMapSource = app.match(/const MOON_PRODUCT_PHOTO_IDS = (\{[\s\S]*?\n\});/);
+assert.ok(moonPhotoMapSource, 'The complete product photo map must be parseable JSON data.');
+const moonPhotoMap = JSON.parse(moonPhotoMapSource[1]);
+assert.equal(Object.keys(moonPhotoMap).length, 114, 'All 114 published products must have an explicit photo assignment.');
+assert.equal(new Set(Object.values(moonPhotoMap)).size, 114, 'Every published product must use a unique photo ID.');
+assert.match(app, /srcset=/, 'Product photography must use responsive image sources.');
+assert.match(app, /loading="lazy" decoding="async" fetchpriority="low"/, 'Product photos must load lazily and not block first paint.');
+assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, 'Menu cards and product details must share accessible real product photography.');
 assert.doesNotMatch(app, /legacyPackageImage/, 'Public product surfaces must not fall back to blurry or price-stamped source photos.');
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image uploads must remain available for administrators.');
 assert.doesNotMatch(app, /class="product-modal-category"/, 'Product detail artwork must not have category or price overlays baked over it.');
-assert.doesNotMatch(app, /class="moon-loader-orbit"/, 'The first-paint loader must not render the oversized orbit ring.');
+assert.match(app, /moon-loader-frame moon-loader-coffee/, 'The first-paint loader must show one centered cup instead of overlapping labels.');
+assert.match(styles, /\.moon-cup-loader:before,.moon-cup-loader:after\{[\s\S]*?content:none!important;display:none!important/, 'Both oversized loader pseudo-element circles must be removed.');
 assert.match(styles, /MOON final product art treatment/, 'Product images must share the final neutral art treatment.');
 
 assert.match(app, /document\.addEventListener\('error'/, 'Image fallback handling must use delegated event listeners.');
@@ -323,8 +332,9 @@ assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided int
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*900/, 'The intro should stay brief and avoid delaying access to the menu.');
-assert.match(app, /const MOON_BOOT_EXIT_MS = 220/, 'The compact loading intro should exit promptly.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*420/, 'The intro should stay very brief and avoid delaying access to the menu.');
+assert.match(app, /const MOON_BOOT_EXIT_MS = 180/, 'The compact loading intro should exit promptly.');
+
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
 assert.match(premium, /\.moon-command-overlay,.moon-palette-overlay/, 'Decorative cursor/theme overlays must be removed from MOON Control.');
 assert.match(styles, /\.admin-shell \.button:hover[\s\S]*transform:none!important/, 'Admin controls must not use distracting hover transforms.');
@@ -347,9 +357,7 @@ assert.match(styles, /body\.moon-dark \.moon-brand-logo-dark/, 'The contrasting 
 assert.match(styles, /\.moon-logo-theme-previews/, 'MOON Control must preview both themes before publication.');
 assert.match(gitignore, /\.vercel/);
 
-assert.match(app, /\['juice','عصائر طازجة'\]/, 'Arabic loading must include fresh juice.');
-assert.match(app, /\['shake','ميلك شيك'\]/, 'Arabic loading must include milkshakes.');
-assert.match(app, /\['iced','مشروبات مثلجة'\]/, 'Arabic loading must include iced drinks.');
+assert.match(app, /قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك/, 'The compact loader must retain its accessible Arabic description.');
 assert.match(packageImportFunction, /French Coffee/, 'The importer must correct Mano Coffee to match its French Coffee Arabic label.');
 assert.match(packageImportFunction, /Oreo Milkshake/, 'The importer must normalize milkshake product names.');
 assert.match(packageImportFunction, /Recover deleted menu categories\/items from the bilingual source package/, 'A package retry must recreate deleted source items and categories.');
@@ -359,10 +367,10 @@ assert.match(packageImportFunction, /from\("menu_variants"\)\.delete\(\)\.eq\("m
 assert.match(packageImportFunction, /from\("menu_variants"\)\.insert\(variantRows\)/, 'The ZIP importer must restore water sizes and ice-cream scoop prices.');
 assert.match(packageImportFunction, /categoryErrors/, 'The ZIP importer must repair source category labels in both languages.');
 
-assert.match(app, /function productArtwork\(item\)/, 'Every menu product must use scalable MOON artwork instead of low-resolution source thumbnails.');
+assert.match(app, /function productVisual\(item,alt[\s\S]*moon-product-photo/, 'Product cards, menu-book entries and product detail views must use the same real-photo renderer.');
+assert.match(app, /moonBootWaitTimer/, 'The loader intro must have a cancellable timer so it cannot hold the menu open.');
 assert.match(app, /moon-book-cover-logo/, 'The printed menu cover must reuse the same logo component as the website header.');
 assert.match(app, /useMoonVectorFavicon/, 'The refreshed vector MOON favicon must replace the old raster default while preserving custom admin favicons.');
-assert.match(app, /productArtwork\(item\)/, 'Product cards and product detail views must share the same product artwork renderer.');
-assert.match(styles, /\.moon-product-artwork/, 'Product artwork must render crisply at responsive sizes.');
-assert.match(styles, /\.moon-menu-cover-logo/, 'The menu cover logo must receive the same brand treatment as the header.');
+assert.match(styles, /\.moon-product-photo/, 'Product photography must use the consistent premium photo treatment.');
+assert.match(styles, /\.moon-book-cover-logo/, 'The menu book cover logo class must be explicitly styled and visible.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);

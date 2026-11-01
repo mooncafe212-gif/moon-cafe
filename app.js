@@ -570,93 +570,150 @@ function brandBlock(extraClass='') {
   return `<a class="brand ${extraClass}" href="/" data-link aria-label="${esc(s.brandName||'MOON')} Café homepage">${brandMark()}<span class="brand-copy">${s.logoUrl?'':`<span class="brand-name">${esc(s.brandName||'MOON')}</span>`}<span class="brand-tagline">${esc(s.tagline || 'DRINKS · LITTLE TREATS · SLOW MOMENTS')}</span><span class="brand-subline">GOOD DRINKS · GOOD MOOD</span></span></a>`;
 }
 let moonProductArtworkSequence=0;
+const MOON_PRODUCT_PHOTO_IDS = {
+  "mango-smoothies": 8813997,
+  "passion-fruit-smoothies": 8679575,
+  "blueberry-smoothies": 36702733,
+  "mango-with-kiwi-smoothies": 4051773,
+  "raspberry-smoothies": 9251276,
+  "strawberry-smoothies": 20473743,
+  "milk-shake-oreo-milkshakes": 29200682,
+  "milk-shake-classic-milkshakes": 28525197,
+  "milk-shake-cashew-milkshakes": 28496635,
+  "milk-shake-lotus-milkshakes": 20066397,
+  "milk-shake-nutella-milkshakes": 14373648,
+  "milk-shake-brownies-milkshakes": 17429505,
+  "milk-shake-twinkies-milkshakes": 20205944,
+  "milk-shake-mega-milkshakes": 38921772,
+  "milk-shake-kinder-milkshakes": 28525198,
+  "milk-shake-snickers-milkshakes": 3727250,
+  "milk-shake-oreo-lotus-milkshakes": 20205940,
+  "moon-banana-oreo-milkshakes": 12252713,
+  "milk-shake-kitkat-milkshakes": 20205949,
+  "milk-shake-fruits-milkshakes": 775030,
+  "milk-shake-pistachio-milkshakes": 12419198,
+  "milk-shake-mango-with-kiwi-milkshakes": 32503389,
+  "milk-shake-oreo-filling-milkshakes": 8161428,
+  "mango-fresh-juice": 16724961,
+  "banana-with-milk-fresh-juice": 6174871,
+  "strawberry-fresh-juice": 7656391,
+  "guava-fresh-juice": 33865733,
+  "grapes-fresh-juice": 20485965,
+  "lemon-fresh-juice": 10066726,
+  "lemon-with-mint-fresh-juice": 3651045,
+  "watermelon-fresh-juice": 5668213,
+  "kiwi-fresh-juice": 4051777,
+  "orange-fresh-juice": 34693942,
+  "avocado-fresh-juice": 11009209,
+  "espresso-coffee": 12352764,
+  "espresso-double-coffee": 8099714,
+  "turkish-double-coffee": 30145999,
+  "turkish-coffee": 30561659,
+  "espresso-latte-pistachio-coffee": 12039010,
+  "espresso-cortado-coffee": 4823589,
+  "mano-coffee-coffee": 31968905,
+  "hazelnut-coffee-coffee": 36064684,
+  "nutella-coffee-coffee": 19873648,
+  "lotus-coffee-coffee": 15338488,
+  "black-coffee-coffee": 5600707,
+  "nescafe-coffee": 997670,
+  "tea-tea-hot-drinks": 10936204,
+  "anise-tea-hot-drinks": 8178597,
+  "flavoured-tea-tea-hot-drinks": 8329287,
+  "cinnamon-and-ginger-tea-hot-drinks": 6912930,
+  "green-tea-tea-hot-drinks": 36028821,
+  "hibiscus-tea-hot-drinks": 2672942,
+  "cinnamon-milk-tea-hot-drinks": 16928114,
+  "cinnamon-tea-hot-drinks": 7477626,
+  "hot-cedar-tea-hot-drinks": 1417945,
+  "herbal-blend-tea-hot-drinks": 29632043,
+  "lemon-tea-hot-drinks": 29632175,
+  "birell-fayrouz-schweppes-soft-drinks-mojito": 4113665,
+  "pepsi-7up-mirinda-soft-drinks-mojito": 29336185,
+  "twist-sting-fury-soft-drinks-mojito": 9170103,
+  "red-bull-soft-drinks-mojito": 4324362,
+  "water-soft-drinks-mojito": 33743597,
+  "mojito-classic-soft-drinks-mojito": 7377018,
+  "mojito-flavor-soft-drinks-mojito": 36630819,
+  "italian-soda-soft-drinks-mojito": 9996446,
+  "sun-shine-soft-drinks-mojito": 5817531,
+  "strawberry-lemon-soft-drinks-mojito": 16594856,
+  "sun-rise-soft-drinks-mojito": 11009222,
+  "ice-latte-iced-coffee-frappe": 8736395,
+  "ice-cappuccino-iced-coffee-frappe": 7487389,
+  "ice-coffee-iced-coffee-frappe": 11136849,
+  "ice-mocha-iced-coffee-frappe": 6328975,
+  "ice-spanish-latte-iced-coffee-frappe": 17733760,
+  "ice-coffee-pistachio-iced-coffee-frappe": 6769487,
+  "frappe-latte-iced-coffee-frappe": 36447675,
+  "frappe-iced-coffee-frappe": 33323386,
+  "frappe-mocha-iced-coffee-frappe": 18457337,
+  "frappe-oreo-iced-coffee-frappe": 8004630,
+  "frappe-pistachio-iced-coffee-frappe": 8883456,
+  "frappe-lotus-iced-coffee-frappe": 37486096,
+  "mango-ice-cream-ice-cream": 7491892,
+  "strawberry-ice-cream-ice-cream": 2586924,
+  "chocolate-ice-cream-ice-cream": 16015237,
+  "vanilla-ice-cream-ice-cream": 26241131,
+  "flat-white-lattes": 544113,
+  "latte-lattes": 6205634,
+  "hazelnut-latte-lattes": 14407580,
+  "mocha-lattes": 16615598,
+  "carmel-latte-lattes": 24513973,
+  "vanilla-latte-lattes": 33669195,
+  "cappuccino-cappuccino-hot-drinks": 8444430,
+  "vanilla-cappuccino-cappuccino-hot-drinks": 5246890,
+  "hazelnut-cappuccino-cappuccino-hot-drinks": 18604200,
+  "caramel-cappuccino-cappuccino-hot-drinks": 3652513,
+  "macchiato-cappuccino-hot-drinks": 6394562,
+  "spanish-latte-cappuccino-hot-drinks": 34379865,
+  "hot-chocolate-cappuccino-hot-drinks": 36535190,
+  "hot-chocolate-marshmallow-cappuccino-hot-drinks": 39979232,
+  "sahlab-chocolate-cappuccino-hot-drinks": 10841785,
+  "sahlab-cappuccino-hot-drinks": 12896257,
+  "sahlab-fruits-cappuccino-hot-drinks": 11048259,
+  "tea-with-milk-cappuccino-hot-drinks": 5461667,
+  "baby-love-signature-smoothies": 4051766,
+  "baby-girl-signature-smoothies": 2424034,
+  "marino-signature-smoothies": 4443495,
+  "smoothie-moon-signature-smoothies": 4443488,
+  "casablanca-signature-smoothies": 8961784,
+  "flamingo-signature-smoothies": 11789745,
+  "avocado-with-nuts-fruit-milk-smoothies": 15358548,
+  "strawberry-with-milk-fruit-milk-smoothies": 7656565,
+  "guava-with-mint-fruit-milk-smoothies": 13116680,
+  "kiwi-with-milk-fruit-milk-smoothies": 11020888,
+  "lemon-with-milk-fruit-milk-smoothies": 14930480,
+  "guava-with-milk-fruit-milk-smoothies": 30900665
+};
+function productPhotoSource(item) {
+  return MOON_PRODUCT_PHOTO_IDS[String(item?.slug||'')] || null;
+}
 function productVisual(item,alt='') {
-  // Public product surfaces use clean vector artwork, never the legacy price-stamped menu photos.
-  return productArtwork(item);
-}
-function productArtwork(item) {
-  const name=String(item?.name||'').toLowerCase();
-  const category=String(item?.category_slug||state.categories.find(c=>c.id===item?.category_id)?.slug||'').toLowerCase();
-  const isIceCream=category==='ice-cream'||/ice cream|sundae|gelato/.test(name);
-  const isMilkshake=category==='milkshakes'||/milk shake|milkshake/.test(name);
-  const isCan=/red bull|pepsi|7up|mirinda|birell|sting|fury/.test(name);
-  const isBottle=/water|schweppes|fayrouz|bottle/.test(name)||(/soft-drink|soda|beverage/.test(category)&&!isCan);
-  const isCoffee=/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|flat white/.test(name)||/coffee/.test(category);
-  const isTea=/tea|anise|hibiscus|cinnamon|herbal|sahlab|karkade/.test(name)||/tea|hot-drink/.test(category);
-  const isIced=/iced|ice coffee|cold brew|frappe|frappé/.test(name)||/iced|frappe/.test(category);
-  const isHot=!isIced&&!isMilkshake&&!isIceCream&&!isBottle&&(isCoffee||isTea||/hot-drink/.test(category));
-  const isFrappe=/frappe|frappé/.test(name)||/frappe/.test(category);
-  const isMojito=/mojito|italian soda/.test(name)||/mojito/.test(category);
-  const isCitrus=/lemon|orange|mojito|italian soda|pineapple/.test(name);
-  const isBerry=/strawberry|raspberry|blueberry|berry|flamingo|baby girl/.test(name);
-  const isNut=/pistachio|cashew|hazelnut|almond|avocado/.test(name);
-  const isCookie=/oreo|kitkat|snicker|brownie|twinkies|cookie|nutella|chocolate|cocoa/.test(name);
-  const themes=[
-    [/pistachio|avocado|kiwi|mint|matcha|green tea/,'#8da878','#cbd8a2','#4a674f'],
-    [/blueberry|blue lagoon/,'#777db0','#b4b7dd','#4d548d'],
-    [/raspberry/,'#c24f78','#f09bb2','#7d3151'],
-    [/strawberry|flamingo|baby girl/,'#d96c83','#f5b2bc','#973c5b'],
-    [/mango|orange|sun shine|sun rise|baby love/,'#e9a83d','#ffda7b','#ad5f1f'],
-    [/passion|guava|peach/,'#d49b55','#f2ca8a','#985e39'],
-    [/lemon|pineapple/,'#d9ba49','#f7e39a','#8d792f'],
-    [/watermelon/,'#cf5860','#f59b87','#8e3e4c'],
-    [/grape/,'#84659b','#bca6d1','#55406d'],
-    [/coffee|espresso|latte|cappuccino|frappe|mocha/,'#986a4d','#d9b08b','#553b2d'],
-    [/lotus|caramel|toffee/,'#c18a53','#ebc48b','#80502f'],
-    [/oreo|kitkat|snicker|brownie|nutella|chocolate|cocoa/,'#805642','#c79872','#493025'],
-    [/vanilla|classic|banana|cashew|milk/,'#c7aa7e','#f0dfbb','#896d4a']
-  ];
-  let colors=['#b77a4f','#e1b888','#62412f'];
-  for(const [pattern,a,b,c] of themes){if(pattern.test(name)){colors=[a,b,c];break;}}
-  if(isHot&&!isTea&&!/pistachio|hazelnut|nutella|lotus|caramel|vanilla|spanish/.test(name))colors=['#80543b','#c49a70','#493123'];
-  if(isTea&&!/hibiscus|karkade/.test(name))colors=['#b98a43','#e8cf91','#765a2e'];
-  if(/hibiscus|karkade/.test(name))colors=['#98485d','#d98d99','#632c42'];
-  if(/water/.test(name))colors=['#9cc7d0','#e3f2f1','#557f91'];
-  if(/cola|pepsi|red bull|sting|fury/.test(name))colors=['#653b3d','#c38a65','#35252b'];
-  if(/schweppes|fayrouz|birell|7up|mirinda/.test(name))colors=['#91a064','#d5d99b','#536d49'];
-  const [liquid,light,deep]=colors;
-  const uid='moon-product-art-'+(++moonProductArtworkSequence);
-  const fruitGarnish=isCitrus
-    ? '<g transform="translate(247 82)"><circle r="24" fill="#f4d06c" stroke="#d89a37" stroke-width="4"/><circle r="17" fill="#fff0b2"/><path d="M0-17V17M-17 0H17M-12-12L12 12M12-12L-12 12" stroke="#e5ae45" stroke-width="2.5"/><path d="M9-25q19-21 31-10q-8 17-28 19" fill="#6d8c56" stroke="#526f43" stroke-width="2"/></g>'
-    : isBerry
-    ? '<g transform="translate(248 79)"><path d="M0-24C-8-18-20-9-18 4q2 22 20 24Q21 24 20 4C19-9 8-18 0-24Z" fill="'+liquid+'" stroke="'+deep+'" stroke-width="3"/><path d="M0-22q-13-15-20-5q8 10 20 11q11-16 22-8q-7 13-22 15" fill="#718c57"/><g fill="#fff1df"><circle cx="-7" cy="-2" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="-4" cy="13" r="2"/></g></g>'
-    : isNut
-    ? '<g transform="translate(248 78)"><ellipse rx="17" ry="23" transform="rotate(28)" fill="#d8bd8b" stroke="'+deep+'" stroke-width="3"/><path d="M-5-18Q4 0 5 18" stroke="#a58b5f" stroke-width="2" fill="none"/><path d="M8-25q18-18 29-6q-9 16-28 17" fill="#748e5b"/></g>'
-    : isCookie
-    ? '<g transform="translate(248 79)"><circle r="21" fill="#584034" stroke="#c9a17d" stroke-width="4"/><circle cx="-8" cy="-7" r="3" fill="#f0dcc0"/><circle cx="8" cy="-3" r="3" fill="#f0dcc0"/><circle cx="-2" cy="9" r="3" fill="#f0dcc0"/><path d="M-14-15l27 27" stroke="#927056" stroke-width="2" opacity=".65"/></g>'
-    : '<g transform="translate(248 78)"><circle r="18" fill="'+light+'" stroke="'+deep+'" stroke-width="3"/><path d="M-13-5q14-17 27-1M-12 8q14-9 25 2" stroke="#fff8e9" stroke-width="3" fill="none" opacity=".8"/></g>';
-  const leaves='<g transform="translate(222 86)"><path d="M0 16Q-18-15-34-6Q-29 13 0 16Z" fill="#7c9d65" stroke="#55784e" stroke-width="2"/><path d="M-28-3Q-10 5 0 16" stroke="#d4e0b6" stroke-width="1.5" fill="none"/><path d="M2 16Q13-14 30-9Q28 9 2 16Z" fill="#a4b984" stroke="#668253" stroke-width="2"/></g>';
-  const ice='<g fill="#f9ffff" fill-opacity=".72" stroke="#fff" stroke-width="2"><path d="M127 148l17-7 17 9-3 22-18 7-15-11Z"/><path d="M181 173l15-7 15 8-2 20-16 6-13-10Z"/><path d="M145 204l13-6 13 8-2 17-14 5-12-8Z"/></g>';
-  const coffeeBean='<g transform="translate(246 79)"><ellipse rx="14" ry="19" fill="#87583d" stroke="#553523" stroke-width="3" transform="rotate(28)"/><path d="M-8-16Q9 0 7 17" stroke="#e5bc91" stroke-width="3" fill="none"/></g>';
-  const cream='<g><path d="M120 108Q102 96 112 81Q116 64 133 69Q143 45 161 58Q177 42 191 61Q214 58 214 82Q229 91 214 108Q165 124 120 108Z" fill="#fff8ee" stroke="#e4d7c6" stroke-width="4"/><path d="M134 88Q143 72 155 85Q170 65 184 84Q197 70 205 91" fill="none" stroke="#d3b99e" stroke-width="4" stroke-linecap="round"/></g>';
-  let art='';
-  if(isIceCream){
-    art='<ellipse cx="180" cy="292" rx="94" ry="13" fill="#66503d" opacity=".13"/><path d="M82 203Q180 266 278 203L255 257Q180 292 105 257Z" fill="#f4efe6" stroke="#b9a995" stroke-width="5"/><path d="M86 205Q180 257 274 205" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="126" cy="181" r="51" fill="'+liquid+'" stroke="#fff7eb" stroke-width="5"/><circle cx="181" cy="154" r="59" fill="'+light+'" stroke="#fff7eb" stroke-width="5"/><circle cx="231" cy="184" r="43" fill="'+deep+'" stroke="#fff7eb" stroke-width="5"/><path d="M105 160q18-18 33-4M161 133q18-22 36-4M214 171q14-14 26-2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/>'+fruitGarnish;
-  } else if(isCan||isBottle){
-    if(isCan){
-      art='<ellipse cx="180" cy="294" rx="56" ry="11" fill="#66503d" opacity=".13"/><rect x="124" y="49" width="112" height="235" rx="26" fill="url(#'+uid+'-liquid)" stroke="#b4b1a7" stroke-width="5"/><ellipse cx="180" cy="55" rx="52" ry="10" fill="#dfe2dc" stroke="#a8aaa4" stroke-width="4"/><path d="M132 83H228M132 254H228" stroke="#fff" stroke-width="3" opacity=".48"/><path d="M145 83V247" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".3"/><path d="M160 140q20-25 40 0q-20 27-40 0Z" fill="#fff" opacity=".35"/>';
-    }else{
-      art='<ellipse cx="180" cy="294" rx="52" ry="11" fill="#66503d" opacity=".13"/><path d="M155 36h50v31q0 13 20 30v157q0 24-23 24h-44q-23 0-23-24V97q20-17 20-30Z" fill="url(#'+uid+'-liquid)" stroke="#aebfba" stroke-width="5"/><path d="M157 37h46v20h-46Z" fill="#dce9e5" stroke="#a8b8b2" stroke-width="4"/><path d="M149 108v117" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".35"/><path d="M145 154h70" stroke="#fff" stroke-width="3" opacity=".4"/><path d="M180 165q18-24 36 0q-18 22-36 0Z" fill="#fff" opacity=".32"/>';
-    }
-  } else if(isHot){
-    art='<ellipse cx="177" cy="281" rx="103" ry="14" fill="#66503d" opacity=".13"/><ellipse cx="170" cy="246" rx="103" ry="19" fill="#e8dfd2" stroke="#b9a995" stroke-width="5"/><ellipse cx="170" cy="244" rx="82" ry="12" fill="#f7f2e9"/><path d="M99 123h140v91q0 36-35 39h-70q-35-3-35-39Z" fill="#f8f3ea" stroke="#b9a995" stroke-width="6"/><path d="M239 143h20q43 0 36 45q-7 34-54 26" fill="none" stroke="#b9a995" stroke-width="12" stroke-linecap="round"/><path d="M110 137h118v72q0 28-31 30h-56q-31-2-31-30Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="169" cy="137" rx="59" ry="13" fill="'+light+'" opacity=".94"/>'+(isCoffee?'<path d="M143 133q-24-23-35 0q16 18 35 0Zm0 0q25-25 37 0q-19 18-37 0Zm0 0q-2 26 0 29q14-13 0-29Z" fill="#fff0dc" opacity=".9"/>':'<path d="M135 136q18-16 33 0q-16 15-33 0Zm40 0q16-16 31 0q-16 15-31 0Z" fill="#fff4db" opacity=".65"/>')+'<path d="M133 91q-14-20 0-37M171 88q-14-20 0-37M208 92q-14-20 0-37" stroke="#c4b19a" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>';
-    if(isCoffee)art+=coffeeBean;
-  } else if(isMilkshake){
-    art='<ellipse cx="180" cy="294" rx="76" ry="12" fill="#66503d" opacity=".13"/><path d="M106 113h148l-22 155q-52 28-104 0Z" fill="#fff" fill-opacity=".22" stroke="#b7aaa0" stroke-width="6" stroke-linejoin="round"/><path d="M116 137h128l-17 124q-47 22-94 0Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="180" cy="137" rx="64" ry="12" fill="'+light+'"/>'+cream+'<path d="M209 100l30-80" stroke="#9b6a46" stroke-width="9" stroke-linecap="round"/><path d="M214 100l24-64" stroke="#fff0de" stroke-width="2" stroke-linecap="round" opacity=".8"/><path d="M126 155v92" stroke="#fff" stroke-width="8" opacity=".38" stroke-linecap="round"/>';
-  } else if(isFrappe){
-    art='<ellipse cx="180" cy="294" rx="72" ry="11" fill="#66503d" opacity=".13"/><path d="M119 105h122l-15 174q-46 13-92 0Z" fill="#f8f2e8" stroke="#b9aa98" stroke-width="5" stroke-linejoin="round"/><path d="M125 145h110l-11 124q-42 11-84 0Z" fill="url(#'+uid+'-liquid)"/><path d="M119 107q61-27 122 0l-8 31q-53 19-106 0Z" fill="#e7d7c3" stroke="#b9aa98" stroke-width="4"/><path d="M186 111l31-91" stroke="#8c6046" stroke-width="8" stroke-linecap="round"/><path d="M132 161q48 18 96 0" stroke="#fff" stroke-width="4" opacity=".36" fill="none"/>'+cream;
-  } else {
-    art='<ellipse cx="180" cy="294" rx="79" ry="12" fill="#66503d" opacity=".13"/><path d="M106 91h148l-19 174q-55 30-110 0Z" fill="#fff" fill-opacity=".24" stroke="#b6b1a7" stroke-width="6" stroke-linejoin="round"/><path d="M116 127h128l-17 132q-47 23-94 0Z" fill="url(#'+uid+'-liquid)"/><ellipse cx="180" cy="127" rx="64" ry="12" fill="'+light+'" opacity=".92"/><path d="M190 107l31-89" stroke="#8d6346" stroke-width="9" stroke-linecap="round"/><path d="M194 108l24-70" stroke="#fff0da" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M131 151v94" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".38"/><path d="M154 178l13-12 13 12-13 13Zm40 30 12-11 12 11-12 13Z" fill="#fff" fill-opacity=".58" stroke="#fff" stroke-width="2" opacity=".8"/>'+ice;
-    if(isMojito)art+=leaves;
+  const photoId=productPhotoSource(item);
+  const label=esc(alt||item?.name||'MOON menu item');
+  if(!photoId) {
+    return '<span class="moon-product-photo is-image-missing" role="img" aria-label="'+label+' photo unavailable"></span>';
   }
-  const garnish=(isHot||isIceCream||isMojito)?'':(isCoffee?coffeeBean:fruitGarnish);
-  return '<svg class="moon-product-artwork" viewBox="0 0 360 340" role="img" aria-label="'+esc(item?.name||'MOON menu item')+' illustration" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">'
-    +'<defs><linearGradient id="'+uid+'-liquid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+light+'"/><stop offset=".52" stop-color="'+liquid+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient><linearGradient id="'+uid+'-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".42" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".64"/></linearGradient><radialGradient id="'+uid+'-glow"><stop offset="0" stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
-    +'<ellipse cx="180" cy="170" rx="139" ry="132" fill="url(#'+uid+'-glow)" opacity=".65"/>'
-    +art+garnish
-    +'<path d="M106 252q74 27 148 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".22"/>'
-    +'</svg>';
+  const source='https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86';
+  const small=esc(source+'&w=480');
+  const medium=esc(source+'&w=960');
+  const large=esc(source+'&w=1400');
+  return '<img class="moon-product-photo" src="'+medium+'" srcset="'+small+' 480w, '+medium+' 960w, '+large+' 1400w" sizes="(max-width:760px) 46vw, (max-width:1050px) 32vw, 26vw" width="960" height="1200" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" data-photo-id="'+photoId+'">';
 }
+document.addEventListener('load',event=>{
+  const image=event.target;
+  if(image&&image.matches&&image.matches('.moon-product-photo'))image.classList.add('is-loaded');
+},true);
+document.addEventListener('error',event=>{
+  const image=event.target;
+  if(image&&image.matches&&image.matches('.moon-product-photo')){
+    image.classList.add('is-broken');
+    image.removeAttribute('srcset');
+    image.removeAttribute('src');
+  }
+},true);
+
 function localizedSettings(source) {
   return new Proxy(source || {}, { get(target, prop) {
     if (typeof prop === 'string' && state.language === 'ar' && !prop.endsWith('Ar') && target[prop + 'Ar']) return target[prop + 'Ar'];
@@ -1080,9 +1137,6 @@ function notFoundPage() { return `${header()}<main><section class="page-hero not
 
 function cupLoadingScreen(label='A little moment at MOON…') {
   const arabic=state.language==='ar';
-  const drinks=arabic
-    ? [['coffee','قهوة'],['juice','عصائر طازجة'],['smoothie','سموذي'],['tea','شاي'],['iced','مشروبات مثلجة'],['shake','ميلك شيك']]
-    : [['coffee','Coffee'],['juice','Fresh juice'],['smoothie','Smoothies'],['tea','Tea'],['iced','Iced drinks'],['shake','Milkshakes']];
   const icons={
     coffee:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M22 52h63v28a18 18 0 0 1-18 18H40a18 18 0 0 1-18-18Z" fill="#f2e7d7" stroke="#8b5e43" stroke-width="3"/><path d="M85 59h9a14 14 0 0 1 0 28h-9" fill="none" stroke="#8b5e43" stroke-width="7"/><path d="M31 57h45v11H31Z" fill="#9a6040"/><path d="M16 102h83" stroke="#c4a17f" stroke-width="5" stroke-linecap="round"/><path d="M42 36c-8-9 8-12 0-23M61 36c-8-9 8-12 0-23" fill="none" stroke="#c09c7b" stroke-width="3" stroke-linecap="round"/></svg>',
     juice:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m35 39 50 0-8 63H43Z" fill="#f8e9cb" stroke="#aa7650" stroke-width="3" stroke-linejoin="round"/><path d="m38 61 44 0-5 39H43Z" fill="#e99537"/><path d="m62 40 22-28" stroke="#789b75" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="86" r="14" fill="#efb64c"/><circle cx="30" cy="86" r="8" fill="#ffe4a6"/><path d="M30 72v28M16 86h28" stroke="#fff4d2" stroke-width="2"/></svg>',
@@ -1093,7 +1147,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   };
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
-      ${drinks.map(([kind,name],index)=>`<div class="moon-loader-frame moon-loader-${kind}" style="--frame-delay:${index*.4}s">${icons[kind]}<span>${esc(name)}</span></div>`).join('')}
+      <div class="moon-loader-frame moon-loader-coffee">${icons.coffee}</div>
     </div>
     <div class="moon-cup-copy"><span class="moon-cup-brand">MOON</span><strong id="moon-cup-status" data-cup-status>${esc(translatedText(label))}</strong>
       <small>${arabic?'لحظات هادئة، ومشروبات تحبها':'Good drinks. Good moments.'}</small>
@@ -1102,8 +1156,8 @@ function cupLoadingScreen(label='A little moment at MOON…') {
   </main>`;
 }
 
-const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 900;
-const MOON_BOOT_EXIT_MS = 220;
+const MOON_BOOT_MINIMUM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 420;
+const MOON_BOOT_EXIT_MS = 180;
 let moonBootSkipRequested = document.documentElement.dataset.moonSkipIntro === '1';
 let moonBootWaitResolve = null;
 let moonBootWaitTimer = 0;

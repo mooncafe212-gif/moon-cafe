@@ -2461,3 +2461,162 @@ body.moon-dark .moon-brand-logo-dark{display:block!important}
   .moon-loader-frame{animation:none!important}
   .moon-loader-frame:first-of-type{opacity:1}
 }
+
+
+/* Real MOON product photography: harmonized framing, warm-neutral treatment and sharp fit. */
+.product-image{
+  display:block;position:relative;isolation:isolate;overflow:hidden;
+  background:#f3ede3!important;border-color:rgba(126,91,58,.13)!important;
+}
+.product-image .moon-product-photo{
+  display:block;width:100%;height:100%;min-height:100%;
+  object-fit:cover;object-position:center;
+  filter:saturate(.91) contrast(1.025) brightness(1.04) sepia(.045);
+  -webkit-mask-image:radial-gradient(ellipse 105% 102% at 50% 48%,#000 75%,rgba(0,0,0,.92) 85%,transparent 100%);
+  mask-image:radial-gradient(ellipse 105% 102% at 50% 48%,#000 75%,rgba(0,0,0,.92) 85%,transparent 100%);
+  transform:translateZ(0);transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .35s ease;
+}
+.product-card:hover .product-image .moon-product-photo{
+  transform:scale(1.035);filter:saturate(.98) contrast(1.04) brightness(1.03) sepia(.025);
+}
+.product-image:before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,250,241,.05),rgba(93,65,39,.035));
+}
+.moon-book-item-image{
+  display:block;position:relative;flex:0 0 72px;width:72px;height:72px;
+  overflow:hidden;border-radius:9px;background:#f3ede3;
+}
+.moon-book-item-image .moon-product-photo{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:center;
+  filter:saturate(.91) contrast(1.025) brightness(1.04) sepia(.045);
+  -webkit-mask-image:radial-gradient(ellipse 105% 102% at 50% 48%,#000 75%,rgba(0,0,0,.92) 85%,transparent 100%);
+  mask-image:radial-gradient(ellipse 105% 102% at 50% 48%,#000 75%,rgba(0,0,0,.92) 85%,transparent 100%);
+}
+.product-modal-visual{
+  display:grid;place-items:center;align-content:center;
+  min-height:420px;padding:20px;box-sizing:border-box;overflow:hidden;
+  background:#f3ede3!important;
+}
+.product-modal-visual>.moon-product-photo{
+  position:relative;display:block;width:100%;height:100%;min-height:380px;
+  object-fit:cover;object-position:center;
+  border-radius:8px;
+  filter:saturate(.92) contrast(1.035) brightness(1.025) sepia(.035);
+  box-shadow:0 14px 32px rgba(64,45,29,.11);
+}
+.product-modal-visual img{object-fit:cover}
+.product-modal-category{display:none!important}
+@media(max-width:760px){
+  .product-modal-visual{min-height:235px;max-height:260px;padding:12px}
+  .product-modal-visual>.moon-product-photo{min-height:210px;height:210px}
+  .moon-book-item-image{flex-basis:64px;width:64px;height:64px}
+}
+
+/* The brandMark() renderer uses moon-book-cover-logo; match that exact class
+   so the uploaded transparent logo has a visible, generous cover size. */
+.moon-book-cover-art{
+  height:178px!important;min-height:178px;width:min(100%,320px)!important;
+  margin:6px auto 10px!important;position:relative;display:grid;place-items:center;
+  overflow:visible;
+}
+.moon-book-cover-logo{
+  display:inline-grid!important;place-items:center!important;
+  flex:0 0 158px!important;width:158px!important;height:158px!important;
+  max-width:70vw;position:relative;z-index:2;margin:auto;
+  overflow:visible!important;background:transparent!important;border:0!important;
+  border-radius:0!important;
+  filter:drop-shadow(0 7px 12px rgba(100,67,39,.2));
+}
+.moon-book-cover-logo img{
+  grid-area:1/1;display:block!important;width:100%!important;height:100%!important;
+  max-width:100%!important;max-height:100%!important;object-fit:contain!important;
+  object-position:center!important;opacity:1!important;visibility:visible!important;
+  background:transparent!important;
+}
+.moon-book-cover-logo .moon-brand-logo-dark{display:none!important}
+body.moon-dark .moon-book-cover-logo .moon-brand-logo-dark{display:block!important}
+body.moon-dark .moon-book-cover-logo .moon-brand-logo-light{display:none!important}
+.moon-book-cover-art .moon-book-orbit,
+.moon-book-cover-art .moon-book-star{display:none!important}
+@media(max-width:600px){
+  .moon-book-cover-art{height:148px!important;min-height:148px}
+  .moon-book-cover-logo{flex-basis:132px!important;width:132px!important;height:132px!important}
+}
+
+
+/* Final stable photography and fast first paint. */
+.moon-product-photo{
+  display:block;max-width:none!important;
+  background:#f3ede3;
+  opacity:0;transition:opacity .22s ease,transform .45s cubic-bezier(.2,.7,.2,1);
+  backface-visibility:hidden;
+}
+.moon-product-photo.is-loaded{opacity:1}
+.moon-product-photo.is-broken{display:none!important;opacity:0!important}
+.moon-product-photo.is-image-missing{
+  display:block;width:100%;height:100%;min-height:100%;
+  background:linear-gradient(145deg,#f7f1e8,#e9dfd2);
+}
+.product-image .moon-product-photo{
+  width:100%;height:100%;min-height:100%;object-fit:cover;object-position:center;
+}
+.moon-book-item-image .moon-product-photo{
+  width:100%;height:100%;min-height:100%;object-fit:cover;object-position:center;
+}
+.product-modal-visual>.moon-product-photo{
+  width:100%;height:100%;min-height:380px;max-height:min(68vh,640px);
+  object-fit:cover;object-position:center;
+}
+.product-card{content-visibility:auto;contain-intrinsic-size:auto 430px}
+@media(max-width:760px){
+  .product-modal-visual>.moon-product-photo{min-height:210px;max-height:220px}
+}
+@media(prefers-reduced-motion:reduce){
+  .moon-product-photo,.product-card{transition:none!important}
+}
+
+/* Directly remove the oversized circular loader artwork (both pseudo-elements
+   were drawing rings across the full viewport). Keep only one quiet cup icon. */
+.moon-cup-loader:before,.moon-cup-loader:after{
+  content:none!important;display:none!important;animation:none!important;
+}
+.moon-cup-loader{
+  min-height:100svh;min-height:100dvh;
+  gap:12px;padding:24px 16px;overflow:hidden;
+  background:var(--paper)!important;
+  transition:opacity .18s ease,transform .18s ease;
+}
+.moon-cup-loader.is-exiting{
+  opacity:0;filter:none!important;transform:translateY(-3px)!important;
+  transition:opacity .18s ease,transform .18s ease;
+}
+.moon-loader-stage{
+  position:relative;width:112px;height:108px;min-width:112px;min-height:108px;
+  display:grid;place-items:center;overflow:visible;
+}
+.moon-loader-frame{display:none!important;animation:none!important;opacity:0!important}
+.moon-loader-frame.moon-loader-coffee{
+  display:grid!important;position:relative;inset:auto;
+  place-items:center;width:100%;height:100%;opacity:1!important;
+  transform:none!important;animation:none!important;
+}
+.moon-loader-frame span{display:none!important}
+.moon-loader-frame svg{
+  display:block;width:92px;height:92px;max-width:100%;max-height:100%;
+  filter:drop-shadow(0 7px 9px rgba(45,34,25,.1));
+}
+.moon-loader-line{display:block;width:76px;height:2px;margin-top:2px}
+.moon-loader-line i{animation-duration:.9s}
+.moon-cup-copy{gap:5px;margin-top:0}
+.moon-cup-brand{font-size:13px;letter-spacing:.32em}
+.moon-cup-copy strong{font-size:12px}
+.moon-cup-copy small{font-size:8px}
+@media(max-width:480px){
+  .moon-loader-stage{width:100px;height:98px;min-width:100px;min-height:98px}
+  .moon-loader-frame svg{width:84px;height:84px}
+}
+@media(prefers-reduced-motion:reduce){
+  .moon-cup-loader,.moon-cup-loader.is-exiting{transition:none!important}
+  .moon-loader-line i{animation:none!important;transform:translateX(0)!important}
+}
