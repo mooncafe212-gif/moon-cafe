@@ -1184,7 +1184,7 @@ function cupLoadingScreen(label='A little moment at MOON…') {
     ? {coffee:'قهوة',juice:'عصير طازج',smoothie:'سموذي',tea:'شاي',iced:'مشروبات مثلجة',shake:'ميلك شيك'}
     : {coffee:'Coffee',juice:'Fresh juice',smoothie:'Smoothie',tea:'Tea',iced:'Iced drinks',shake:'Milkshake'};
   const drinkFrames=Object.entries(icons)
-    .map(([drink,illustration],index)=>`<div class="moon-loader-frame moon-loader-${drink}" style="--frame-delay:${index*0.4}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
+    .map(([drink,illustration],index)=>`<div class="moon-loader-frame ${drink==='coffee'?'moon-loader-coffee':'moon-loader-'+drink}" style="--frame-delay:${index*0.4}s">${illustration}<span>${esc(drinkLabels[drink])}</span></div>`)
     .join('');
   return `<main class="moon-cup-loader boot-screen" aria-live="polite" aria-describedby="moon-cup-status">
     <div class="moon-loader-stage" role="img" aria-label="${arabic?'قهوة وعصائر وسموذي وشاي ومشروبات مثلجة وميلك شيك':'Coffee, fresh juice, smoothies, tea, iced drinks and milkshakes'}">
