@@ -20,7 +20,9 @@ const requiredFiles = [
   'supabase/migrations/20261031170000_reviews_analytics_and_sales_count.sql',
   'supabase/migrations/20261031172000_refine_feedback_policies_and_tour_targets.sql',
   'supabase/migrations/20261031173000_refresh_moon_hero_headline.sql',
-  'supabase/migrations/20261031192000_mark_source_menu_for_guarded_publish.sql'
+  'supabase/migrations/20261031192000_mark_source_menu_for_guarded_publish.sql',
+  'supabase/migrations/20261101180800_custom_staff_ranks_and_permissions.sql',
+  'supabase/migrations/20261101180900_enforce_custom_staff_permissions.sql'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -44,6 +46,8 @@ const liveSignalSql = await readFile(new URL('../supabase/migrations/20261030060
 const staffSignalSql = await readFile(new URL('../supabase/migrations/20261030070000_add_private_staff_access_change_signal.sql', import.meta.url), 'utf8');
 const staffStabilitySql = await readFile(new URL('../supabase/migrations/20261030210847_stabilize_staff_access_and_atomic_menu_saves.sql', import.meta.url), 'utf8');
 const staffActiveSignalSql = await readFile(new URL('../supabase/migrations/20261030211000_broadcast_staff_active_status_changes.sql', import.meta.url), 'utf8');
+const customRanksSql = await readFile(new URL('../supabase/migrations/20261101180800_custom_staff_ranks_and_permissions.sql', import.meta.url), 'utf8');
+const customPermissionSql = await readFile(new URL('../supabase/migrations/20261101180900_enforce_custom_staff_permissions.sql', import.meta.url), 'utf8');
 const reviewsSql = await readFile(new URL('../supabase/migrations/20261031170000_reviews_analytics_and_sales_count.sql', import.meta.url), 'utf8');
 const reviewsPolicySql = await readFile(new URL('../supabase/migrations/20261031172000_refine_feedback_policies_and_tour_targets.sql', import.meta.url), 'utf8');
 const headlineSql = await readFile(new URL('../supabase/migrations/20261031173000_refresh_moon_hero_headline.sql', import.meta.url), 'utf8');
@@ -103,7 +107,8 @@ assert.match(styles, /html\[dir="rtl"\]/, 'RTL layout rules must exist.');
 assert.match(styles, /@keyframes moon-drink-scatter/, 'Drink droplets must have a dedicated scatter animation.');
 assert.match(html, /moon-loader-stage/, 'The first paint must show the centered illustrated drinks loader.');
 assert.match(app, /function cupLoadingScreen\(/, 'Admin loading states must use the coffee cup loader.');
-assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'MOON must expose the owner/manager/worker hierarchy.');
+assert.match(app, /const SECTION_PERMISSIONS=Object\.freeze\(/, 'MOON navigation must be permission-driven rather than hard-coded to three roles.');
+assert.match(app, /async function loadStaffRoles\(/, 'MOON Control must load custom staff ranks and their permission bundles.');
 assert.match(app, /function sectionsForRole\(/, 'Admin navigation must be scoped to each worker rank.');
 assert.match(app, /function subscribeToLiveUpdates\(/, 'The site must subscribe to live database updates.');
 assert.match(app, /postgres_changes/, 'Admin and public screens must receive database change events.');
@@ -127,12 +132,12 @@ assert.match(staffSql, /private\.moon_can_edit\(\)/, 'Content-write RLS helpers 
 assert.match(staffSql, /alter publication supabase_realtime add table/i, 'Realtime tables must be added to the publication.');
 assert.match(staffFunction, /auth\.admin\.inviteUserByEmail/, 'Email invitations must use the Supabase Auth Admin API.');
 assert.match(staffFunction, /MOON_INVITE_REDIRECT_URL/, 'Invite emails may direct the invited worker to MOON Control.');
-assert.match(staffFunction, /actor\.role === "manager" && requestedRole !== "worker"/, 'Managers must not be able to invite other managers.');
-assert.match(staffFunction, /actor\.role !== "owner"/, 'Only owners can change staff ranks.');
+assert.match(staffFunction, /Number\(rank\.rank\) >= actor\.rank/, 'Invitations and rank actions must obey the custom staff hierarchy.');
+assert.match(staffFunction, /if \(!isOwner\) return fail\("Only the owner can assign team ranks\."/, 'Only the owner can assign staff ranks.');
 assert.match(staffFunction, /action === "set_availability"/, 'The staff endpoint must expose the limited availability action.');
 
 assert.match(staffFunction, /action === "set_active"/, 'Staff access must be pausable and restorable.');
-assert.match(staffFunction, /actor\.is_active === false/, 'Paused staff must not call privileged staff actions.');
+assert.match(staffFunction, /actorProfile\.is_active === false/, 'Paused staff must not call privileged staff actions.');
 assert.doesNotMatch(staffFunction, /auth\.admin\.deleteUser\(targetId\)/, 'Staff removal must be reversible rather than deleting Auth accounts.');
 assert.match(app, /async function setStaffActive\(/, 'Admin panel must expose pause and restore controls.');
 assert.match(app, /data-action="toggle-staff-active"/, 'Team rows must offer pause/restore actions.');
@@ -150,8 +155,9 @@ assert.doesNotMatch(premium, /data-brew-cup/, 'The premium layer must not requir
 assert.match(styles, /@keyframes moon-drink-reveal/, 'The drinks sequence must animate while the site initializes.');
 assert.match(app, /if\(state\.language==='ar'\)applyLanguageToDOM\(document\.body\)/, 'The first-paint loader must apply a saved Arabic preference immediately.');
 assert.match(app, /function renderPreservingViewport\(/, 'Background refreshes must preserve the current screen position.');
-assert.match(app, /ROLE_RANK=Object\.freeze\(\{worker:1,manager:2,owner:3\}\)/, 'The owner/manager/worker rank order must be explicit.');
-assert.match(staffFunction, /actor\.role === "manager" && target\.role !== "worker"/, 'Managers must only pause and restore workers.');
+assert.match(app, /staff-role-create-form/, 'The owner must be able to create new staff ranks.');
+assert.match(app, /staff-role-edit-form/, 'Custom staff ranks must expose editable permission bundles.');
+assert.match(staffFunction, /Number\(rank\.rank\) >= actor\.rank/, 'Staff access changes must obey the custom rank hierarchy.');
 assert.match(premium, /let cursorInteractionFrame = null/, 'Magnetic and tilt pointer calculations must be coalesced to an animation frame.');
 assert.match(premium, /function processCursorPointerMove\(event\)/, 'The coalesced cursor frame must process current pointer state.');
 
@@ -178,11 +184,10 @@ assert.match(styles, /\.moon-cursor-orbit\[data-kind="view"\]/, 'Cursor labels m
 assert.match(app, /moon-menu-paper/, 'The public menu must render as a printed-paper layout.');
 assert.match(app, /moon-home-page/, 'The homepage must have its own layout scope.');
 assert.match(app, /moon-offers-page/, 'The offers page must have its own layout scope.');
-assert.match(app, /moon-about-page/, 'The story page must have its own layout scope.');
+assert.doesNotMatch(app, /function aboutPage\(/, 'The retired Our Story page must be removed from the public app.');
 assert.match(app, /moon-visit-page/, 'The visit page must have its own layout scope.');
 assert.match(app, /data-moon-print-menu/, 'The paper menu must include a print action.');
 assert.match(styles, /\.moon-menu-paper-footer/, 'The printed menu must have a branded footer.');
-assert.match(styles, /\.moon-about-page \.page-split/, 'The story page must use its dedicated editorial layout.');
 assert.match(styles, /\.moon-visit-page \.page-split/, 'The visit page must use its dedicated practical layout.');
 assert.match(styles, /\.moon-offers-page \.offer-card:not\(:first-child\)/, 'Secondary offers must use a separate responsive card layout.');
 assert.match(styles, /@media print/, 'A print-specific menu stylesheet must be provided.');
@@ -204,10 +209,12 @@ assert.match(app, /function settingsFields\(settings, group\)/, 'Shared public-p
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upload must be available.');
 assert.match(app, /function adminPromoCodes\(\)/, 'Promotional codes must have an admin manager.');
 assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be editable.');
-assert.match(app, /function setMobileNavigation\(open, button=/, 'Mobile navigation must have a single accessible state controller.');
-assert.match(app, /aria-controls="main-nav"/, 'The mobile menu button must identify its controlled navigation.');
-assert.match(app, /nav\.querySelector\('a\[href\]'\)\?\.focus\(\)/, 'Opening the mobile menu must place keyboard focus inside it.');
-assert.match(app, /event\.key==='Escape'&&\$\('\.main-nav\.open'\)/, 'Escape must close the mobile navigation.');
+assert.match(app, /function mobileBottomNavigation\(/, 'Phones must use the persistent four-action bottom navigation.');
+assert.match(app, /data-action="mobile-search"/, 'The mobile dock search action must focus the menu search.');
+assert.match(app, /data-action="open-connect"/, 'The mobile account action must open the configured contact sheet.');
+assert.match(app, /function menuQuickGrid\(/, 'Phones must have a fast product-grid menu view.');
+assert.match(app, /data-action="menu-view"/, 'The printed menu book must remain available as a selectable view.');
+assert.match(app, /data-moon-site-header/, 'The public header must be scroll-aware.');
 assert.match(app, /function normalizeMenuSearch\(/, 'Menu search must normalize English and Arabic text.');
 assert.match(app, /item\.name_ar,item\.description,item\.description_ar/, 'Menu search must include translated item content.');
 assert.match(app, /function updateMenuResults\(/, 'Menu filtering must update results without rebuilding the entire page.');
@@ -405,4 +412,28 @@ assert.ok(app.includes("{coffee:'قهوة',juice:'عصير طازج',smoothie:'�
 assert.ok(app.includes('Your live catalogue currently includes ${state.items.length} menu items across ${state.categories.length} categories.'),'The admin overview must not display a stale hard-coded menu total.');
 assert.ok(styles.includes('body.moon-dark .admin-shell')&&styles.includes('color-scheme:light'),'MOON Control must keep a consistent high-contrast light workspace in public dark mode.');
 assert.ok(styles.includes('.admin-shell .admin-list-row p{color:var(--admin-muted)!important'),'Admin quick-action descriptions must remain readable on their light surfaces.');
+assert.match(app, /function socialLinks\(/, 'Optional social links must be rendered from published café settings.');
+assert.match(app, /input\("facebook","FACEBOOK PAGE"/, 'Facebook must be editable in MOON Control.');
+assert.match(app, /input\("messenger","MESSENGER LINK"/, 'Messenger must be editable in MOON Control.');
+assert.match(app, /filter\(\(\[,label,url\]\)=>String\(url\|\|''\)\.trim\(\)&&safeExternal\(url\)!=='#'\)/, 'Empty and invalid social links must not appear publicly.');
+assert.match(app, /Abdulrahman Saeed/, 'The owner attribution must be permanently present in the public footer.');
+assert.match(app, /Infinity Studio/, 'The fixed sponsor credit must be present.');
+assert.match(app, /https:\/\/web\.facebook\.com\/profile\.php\?id=61595209296621/, 'The sponsor credit must link to the exact Facebook profile.');
+assert.match(app, /Nova <i>Studioz<\/i>/, 'Nova Studioz must have its own prominent developer credit.');
+assert.match(app, /https:\/\/www\.instagram\.com\/nova_studioz\?xtok=cThva3h0Y2I0aHQ3/, 'The developer credit must link to the exact Instagram profile.');
+assert.match(app, /data-admin-theme="\$\{state\.adminTheme\}"/, 'MOON Control must have its own independent light/dark mode setting.');
+assert.match(styles, /\.admin-shell\[data-admin-theme="dark"\]/, 'MOON Control dark theme must not depend on the public site theme.');
+assert.match(customRanksSql, /create table if not exists public\.staff_roles/i, 'Custom staff ranks must be persisted in the database.');
+assert.match(customRanksSql, /create or replace function private\.moon_has_permission/i, 'Staff permissions must be checked by database RLS helpers.');
+assert.match(customRanksSql, /foreign key \(role\) references public\.staff_roles/i, 'Profiles must be assigned to real staff rank records.');
+assert.match(customPermissionSql, /private\.moon_has_permission\('menu\.edit'\)/i, 'Menu editing must have its own RLS permission.');
+assert.match(customPermissionSql, /private\.moon_has_permission\('offers\.edit'\)/i, 'Offer editing must have its own RLS permission.');
+assert.match(customPermissionSql, /private\.moon_has_permission\('analytics\.view'\)/i, 'Analytics reading must have its own RLS permission.');
+assert.match(staffFunction, /action === "create_role"/, 'Only the secure staff function may create custom ranks.');
+assert.match(staffFunction, /action === "update_role_definition"/, 'Only the secure staff function may update custom rank permissions.');
+assert.match(staffFunction, /action === "delete_role"/, 'Only unused custom ranks may be deleted by the owner.');
+assert.match(css, /\.moon-mobile-dock\{/, 'The mobile quick navigation must have a dedicated premium dock layout.');
+assert.match(css, /\.moon-quick-product\{/, 'The mobile menu must have a fast, touch-friendly product-card layout.');
+assert.match(css, /\.moon-credit-developer\{/, 'The Nova Studioz credit must receive a distinctive design.');
+
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
