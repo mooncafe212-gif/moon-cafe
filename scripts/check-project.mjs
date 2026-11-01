@@ -380,11 +380,11 @@ assert.match(app, /publicVisitDetail\(s\.openingHours\)/, 'The public site must 
 assert.match(app, /café address in the admin/i, 'The public visit normalizer must recognize the address setup prompt.');
 assert.match(app, /add opening hours in the admin/i, 'The public visit normalizer must recognize the opening-hours setup prompt.');
 const photoMapStart=app.indexOf('const MOON_PRODUCT_PHOTO_IDS = {');
-const photoMapEnd=app.indexOf('\\n};',photoMapStart);
+const photoMapEnd=app.indexOf('\n};',photoMapStart);
 assert.ok(photoMapStart>=0&&photoMapEnd>photoMapStart,'Every menu item photo must come from the maintained slug-to-photo map.');
-const photoMapLines=app.slice(photoMapStart,photoMapEnd).split('\\n').filter(line=>line.trim().startsWith('\"'));
+const photoMapLines=app.slice(photoMapStart,photoMapEnd).split('\n').filter(line=>line.trim().startsWith('\"'));
 const productPhotoEntries=photoMapLines.map(line=>{const splitAt=line.indexOf(':');return {slug:line.slice(0,splitAt).trim().replaceAll('\"',''),id:line.slice(splitAt+1).trim().replaceAll(',','')}});
-const creditLines=photoCredits.split('\\n').filter(line=>line.startsWith('| ')&&!line.includes('---')&&!line.includes('Product |'));
+const creditLines=photoCredits.split('\n').filter(line=>line.startsWith('| ')&&!line.includes('---')&&!line.includes('Product |'));
 const creditPhotoEntries=creditLines.map(line=>{const cells=line.split('|').map(cell=>cell.trim());return {name:cells[1],slug:cells[2].replaceAll('`',''),id:cells[3].slice(1,cells[3].indexOf(']'))}});
 assert.equal(productPhotoEntries.length,114,'All 114 published products need an explicit photo mapping.');
 assert.equal(creditPhotoEntries.length,114,'Every published product photo needs a provenance entry.');
@@ -393,7 +393,7 @@ assert.equal(new Set(productPhotoEntries.map(entry=>entry.id)).size,114,'No prod
 assert.deepEqual(productPhotoEntries.map(entry=>entry.slug+':'+entry.id).sort(),creditPhotoEntries.map(entry=>entry.slug+':'+entry.id).sort(),'Every code photo mapping must match its documented image credit.');
 assert.ok(app.slice(photoMapStart,photoMapEnd).includes('\"water-soft-drinks-mojito\": 4916536'),'Still water must use the verified café water photograph.');
 assert.ok(app.includes('data-fallback-src')&&app.includes('fallbackTried'),'Product images must fall back to each menu record’s uploaded image once.');
-assert.ok(app.includes(\"brandMark('moon-book-toolbar-mark')\"),'The menu book toolbar must use the café logo, not a generic glyph.');
+assert.ok(app.includes("brandMark('moon-book-toolbar-mark')"),'The menu book toolbar must use the café logo, not a generic glyph.');
 assert.ok(app.includes('sourceAlreadyPublished'),'The import panel must not invite the owner to republish an already-live source menu.');
 assert.ok(app.includes('Launch finishing touches'),'The admin overview must describe real launch tasks instead of warning that the verified menu is sample data.');
 assert.ok(styles.includes('var(--menu-paper-bg)')&&styles.includes('.moon-book-page{'),'Menu book pages must follow the current palette surface.');
