@@ -2011,7 +2011,7 @@ function renderItemForm(item) {
         '<div class="field"><label>ALLERGENS <span>OPTIONAL</span></label><input name="allergens" value="'+esc((i.allergens||[]).join(', '))+'" placeholder="milk, nuts"></div>'+
         '<div class="field"><label>RECORDED SALES</label><input name="sales_count" type="number" min="0" step="1" value="'+esc(i.sales_count)+'"><small>Enter a real POS tally only.</small></div>'+
       '</div></details>'+
-      '+categoryNotice+'<div class="form-checks"><label><input type="checkbox" name="is_available" '+(i.is_available!==false?'checked':'')+'> Available</label><label><input type="checkbox" name="is_featured" '+(i.is_featured?'checked':'')+'> Feature on homepage</label><label><input type="checkbox" name="is_published" '+(i.is_published?'checked':'')+'> Publish publicly</label></div>'+
+      categoryNotice+'<div class="form-checks"><label><input type="checkbox" name="is_available" '+(i.is_available!==false?'checked':'')+'> Available</label><label><input type="checkbox" name="is_featured" '+(i.is_featured?'checked':'')+'> Feature on homepage</label><label><input type="checkbox" name="is_published" '+(i.is_published?'checked':'')+'> Publish publicly</label></div>'+
       '<div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">'+(editing?'SAVE ITEM':'CREATE ITEM')+' ↗</button></div><p class="error-text" id="item-form-error" role="status" aria-live="polite"></p>'+
     '</form></section></div>';
 }
