@@ -19,11 +19,13 @@ A responsive, menu-first café website with a separate admin workspace. Customer
 
 ## Deployment and integration status
 
-- The full static site is linked to the existing Vercel `moon-cafe` project and a Git-backed production deployment from private GitHub `main` reached `READY`. Deployment URL: https://moon-cafe-ten.vercel.app
+- The full static site is linked to the existing Vercel `moon-cafe` project. The current production deployment from GitHub `main` is `READY` at https://moon-cafe-ten.vercel.app; production aliases are managed by Vercel.
 - GitHub repository: https://github.com/mooncafe212-gif/moon-cafe (private). GitHub Actions quality checks pass on push and pull requests.
 - Supabase project `moon-cafe` exists in the `eu-central-1` region on the Free plan. The schema and security-hardening migrations are applied; the current backend audit confirmed RLS on all 13 exposed public tables. Project dashboard: https://supabase.com/dashboard/project/owooymrhddehjgpegwqu
 - `config.js` is connected using the public publishable key (safe for browser use). No service-role or secret key is stored in browser code or the repository.
-- Admin sign-in is not ready until the owner account is created in Supabase Auth, public sign-ups are disabled, and the owner profile is bootstrapped. Starter menu items and offers remain unpublished so unverified example prices and terms are not presented as real café details.
+- Supabase currently has one confirmed Auth user and one active `owner` profile. Verify an actual browser sign-in before treating the private admin workflow as fully end-to-end tested; keep public registration disabled.
+- The live source menu contains 114 published products across 12 published categories. All 114 have prices, Arabic names, and individual product photos. The 5 legacy/demo products remain drafts.
+- No offer is currently active and published. The two stored offer records are paused and unpublished until MOON confirms their details.
 
 ## Run and validate locally
 
@@ -66,7 +68,7 @@ Open http://localhost:4173.
 
 ## Important preview placeholders
 
-Menu item rows and offers are sample records, but remain unpublished in Supabase. Use the admin to replace illustrative menu names/prices, category labels, offer details, promotional codes, page copy, contact details, opening hours, and all photography/logo images before publishing. Image uploads go to the public `moon-media` bucket; upload access is restricted to authenticated MOON staff. The starter defaults to EGP and `Africa/Cairo`; confirm these in settings. Verify media usage rights before launch.
+The original MOON menu is live: 114 source products across 12 categories are published, with 114 distinct slug-matched Pexels photos documented in `PHOTO_CREDITS.md`. Five legacy/demo products remain unpublished. The two stored offers remain paused and unpublished; add and verify real offers in MOON Control before promoting them. Café address and opening hours are still unconfigured, and phone, WhatsApp, Instagram, and contact email are empty. Complete those real business details in **MOON Control → Pages & content** before launch promotion. The site branding and logo variants are configured, and the currency/locale are EGP / `en-EG`. Image uploads go to the public `moon-media` bucket; upload access is restricted to authenticated MOON staff. Verify media usage rights before launch.
 
 ## Redesign plan
 
@@ -174,15 +176,15 @@ Both theme variants are previewed before publication. MOON uses `logoUrl` for li
 Background cleanup is performed locally in the browser and only targets a reasonably uniform colour connected to the image edges. It preserves transparency and leaves complex/mixed backgrounds untouched. For product photos, textured backgrounds, or logos with a detailed photographic background, use a dedicated manual/AI cleanup before uploading. Source logo processing is capped at 8 MB, like the existing media uploader.
 
 
-## MOON source menu batch — loaded as drafts
+## MOON source menu batch — published
 
-The original 12-page MOON menu has been parsed into 114 product records across 12 categories in the connected Supabase project. All 114 records have `is_published=false`; the four prior demo/sample menu entries remain untouched. Size variants were saved for Water (Small 10 / Big 15) and all four ice creams (1 scoop 25 / 2 scoops 45 / 3 scoops 65). The current import stores product image URLs as blank placeholders pending the bulk image-upload step.
+The original 12-page MOON menu was imported into the connected Supabase project as 114 source products across 12 categories. The live database now confirms all 114 source products are published, each with a base price, category, Arabic name, and photo. The five legacy/demo products remain drafts. The product-photo map in `app.js` and the `PHOTO_CREDITS.md` provenance file each contain one unique image ID for every published product slug (114 of 114, with no repeated photo IDs).
 
-The bulk CSV importer now matches existing items by normalized product name within their category and calls the atomic save function with their existing record ID. Re-uploading the same CSV with all matching image files therefore attaches the real photos to those existing draft records instead of creating duplicate products. The exact image filenames in the CSV must match the 114 JPG filenames in the package `images/` directory. Keep the publish checkbox disabled during photo attachment and review.
+Size variants are present for Water and all four ice creams. The import and bulk-image tools remain available for future corrections or additions; review prices, variants, translations, and images in MOON Control before changing published content.
 
 
 ## One-file menu and branding upload
 
 The original MOON menu package ZIP can be uploaded directly from **MOON Control → Menu management → Bulk import menu items → One-click menu package import**. Choose `moon-cafe-menu-import-package-v2.zip` and select **UPLOAD 114 PHOTOS + LOGO**. The browser sends the ZIP to the JWT-protected `import-menu-package` Edge Function; that function verifies an active Owner/Manager session, reads the included CSV, matches each photo to its existing product slug, uploads images to the public `moon-media` bucket, and updates only those existing product `image_url` fields. It also uploads the transparent primary logo, dark-theme logo and favicon, then saves their URLs to `site_settings_drafts` without changing public settings. Upload is retryable/idempotent, limited to a 12 MB ZIP and 20 MB total extracted product images. No product, category, offer, or branding content is published during upload.
 
-The 114 records extracted from the supplied PDF have a dedicated `source_batch='moon-menu-pdf-2026-10'` marker. After all 114 product image URLs exist and all twelve expected categories are present, MOON Control unlocks **PUBLISH 114 PRODUCTS**. This action requires an explicit confirmation, publishes only the marked source records and their twelve categories, and leaves the eight sample/demo products and all offers untouched. Review the four uncertain source labels and missing Arabic names before using it.
+The 114 source records retain the `source_batch='moon-menu-pdf-2026-10'` marker and have already been published, together with their twelve source categories. The guarded **PUBLISH 114 PRODUCTS** action is therefore a completed first-release step, not a remaining launch task. The five unrelated legacy/demo products and all offer records remain unpublished.
