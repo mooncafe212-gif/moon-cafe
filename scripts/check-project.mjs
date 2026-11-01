@@ -346,7 +346,7 @@ assert.match(app, /tour-replay/, 'Visitors must be able to replay the guided int
 assert.match(app, /name="target_selector"/, 'Admin must allow staff to configure tour highlight targets.');
 assert.match(styles, /\.tour-spotlight-root/, 'The guided tour must render a focused spotlight.');
 assert.match(app, /function cupLoadingScreen\([\s\S]*moon-loader-stage/, 'Admin loading states must use the illustrated drinks loader.');
-assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*2800/, 'The illustrated drinks loader must have time to rotate smoothly without an excessive wait.');
+assert.match(app, /MOON_BOOT_MINIMUM_MS[^;]*1050/, 'The illustrated drinks loader should be brief without blocking first paint.');
 assert.match(app, /const MOON_BOOT_EXIT_MS = 180/, 'The compact loading intro should exit promptly.');
 
 assert.match(premium, /document\.querySelector\("\.admin-shell,\.login-screen"\)/, 'Admin and login screens must skip decorative interactions.');
