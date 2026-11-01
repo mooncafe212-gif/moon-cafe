@@ -3623,3 +3623,37 @@ body.moon-dark .admin-shell .admin-user strong{color:var(--admin-text)!important
 @media(prefers-reduced-motion:reduce){
   .site-header[data-moon-site-header],.moon-mobile-dock,.moon-quick-product,.moon-connect-sheet,.moon-credit-developer{transition:none!important;animation:none!important}
 }
+
+
+/* Keep admin theme genuinely independent when the customer-facing palette is dark. */
+body.moon-dark .admin-shell[data-admin-theme="dark"]{
+  --admin-bg:#151a16!important;
+  --admin-surface:#202720!important;
+  --admin-surface-soft:#252d26!important;
+  --admin-line:#354037!important;
+  --admin-text:#f0eee7!important;
+  --admin-muted:#a6aea3!important;
+  --admin-accent:#c69772!important;
+  background:#151a16!important;
+  color:#f0eee7!important;
+  color-scheme:dark!important;
+}
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-topbar{
+  background:rgba(29,36,30,.96)!important;color:#f0eee7!important;border-color:#354037!important;
+}
+body.moon-dark .admin-shell[data-admin-theme="dark"] .metric-card,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-card{
+  background:#202720!important;color:#f0eee7!important;border-color:#354037!important;
+}
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-list-row{
+  background:#252d26!important;color:#f0eee7!important;border-color:#39463c!important;
+}
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-welcome h1,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-topbar-title,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-user strong,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-card h2,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-list-row h3,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .metric-value{color:#f0eee7!important}
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-welcome p,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-card p,
+body.moon-dark .admin-shell[data-admin-theme="dark"] .admin-list-row p{color:#a6aea3!important}
