@@ -1023,18 +1023,6 @@ function menuBookPageMarkup(page,index,total,settings,pages) {
     ${footer}
   </article>`;
 }
-function mobileBottomNavigation(){
-  if(state.route.startsWith('/moon-control'))return '';
-  const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
-  const reserveHref=whatsapp?`https://wa.me/${whatsapp}?text=${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}`:'/visit';
-  const reserveLink=whatsapp?` target="_blank" rel="noopener noreferrer"`:' data-link';
-  return `<nav class="moon-mobile-dock" aria-label="Quick navigation">
-    <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
-    <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
-    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
-    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Connect</small></button>
-  </nav>`;
-}
 function menuQuickGrid(items=visibleMenuItems()){
   const groups=state.categories.map(category=>({
     category,
