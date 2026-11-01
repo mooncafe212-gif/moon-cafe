@@ -69,7 +69,7 @@ Pexels' licence: [Pexels Content License](https://www.pexels.com/license/). This
 | Pepsi / 7UP / Mirinda | `pepsi-7up-mirinda-soft-drinks-mojito` | [29336185](https://images.pexels.com/photos/29336185/pexels-photo-29336185.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
 | Twist / Sting / Fury | `twist-sting-fury-soft-drinks-mojito` | [9170103](https://images.pexels.com/photos/9170103/pexels-photo-9170103.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
 | Red Bull | `red-bull-soft-drinks-mojito` | [4324362](https://images.pexels.com/photos/4324362/pexels-photo-4324362.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
-| Water | `water-soft-drinks-mojito` | [33743597](https://images.pexels.com/photos/33743597/pexels-photo-33743597.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
+| Water | `water-soft-drinks-mojito` | [4916536](https://images.pexels.com/photos/4916536/pexels-photo-4916536.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
 | Mojito Classic | `mojito-classic-soft-drinks-mojito` | [7377018](https://images.pexels.com/photos/7377018/pexels-photo-7377018.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
 | Mojito Flavor | `mojito-flavor-soft-drinks-mojito` | [36630819](https://images.pexels.com/photos/36630819/pexels-photo-36630819.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
 | Italian Soda | `italian-soda-soft-drinks-mojito` | [9996446](https://images.pexels.com/photos/9996446/pexels-photo-9996446.jpeg?auto=compress&cs=tinysrgb&w=960&q=86) |
