@@ -465,4 +465,14 @@ assert.match(styles, /@media\(min-width:761px\)[\s\S]*\.mobile-admin-head\{displ
 assert.match(styles, /\.admin-table-wrap\{-webkit-overflow-scrolling:touch/, 'Admin data tables must scroll horizontally on touch screens without overflowing the page.');
 assert.match(styles, /@media\(max-width:380px\)[\s\S]*\.admin-metrics\{grid-template-columns:minmax\(0,1fr\)\}/, 'The Admin dashboard must collapse safely on the narrowest phone widths.');
 
+
+assert.match(app, /const aboutEyebrow=s\.aboutPageEyebrow/, 'The About hero label must follow the published Admin setting.');
+assert.match(app, /s\.aboutPageTitle\|\|s\.aboutTitle/, 'The About page title must prioritize its editable page-specific field.');
+assert.match(app, /s\.aboutPageBody\|\|s\.aboutText/, 'The About page introduction must prioritize its editable page-specific field.');
+assert.match(app, /aboutQuote\?'<blockquote class="moon-about-quote"/, 'The optional About quote must render only when configured.');
+assert.match(app, /aboutPageTitle","ABOUT PAGE TITLE"/, 'The Admin content editor must call this the About page, not Our Story.');
+assert.match(app, /aboutPageBody","ABOUT PAGE INTRODUCTION"/, 'The Admin content editor must expose the About introduction field.');
+assert.match(app, /esc\(aboutEyebrow\)\+'<\/div><h1/, 'The About hero eyebrow must be correctly closed before its heading.');
+assert.match(styles, /\.moon-about-quote\{/, 'The optional About quote must have its own responsive editorial treatment.');
+
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, admin/content/media/promo-code coverage, RLS policies, route rewrite, CSP, and secret hygiene.`);
