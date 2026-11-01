@@ -907,7 +907,7 @@ function mobileBottomNavigation(){
   return `<nav class="moon-mobile-dock" aria-label="Quick navigation">
     <a href="/" data-link class="${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
-    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
+    <a href="${esc(reserveHref)}"${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reservations</small></a>
     <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Account</small></button>
   </nav>`;
 }
