@@ -899,6 +899,18 @@ function footer() {
     </div>
   </footer>\`;
 }
+function mobileBottomNavigation(){
+  if(state.route.startsWith('/moon-control'))return '';
+  const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
+  const reserveHref=whatsapp?\`https://wa.me/\${whatsapp}?text=\${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}\`:'/visit';
+  const reserveLink=whatsapp?\` target="_blank" rel="noopener noreferrer"\`:' data-link';
+  return \`<nav class="moon-mobile-dock" aria-label="Quick navigation">
+    <a href="/" data-link class="\${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
+    <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
+    <a href="\${esc(reserveHref)}"\${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
+    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Connect</small></button>
+  </nav>\`;
+}
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
   if (/^add (?:the )?café address in the admin\.?$/i.test(detail)) return '';
@@ -1011,6 +1023,39 @@ function menuBookPageMarkup(page,index,total,settings,pages) {
     ${footer}
   </article>`;
 }
+function mobileBottomNavigation(){
+  if(state.route.startsWith('/moon-control'))return '';
+  const whatsapp=String(state.settings.whatsapp||'').replace(/[^\d]/g,'');
+  const reserveHref=whatsapp?\`https://wa.me/\${whatsapp}?text=\${encodeURIComponent(state.language==='ar'?'مرحبًا MOON، أود الاستفسار عن حجز طاولة.':'Hello MOON, I would like to ask about a reservation.')}\`:'/visit';
+  const reserveLink=whatsapp?\` target="_blank" rel="noopener noreferrer"\`:' data-link';
+  return \`<nav class="moon-mobile-dock" aria-label="Quick navigation">
+    <a href="/" data-link class="\${state.route==='/'?'active':''}" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></a>
+    <button type="button" data-action="mobile-search" aria-label="Search the menu"><span aria-hidden="true">⌕</span><small>Search</small></button>
+    <a href="\${esc(reserveHref)}"\${reserveLink} aria-label="Reservations"><span aria-hidden="true">▣</span><small>Reserve</small></a>
+    <button type="button" data-action="open-connect" aria-label="Connect with MOON"><span aria-hidden="true">◉</span><small>Connect</small></button>
+  </nav>\`;
+}
+function menuQuickGrid(items=visibleMenuItems()){
+  const groups=state.categories.map(category=>({
+    category,
+    items:items.filter(item=>item.category_id===category.id||item.category_slug===category.slug)
+  })).filter(group=>group.items.length);
+  if(!groups.length&&items.length)groups.push({category:{name:state.language==='ar'?'القائمة':'Menu'},items});
+  if(!items.length)return \`<div class="moon-quick-empty"><span aria-hidden="true">◐</span><h2>\${state.language==='ar'?'لا توجد أصناف متاحة الآن':'Nothing on the menu just yet.'}</h2><p>\${state.language==='ar'?'جرّب قسمًا آخر أو عد لاحقًا.':'Try another category or check back soon.'}</p></div>\`;
+  return \`<div class="moon-quick-menu">\${groups.map(group=>\`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>\${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>\${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} \${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">\${group.items.map(item=>{
+    const name=localizedContent(item,'name','name_ar'),description=localizedContent(item,'description','description_ar');
+    return \`<button type="button" class="moon-quick-product" data-action="product-detail" data-id="\${esc(item.id)}" aria-haspopup="dialog" aria-label="\${esc('View '+name+' details')}">
+      <span class="moon-quick-image">\${productVisual(item,name)}</span>
+      <span class="moon-quick-copy"><strong>\${esc(name)}</strong>\${description?\`<small>\${esc(description)}</small>\`:''}<span class="moon-quick-price">\${esc(menuBookPrice(item))}<i>DETAILS ↗</i></span></span>
+    </button>\`;
+  }).join('')}</div></section>\`).join('')}</div>\`;
+}
+function menuDisplayMarkup(items=visibleMenuItems()){
+  const fallback=window.matchMedia('(max-width:760px)').matches?'quick':'book';
+  const view=state.menuPresentation==='quick'||state.menuPresentation==='book'?state.menuPresentation:fallback;
+  return view==='quick'?menuQuickGrid(items):menuBookMarkup(items);
+}
+
 function menuBookMarkup(items=visibleMenuItems()) {
   const pages=menuBookPages(items);
   const maxIndex=Math.max(0,pages.length-1);
@@ -1102,7 +1147,7 @@ function productGrid(items, emptyText='No menu items to show yet.') {
 function updateMenuResults() {
   const visible=visibleMenuItems();
   const results=$('#menu-results');
-  if(results){state.menuBookPageIndex=0;results.innerHTML=menuBookMarkup(visible);}
+  if(results){state.menuBookPageIndex=0;results.innerHTML=menuDisplayMarkup(visible);}
   const count=$('.menu-result-count');
   if(count)count.textContent=state.language==='ar'
     ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
@@ -1159,7 +1204,7 @@ function menuPage() {
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
     <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
-      ${categoryPills()}<div id="menu-results" aria-live="polite">${menuBookMarkup(visible)}</div>
+      ${categoryPills()}<div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" class="\${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK MENU</button><button type="button" data-action="menu-view" data-view="book" class="\${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div><div id="menu-results" aria-live="polite">\${menuDisplayMarkup(visible)}</div>
     </div>
   </section></main>${footer()}`;
 }
@@ -1275,7 +1320,7 @@ function render() {
   applyBranding();
   const app=$('#app');
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
-  else app.innerHTML=renderPublic();
+  else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
