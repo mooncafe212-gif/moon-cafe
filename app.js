@@ -1846,16 +1846,17 @@ async function ensureAdminSession({deferRender=false}={}) {
     if(session?.user){
       const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,last_seen_at,is_active').eq('id',session.user.id).maybeSingle();
       if(profileError)throw profileError;
-      if(!profile||profile.is_active===false||!['owner','manager','worker'].includes(profile.role)){
-        await client.auth.signOut();state.session=null;state.profile=null;
+      if(!profile||profile.is_active===false){
+        await client.auth.signOut();state.session=null;state.profile=null;state.staffRoles=[];
         state.adminLoginMessage=profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized to access MOON Control. Ask the owner to invite your email.';
       }else{
         state.profile=profile;
+        await loadStaffRoles();
         const {data,error:touchError}=await client.functions.invoke('manage-staff',{body:{action:'touch'}});
         if(!touchError&&data?.last_seen_at)state.profile.last_seen_at=data.last_seen_at;
         else if(touchError)console.warn('Could not update staff presence:',touchError.message);
       }
-    }else state.profile=null;
+    }else {state.profile=null;state.staffRoles=[];}
   }catch(error){
     console.error('Admin session check failed',error);
     state.session=null;state.profile=null;
@@ -1938,8 +1939,8 @@ async function signIn(form) {
     const {data,error}=await client.auth.signInWithPassword({email,password}); if(error)throw error;
     const {data:profile,error:profileError}=await client.from('profiles').select('id,email,display_name,role,is_active').eq('id',data.user.id).maybeSingle();
     if(profileError)throw profileError;
-    if(!profile || profile.is_active===false || !['owner','manager','worker'].includes(profile.role)) { await client.auth.signOut(); throw new Error(profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
-    state.session=data.session; state.profile=profile; state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
+    if(!profile || profile.is_active===false) { await client.auth.signOut(); throw new Error(profile?.is_active===false?'Your MOON access is paused. Please contact the owner.':'This account is not authorized for MOON Control. Ask the owner to invite your email.'); }
+    state.session=data.session; state.profile=profile; await loadStaffRoles(); state.adminLoginMessage=''; state.route='/moon-control'; history.replaceState({},'','/moon-control'); state.adminSection='overview';
     render();
     await markStaffPresence(); subscribeToLiveUpdates();
     const loaded=await loadAdminData();
@@ -1966,8 +1967,8 @@ async function inviteStaff(form) {
   const display_name=String(fieldVal(form,'display_name')||'').trim();
   const role=fieldVal(form,'role')||'worker';
   if(!email)throw new Error('Enter the team member email address.');
-  if(!['worker','manager'].includes(role))throw new Error('Choose a valid team rank.');
-  if(state.profile.role==='manager'&&role!=='worker')throw new Error('Managers can invite workers only.');
+  const selectedRole=state.staffRoles.find(entry=>entry.slug===role&&entry.is_active);
+  if(!selectedRole||Number(selectedRole.rank)>=roleRank())throw new Error('Choose an active staff rank lower than your own.');
   const submit=form.querySelector('button[type="submit"]');
   const feedback=$('#staff-invite-feedback');
   if(submit){submit.disabled=true;submit.textContent='SENDING INVITATION…';}
@@ -1988,7 +1989,7 @@ async function inviteStaff(form) {
   }
 }
 async function updateStaffRole(userId,role) {
-  if(state.profile.role!=='owner')throw new Error('Only the owner can change team ranks.');
+  if(state.profile.role!=='owner')throw new Error('Only the owner can assign team ranks.');
   await invokeStaffAction({action:'update_role',user_id:userId,role});
   toast('Team rank updated.');
   await loadProfiles();
@@ -1998,7 +1999,7 @@ async function setStaffActive(userId,nextActive) {
   const member=state.teamProfiles?.find(profile=>profile.id===userId);
   if(!member)throw new Error('Team member not found. Refresh the team list.');
   if(member.role==='owner'||member.id===state.session?.user?.id)throw new Error('The owner account cannot be paused or changed here.');
-  if(state.profile.role==='manager'&&member.role!=='worker')throw new Error('Managers can pause or restore workers only.');
+  if(roleRank(member.role)>=roleRank())throw new Error('You can only pause or restore staff below your own rank.');
   const action=nextActive?'restore':'pause';
   const verb=nextActive?'restore access for ':'pause access for ';
   if(!confirm('Are you sure you want to '+verb+(member.email||member.display_name)+'?'))return;
