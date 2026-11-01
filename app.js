@@ -3301,7 +3301,7 @@ async function loadPromoCodes(publicOnly) {
   state.promoCodes=result.data||[];
 }
 
-async async function saveCategory(form){
+async function saveCategory(form){
   await validateAdminImageFields(form);
   const id=form.dataset.id;const name=fieldVal(form,"name");if(!name)throw new Error("Enter a category name.");
   const payload={name,name_ar:fieldVal(form,"name_ar"),slug:slugify(name),description:fieldVal(form,"description"),description_ar:fieldVal(form,"description_ar"),image_url:fieldVal(form,"image_url"),sort_order:Math.max(0,Number(fieldVal(form,"sort_order"))||0),is_published:checked(form,"is_published"),updated_at:new Date().toISOString()};
