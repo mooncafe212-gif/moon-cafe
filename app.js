@@ -632,7 +632,7 @@ const MOON_PRODUCT_PHOTO_IDS = {
   "pepsi-7up-mirinda-soft-drinks-mojito": 29336185,
   "twist-sting-fury-soft-drinks-mojito": 9170103,
   "red-bull-soft-drinks-mojito": 4324362,
-  "water-soft-drinks-mojito": 33743597,
+  "water-soft-drinks-mojito": 4916536,
   "mojito-classic-soft-drinks-mojito": 7377018,
   "mojito-flavor-soft-drinks-mojito": 36630819,
   "italian-soda-soft-drinks-mojito": 9996446,
@@ -692,22 +692,39 @@ function productPhotoSource(item) {
 function productVisual(item,alt='') {
   const photoId=productPhotoSource(item);
   const label=esc(alt||item?.name||'MOON menu item');
-  if(!photoId) {
+  const storedImage=safeExternal(item?.image_url||'');
+  const fallbackSource=storedImage==='#'?'':storedImage;
+  if(!photoId&&!fallbackSource) {
     return '<span class="moon-product-photo is-image-missing" role="img" aria-label="'+label+' photo unavailable"></span>';
   }
-  const source='https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86';
+  const source=photoId
+    ? 'https://images.pexels.com/photos/'+photoId+'/pexels-photo-'+photoId+'.jpeg?auto=compress&cs=tinysrgb&q=86'
+    : fallbackSource;
   const small=esc(source+'&w=480');
   const medium=esc(source+'&w=960');
   const large=esc(source+'&w=1400');
-  return '<img class="moon-product-photo" src="'+medium+'" srcset="'+small+' 480w, '+medium+' 960w, '+large+' 1400w" sizes="(max-width:760px) 46vw, (max-width:1050px) 32vw, 26vw" width="960" height="1200" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" data-photo-id="'+photoId+'">';
+  const srcset=photoId?' srcset="'+small+' 480w, '+medium+' 960w, '+large+' 1400w"':'';
+  const fallback=photoId&&fallbackSource?' data-fallback-src="'+esc(fallbackSource)+'"':'';
+  return '<img class="moon-product-photo" src="'+medium+'"'+srcset+' sizes="(max-width:760px) 46vw, (max-width:1050px) 32vw, 26vw" width="960" height="1200" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer"'+fallback+' data-photo-id="'+(photoId||'stored')+'">';
 }
 document.addEventListener('load',event=>{
   const image=event.target;
-  if(image&&image.matches&&image.matches('.moon-product-photo'))image.classList.add('is-loaded');
+  if(image&&image.matches&&image.matches('.moon-product-photo')){
+    image.classList.remove('is-broken');
+    image.classList.add('is-loaded');
+  }
 },true);
 document.addEventListener('error',event=>{
   const image=event.target;
   if(image&&image.matches&&image.matches('.moon-product-photo')){
+    const fallback=image.getAttribute('data-fallback-src');
+    if(fallback&&image.dataset.fallbackTried!=='true'){
+      image.dataset.fallbackTried='true';
+      image.removeAttribute('srcset');
+      image.classList.remove('is-broken','is-loaded');
+      image.src=fallback;
+      return;
+    }
     image.classList.add('is-broken');
     image.removeAttribute('srcset');
     image.removeAttribute('src');
@@ -988,7 +1005,7 @@ function menuBookMarkup(items=visibleMenuItems()) {
     <button type="button" data-action="book-next" ${next?'':'disabled'} aria-label="${state.language==='ar'?'الصفحة التالية':'Next page'}"><span>${state.language==='ar'?'التالي':'NEXT'}</span> →</button>
   </div>`;
   return `<div id="moon-menu-book" class="moon-menu-book">
-    <div class="moon-book-toolbar"><div><span class="moon-book-toolbar-mark">◐</span><span><strong>${esc(settings.brandName||'MOON')}</strong><small>${state.language==='ar'?'القائمة الرسمية':'THE HOUSE MENU'}</small></span></div><span class="moon-book-toolbar-note">${state.language==='ar'?'تصفّح الفصول واقلب الصفحات':'BROWSE CHAPTERS · TURN THE PAGE'}</span><button type="button" class="moon-book-print" data-moon-print-menu>${state.language==='ar'?'طباعة القائمة':'PRINT MENU'} ↗</button></div>
+    <div class="moon-book-toolbar"><div>${brandMark('moon-book-toolbar-mark')}<span><strong>${esc(settings.brandName||'MOON')}</strong><small>${state.language==='ar'?'القائمة الرسمية':'THE HOUSE MENU'}</small></span></div><span class="moon-book-toolbar-note">${state.language==='ar'?'تصفّح الفصول واقلب الصفحات':'BROWSE CHAPTERS · TURN THE PAGE'}</span><button type="button" class="moon-book-print" data-moon-print-menu>${state.language==='ar'?'طباعة القائمة':'PRINT MENU'} ↗</button></div>
     ${chapters.length?`<nav class="moon-book-chapters" aria-label="${state.language==='ar'?'أقسام القائمة':'Menu chapters'}">${chapters.join('')}</nav>`:''}
     <div class="moon-book-stage" id="moon-book-stage" dir="${state.language==='ar'?'rtl':'ltr'}"><div class="moon-book-spread"><div class="moon-book-page-left">${left}</div><div class="moon-book-page-right">${right}</div></div></div>
     ${controls}
@@ -1365,7 +1382,23 @@ function adminOverview() {
   if(state.profile?.role==='worker'){
     return `<div class="admin-welcome"><div><h1>Welcome to MOON, ${esc((state.profile.display_name||'team').split(' ')[0])}.</h1><p>Your team workspace is ready. You can check the menu and update item availability.</p></div><span class="moon-rank-pill rank-worker">worker</span></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Items you can update</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Current café offers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick shift actions</h2><p>Availability changes are shared with the public menu automatically.</p></div></div><div class="admin-list-row"><div><h3>Update menu availability</h3><p>Mark a published item available or unavailable for customers.</p></div><button class="button" data-action="admin-nav" data-section="menu">OPEN MENU ↗</button></div></section><section class="admin-card"><h2>Your permissions</h2><p>Workers can update availability only. Prices, menu details, offers, branding and team access are managed by a manager or owner.</p></section>`;
   }
-  return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>Important before launch</h2><p>These starter values are not verified details about the real café.</p></div></div><div class="notice">Review every menu item, price, contact detail, opening hour, image and offer before publishing publicly. The database seed content is illustrative until MOON confirms it.</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">REVIEW CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
+  const settings=state.settings||{};
+  const missingCafeDetails=[
+    ['café address',publicVisitDetail(settings.address)],
+    ['opening hours',publicVisitDetail(settings.openingHours)],
+    ['phone number',settings.phone],
+    ['WhatsApp number',settings.whatsapp],
+    ['Instagram link',settings.instagram],
+    ['contact email',settings.contactEmail]
+  ].filter(([,value])=>!String(value||'').trim()).map(([label])=>label);
+  const detailsMessage=missingCafeDetails.length
+    ? 'Complete '+missingCafeDetails.join(', ')+' under Pages & content before promoting visits.'
+    : 'Your café address, opening hours and contact channels are filled in.';
+  const offersMessage=activeOffers
+    ? activeOffers+' offer'+(activeOffers===1?' is':'s are')+' currently published and in date.'
+    : 'No offers are currently active and public. Add only offers with confirmed prices, dates and terms.';
+  const finishTitle=missingCafeDetails.length||!activeOffers?'Launch finishing touches':'Public details are in good shape';
+  return `<div class="admin-welcome"><div><h1>Good to see you, ${esc((state.profile.display_name||'MOON').split(' ')[0])}.</h1><p>Here's the current state of your café website.</p></div><a class="button" href="/" data-link target="_blank" rel="noopener noreferrer">VIEW PUBLIC SITE ↗</a></div><div class="admin-metrics"><article class="metric-card"><div class="metric-head"><span>Published menu items</span><span class="metric-icon">☕</span></div><div class="metric-value">${state.items.length}</div><div class="metric-caption">Products in the public menu</div></article><article class="metric-card"><div class="metric-head"><span>Visible offers</span><span class="metric-icon">✳</span></div><div class="metric-value">${activeOffers}</div><div class="metric-caption">Published and in date</div></article><article class="metric-card"><div class="metric-head"><span>Menu categories</span><span class="metric-icon">◫</span></div><div class="metric-value">${state.categories.length}</div><div class="metric-caption">Available to customers</div></article></div><section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>Keep everyday updates quick and consistent.</p></div></div><div class="admin-list"><div class="admin-list-row"><div><h3>Update a price or item</h3><p>Edit menu details, availability, photographs and sizes.</p></div><button class="button secondary small" data-action="admin-nav" data-section="menu">MANAGE MENU ↗</button></div><div class="admin-list-row"><div><h3>Publish a new offer</h3><p>Schedule a promotion and select the content customers can see.</p></div><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS ↗</button></div><div class="admin-list-row"><div><h3>Refresh your brand</h3><p>Change the logo, colors, hero message and global identity in one place.</p></div><button class="button secondary small" data-action="admin-nav" data-section="branding">EDIT BRAND ↗</button></div></div></section><section class="admin-card"><div class="admin-card-head"><div><h2>${finishTitle}</h2><p>Your 114-item source menu is published across the public menu.</p></div></div><div class="notice">${esc(detailsMessage)} ${esc(offersMessage)}</div><div class="form-actions"><button class="button secondary small" data-action="admin-nav" data-section="content">EDIT CAFÉ DETAILS</button><button class="button secondary small" data-action="admin-nav" data-section="offers">MANAGE OFFERS</button><button class="button secondary small" data-action="admin-nav" data-section="branding">REVIEW BRANDING</button></div></section>`;
 }
 function statusLabel(isPublished, isAvailable=true) { if(!isPublished)return '<span class="status draft">Draft</span>'; if(isAvailable===false)return '<span class="status off">Unavailable</span>'; return '<span class="status">Published</span>'; }
 
@@ -1374,6 +1407,8 @@ function menuBulkImportPanel() {
   const sourceItems=state.items.filter(item=>item.source_batch==='moon-menu-pdf-2026-10');
   const sourceCategories=state.categories.filter(category=>sourceItems.some(item=>item.category_id===category.id));
   const sourcePhotosReady=sourceItems.length===114&&sourceCategories.length===12&&sourceItems.every(item=>Boolean(item.image_url));
+  const sourcePublishedCount=sourceItems.filter(item=>item.is_published).length;
+  const sourceAlreadyPublished=sourceItems.length===114&&sourcePublishedCount===114;
   return `<section class="admin-card moon-menu-import"><div class="admin-card-head"><div><h2>${ar?'استيراد أصناف القائمة دفعة واحدة':'Bulk import menu items'}</h2><p>${ar?'ارفع ملف CSV واحدًا، ويمكنك إرفاق صور المنتجات بأسمائها الأصلية.':'Upload one CSV and optionally attach matching product images by filename.'}</p></div><span class="status">${ar?'معاينة قبل الاستيراد':'PREVIEW FIRST'}</span></div>
     <div class="moon-import-guide"><strong>${ar?'طريقة العمل':'How it works'}</strong><p>${ar?'ننشئ الأقسام غير الموجودة تلقائيًا. تبقى الأصناف غير منشورة حتى تراجعها وتوافق عليها.':'Missing categories are created automatically. Imported products stay unpublished until you review and approve them.'}</p><small>${ar?'استخدم عمود variants بهذا الشكل: Small:95|Medium:115. وفي image اكتب رابطًا عامًا أو اسم ملف الصورة المرفق.':'Use variants like Small:95|Medium:115. In image, enter a public URL or the exact filename of an attached image.'}</small></div>
     <div class="moon-import-zip-panel">
@@ -1383,9 +1418,9 @@ function menuBulkImportPanel() {
       <p id="moon-menu-zip-status" class="error-text" role="status"></p>
     </div>
     <div class="moon-source-publish-card">
-      <div><strong>${ar?'نشر قائمة MOON بعد المراجعة':'PUBLISH THE VERIFIED MOON MENU'}</strong><p>${sourceItems.length}/114 ${ar?'منتج من القائمة المصدرية':'source products'} · ${sourcePhotosReady?'114/114 photos attached · 12 categories ready':'Waiting for all product photos'}.</p><small>${ar?'ينشر هذا الإجراء الأصناف الـ114 من ملف القائمة فقط، ولا ينشر المنتجات التجريبية أو العروض.':'This publishes only the 114 products marked from your supplied menu PDF. It does not publish sample items or offers.'}</small></div>
-      <button type="button" class="button" data-action="publish-source-menu" ${sourcePhotosReady?'':'disabled'}>${ar?'نشر قائمة المنتجات':'PUBLISH 114 PRODUCTS'} ↗</button>
-      <p class="moon-source-publish-note">${sourcePhotosReady?'Ready for final review. Check bilingual names, EGP prices, photos and size options before publishing.':'Upload the complete ZIP package first. The publish control unlocks only when all 114 records have photos.'}</p>
+      <div><strong>${ar?'نشر قائمة MOON بعد المراجعة':'PUBLISH THE VERIFIED MOON MENU'}</strong><p>${sourceItems.length}/114 ${ar?'منتج من القائمة المصدرية':'source products'} · ${sourceAlreadyPublished?'114/114 source products already published':sourcePhotosReady?'114/114 photos attached · 12 categories ready':'Waiting for all product photos'}.</p><small>${ar?'ينشر هذا الإجراء الأصناف الـ114 من ملف القائمة فقط، ولا ينشر المنتجات التجريبية أو العروض.':'This publishes only the 114 products marked from your supplied menu PDF. It does not publish sample items or offers.'}</small></div>
+      <button type="button" class="button" data-action="publish-source-menu" ${sourcePhotosReady&&!sourceAlreadyPublished?'':'disabled'}>${ar?(sourceAlreadyPublished?'القائمة منشورة':'نشر قائمة المنتجات'):(sourceAlreadyPublished?'MOON MENU IS LIVE':'PUBLISH 114 PRODUCTS')} ↗</button>
+      <p class="moon-source-publish-note">${sourceAlreadyPublished?'The 114 source products and 12 categories are already live. Use the item editor for any future corrections.':sourcePhotosReady?'Ready for final review. Check bilingual names, EGP prices, photos and size options before publishing.':'Upload the complete ZIP package first. The publish control unlocks only when all 114 records have photos.'}</p>
     </div>
     <div class="moon-import-manual-divider"><span>OR USE THE MANUAL CSV METHOD</span></div>
     <div class="form-grid moon-import-fields">
