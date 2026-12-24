@@ -197,7 +197,7 @@ assert.match(app, /function aboutPage\(/, 'The mobile and desktop navigation mus
 const mobileNavSource = app.slice(app.indexOf('function mobileBottomNavigation(){'), app.indexOf('function publicVisitDetail('));
 const mobileNavDestinations = ["href:'/events'", "href:'/'", "href:'/menu'", "href:'/about'"];
 assert.ok(mobileNavSource && mobileNavDestinations.every(destination=>mobileNavSource.includes(destination)) && mobileNavDestinations.every((destination,index)=>index===0 || mobileNavSource.indexOf(mobileNavDestinations[index-1])<mobileNavSource.indexOf(destination)), 'The mobile dock must include Events, Home, Menu and Info in order.');
-assert.match(mobileNavSource, /moonIcon\\(link\\.icon\\)/, 'Mobile navigation must use icon-only controls.');
+assert.match(mobileNavSource, /moonIcon\(link\.icon\)/, 'Mobile navigation must use icon-only controls.');
 assert.match(app, /Rate your MOON moment/, 'Rate Us must be available from inside the Menu.');
 assert.match(app, /case '\/about': return aboutPage\(\)/, 'The About shortcut must resolve to the About page.');
 assert.match(app, /moon-visit-page/, 'The visit page must have its own layout scope.');
