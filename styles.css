@@ -5348,3 +5348,302 @@ body.moon-book-fullscreen-active{overflow:hidden!important}
   .admin-user .button{font-size:7px;padding:6px}
   .admin-content{padding-inline:9px}
 }
+
+
+/* === MOON glass-first system + five-stop floating dock === */
+:root.moon-glass-enabled{
+  --moon-glass-fill:color-mix(in srgb,var(--paper) 69%,transparent);
+  --moon-glass-fill-strong:color-mix(in srgb,var(--paper-2) 76%,transparent);
+  --moon-glass-stroke:color-mix(in srgb,var(--ink) 15%,transparent);
+  --moon-glass-elevation:0 18px 52px color-mix(in srgb,var(--ink) 13%,transparent),inset 0 1px rgba(255,255,255,.28);
+}
+
+/* A single floating destination switcher, available on desktop and mobile. */
+.moon-mobile-dock{
+  display:grid!important;
+  position:fixed!important;
+  z-index:900!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;
+  width:min(540px,calc(100vw - 34px))!important;
+  min-height:76px!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  align-items:center!important;
+  gap:4px!important;
+  padding:8px 11px!important;
+  border:1px solid color-mix(in srgb,var(--ink) 15%,transparent)!important;
+  border-radius:25px!important;
+  background:color-mix(in srgb,var(--paper) 69%,transparent)!important;
+  color:var(--ink)!important;
+  box-shadow:0 18px 55px color-mix(in srgb,var(--ink) 19%,transparent),inset 0 1px rgba(255,255,255,.6)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(175%)!important;
+  backdrop-filter:blur(28px) saturate(175%)!important;
+  isolation:isolate;
+  overflow:hidden;
+}
+.moon-mobile-dock:before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  left:var(--moon-active-offset,40%);
+  top:7px;
+  bottom:7px;
+  width:calc((100% - 22px)/5);
+  border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 21%,transparent),color-mix(in srgb,var(--accent) 9%,transparent));
+  box-shadow:inset 0 1px rgba(255,255,255,.4),0 7px 20px color-mix(in srgb,var(--accent) 12%,transparent);
+  transition:left .38s cubic-bezier(.2,.8,.2,1),background .3s ease,border-color .3s ease;
+  pointer-events:none;
+}
+.moon-mobile-dock a,.moon-mobile-dock button{
+  position:relative;
+  z-index:1;
+  min-width:0;
+  min-height:58px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:0;
+  padding:6px 2px;
+  border:0;
+  border-radius:16px;
+  background:transparent;
+  color:color-mix(in srgb,var(--ink) 64%,transparent);
+  text-decoration:none;
+  transition:color .2s ease,transform .2s ease;
+}
+.moon-mobile-dock a>span,.moon-mobile-dock button>span{
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  font-size:22px;
+  line-height:1;
+}
+.moon-mobile-dock a>span svg,.moon-mobile-dock button>span svg{
+  display:block;
+  width:22px;
+  height:22px;
+  stroke:currentColor;
+}
+.moon-mobile-dock small{display:none!important}
+.moon-mobile-dock a.active,.moon-mobile-dock a:active,.moon-mobile-dock button:active{
+  color:var(--accent)!important;
+  background:transparent!important;
+}
+.moon-mobile-dock a:focus-visible,.moon-mobile-dock button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.site-header .main-nav{display:none!important}
+.site-header{padding-inline:clamp(15px,4vw,54px)}
+#app{padding-bottom:112px}
+body[data-moon-route^="/moon-control"] #app{padding-bottom:0}
+.site-footer{padding-bottom:116px}
+@media(max-width:760px){
+  .moon-mobile-dock{
+    width:calc(100vw - 26px)!important;
+    max-width:480px!important;
+    min-height:70px!important;
+    bottom:calc(9px + env(safe-area-inset-bottom,0px))!important;
+    padding:6px 8px!important;
+    border-radius:22px!important;
+  }
+  .moon-mobile-dock:before{top:6px;bottom:6px;width:calc((100% - 16px)/5)}
+  .moon-mobile-dock a,.moon-mobile-dock button{min-height:56px}
+  .moon-mobile-dock a>span,.moon-mobile-dock button>span{width:26px;height:26px}
+  #app{padding-bottom:98px}
+  .site-footer{padding-bottom:116px}
+}
+@media(max-width:360px){
+  .moon-mobile-dock{width:calc(100vw - 18px)!important;padding-inline:5px!important;gap:1px!important}
+  .moon-mobile-dock a>span svg{width:20px;height:20px}
+}
+
+/* Make the Glass Morphism setting affect the complete visual language, not just a few widgets. */
+html.moon-glass-enabled body{
+  background:
+    radial-gradient(ellipse at 12% 8%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 38%),
+    radial-gradient(ellipse at 90% 58%,color-mix(in srgb,var(--olive) 7%,transparent),transparent 38%),
+    var(--paper);
+}
+.moon-glass-enabled :is(
+  .site-header,.site-footer,.footer-main,.footer-col,
+  .product-card,.product-info,.product-tag,.product-modal,.modal-root .modal-card,
+  .moon-quick-product,.moon-quick-copy,.moon-book-page,.moon-book-item,
+  .moon-menu-promotions,.moon-menu-promo,.moon-menu-view-switch,
+  .category-pills button,.search-wrap,.menu-tools-note,
+  .offer-card,.offer-band-copy,.promo-code-card,.moon-event-card,.moon-events-empty,
+  .moon-about-detail-card,.moon-about-map-wrap,.moon-about-map-placeholder,
+  .moon-review-summary,.moon-review-card,.moon-review-form-wrap,.moon-approved-reviews,.moon-review-empty,
+  .moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer,
+  .hero-caption,.floating-stamp,.visit-copy,.story-copy,
+  .admin-sidebar,.admin-topbar,.admin-card,.metric-card,.admin-welcome,.admin-list-row,
+  .admin-modal,.login-form-card,.login-form-wrap,.settings-preview,
+  .moon-connect-sheet,.moon-palette-dialog,.moon-palette-glass-row,
+  .field input,.field textarea,.field select,.search-wrap input,
+  .button.secondary,.button.ghost
+){
+  border-color:var(--moon-glass-stroke);
+  -webkit-backdrop-filter:blur(23px) saturate(165%);
+  backdrop-filter:blur(23px) saturate(165%);
+  box-shadow:var(--moon-glass-elevation);
+}
+.moon-glass-enabled :is(
+  .product-card,.product-info,.moon-quick-product,.moon-quick-copy,.moon-book-page,.moon-book-item,
+  .moon-menu-promotions,.moon-menu-promo,.moon-menu-view-switch,
+  .category-pills button,.search-wrap,.offer-card,.offer-band-copy,.promo-code-card,
+  .moon-event-card,.moon-events-empty,.moon-about-detail-card,.moon-about-map-wrap,
+  .moon-about-map-placeholder,.moon-review-card,.moon-review-form-wrap,.moon-approved-reviews,
+  .moon-review-empty,.hero-caption,.visit-copy,.story-copy,
+  .admin-card,.metric-card,.admin-welcome,.admin-list-row,.admin-modal,.login-form-card,.settings-preview,
+  .moon-connect-sheet,.moon-palette-dialog,.moon-palette-glass-row,
+  .field input,.field textarea,.field select,.button.secondary,.button.ghost
+){
+  background:var(--moon-glass-fill);
+}
+.moon-glass-enabled .site-header{
+  background:color-mix(in srgb,var(--paper) 66%,transparent);
+  box-shadow:0 8px 35px color-mix(in srgb,var(--ink) 7%,transparent);
+}
+.moon-glass-enabled .site-footer{
+  background:color-mix(in srgb,var(--ink) 86%,transparent);
+  color:var(--paper);
+  -webkit-backdrop-filter:blur(28px) saturate(150%);
+  backdrop-filter:blur(28px) saturate(150%);
+}
+.moon-glass-enabled .moon-credit-developer{
+  background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 16%,transparent),color-mix(in srgb,var(--paper) 7%,transparent));
+  border-color:color-mix(in srgb,var(--accent) 39%,transparent);
+}
+.moon-glass-enabled .moon-mobile-dock{
+  background:color-mix(in srgb,var(--paper) 65%,transparent)!important;
+  border-color:color-mix(in srgb,var(--accent) 27%,transparent)!important;
+}
+.moon-glass-enabled :is(.admin-sidebar,.admin-topbar){
+  background:color-mix(in srgb,var(--paper-2) 67%,transparent);
+}
+.moon-glass-enabled .admin-sidebar{box-shadow:inset -1px 0 var(--moon-glass-stroke)}
+.moon-glass-enabled .moon-menu-view-switch button.active,
+.moon-glass-enabled .category-pills button.active{
+  background:color-mix(in srgb,var(--accent) 22%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 38%,transparent);
+}
+.moon-glass-enabled :is(.product-tag,.moon-sale-badge,.moon-sale-pill){
+  -webkit-backdrop-filter:blur(12px) saturate(145%);
+  backdrop-filter:blur(12px) saturate(145%);
+}
+.moon-glass-enabled .moon-connect-sheet{background:var(--moon-glass-fill-strong)}
+.moon-glass-enabled .moon-palette-dialog{background:var(--moon-glass-fill-strong)}
+.moon-glass-enabled .modal-backdrop{background:color-mix(in srgb,var(--ink) 38%,transparent)}
+
+/* Clear developer credit hierarchy: studio first, two individual developers second. */
+.moon-credits{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:clamp(12px,2vw,24px)!important;
+  padding:24px clamp(12px,3vw,36px) 28px!important;
+}
+.moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer{
+  min-width:0;
+  min-height:112px;
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:8px;
+}
+.moon-credit-owner,.moon-credit-sponsored{
+  border:1px solid var(--moon-glass-stroke);
+  border-radius:15px;
+  padding:15px 10px;
+  background:color-mix(in srgb,var(--paper) 7%,transparent);
+}
+.moon-credit-owner small,.moon-credit-sponsored small,.moon-credit-developer>small{
+  color:color-mix(in srgb,var(--paper) 68%,var(--accent));
+  font:700 8px/1.25 var(--sans);
+  letter-spacing:.2em;
+}
+.moon-credit-owner strong,.moon-credit-sponsored>a{
+  color:var(--paper);
+  font:600 clamp(11px,1.2vw,15px)/1.45 var(--sans);
+  overflow-wrap:anywhere;
+}
+.moon-credit-developer{
+  grid-column:auto!important;
+  margin:0!important;
+  padding:13px 12px!important;
+  border-radius:15px;
+  border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 17%,transparent),color-mix(in srgb,var(--paper) 5%,transparent));
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 12px 28px rgba(0,0,0,.12);
+}
+.moon-credit-developer .moon-studio-link{
+  display:inline-flex;align-items:center;gap:3px;
+  color:var(--paper);
+  font:700 clamp(17px,1.8vw,22px)/1.1 var(--serif);
+  letter-spacing:-.03em;
+}
+.moon-credit-developer .moon-studio-link i{color:#d6ad8c;font-style:italic}
+.moon-credit-developer .moon-studio-link b{font:500 11px var(--sans);margin-inline-start:4px;color:#d6ad8c}
+.moon-developer-team{
+  width:100%;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  padding-top:8px;
+  border-top:1px solid rgba(255,255,255,.15);
+}
+.moon-developer-person{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  text-align:left;
+}
+.moon-developer-person>b{
+  flex:0 0 28px;
+  width:28px;height:28px;
+  display:grid;place-items:center;
+  border:1px solid rgba(214,173,140,.5);
+  border-radius:50%;
+  background:rgba(255,255,255,.08);
+  color:#e0bd9f;
+  font:600 11px var(--serif);
+}
+.moon-developer-person>span{min-width:0;display:grid;gap:2px}
+.moon-developer-person strong{
+  color:#f8f2e9;
+  font:600 clamp(9px,1vw,12px)/1.25 var(--sans);
+  letter-spacing:0;
+  overflow-wrap:anywhere;
+}
+.moon-developer-person small{
+  color:#bcae9d;
+  font:600 7px/1.2 var(--sans);
+  letter-spacing:.13em;
+}
+.moon-developer-divider{width:1px;height:28px;background:rgba(255,255,255,.18)}
+.moon-developer-role{
+  color:#c4b6a7;
+  font:600 7px/1.25 var(--sans);
+  letter-spacing:.13em;
+  text-align:center;
+}
+@media(max-width:760px){
+  .moon-credits{grid-template-columns:1fr!important;gap:10px!important;padding:20px 16px 30px!important}
+  .moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer{min-height:84px}
+  .moon-credit-developer{padding:16px 15px!important}
+  .moon-developer-team{max-width:370px;gap:7px}
+  .moon-developer-person{gap:6px}
+  .moon-developer-person strong{font-size:11px}
+}
+@media(max-width:360px){
+  .moon-developer-person{flex-direction:column;text-align:center;gap:4px}
+  .moon-developer-team{gap:4px}
+  .moon-developer-role{letter-spacing:.07em}
+}

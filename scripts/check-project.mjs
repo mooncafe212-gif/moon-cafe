@@ -195,8 +195,8 @@ assert.match(app, /moon-home-page/, 'The homepage must have its own layout scope
 assert.match(app, /moon-offers-page/, 'The offers page must have its own layout scope.');
 assert.match(app, /function aboutPage\(/, 'The mobile and desktop navigation must resolve to a real About page.');
 const mobileNavSource = app.slice(app.indexOf('function mobileBottomNavigation(){'), app.indexOf('function publicVisitDetail('));
-const mobileNavDestinations = ["href:'/events'", "href:'/'", "href:'/menu'", "href:'/about'"];
-assert.ok(mobileNavSource && mobileNavDestinations.every(destination=>mobileNavSource.includes(destination)) && mobileNavDestinations.every((destination,index)=>index===0 || mobileNavSource.indexOf(mobileNavDestinations[index-1])<mobileNavSource.indexOf(destination)), 'The mobile dock must include Events, Home, Menu and Info in order.');
+const mobileNavDestinations = ["href:'/reviews'", "href:'/events'", "href:'/'", "href:'/menu'", "href:'/about'"];
+assert.ok(mobileNavSource && mobileNavDestinations.every(destination=>mobileNavSource.includes(destination)) && mobileNavDestinations.every((destination,index)=>index===0 || mobileNavSource.indexOf(mobileNavDestinations[index-1])<mobileNavSource.indexOf(destination)), 'The floating dock must include Rate Us, Events, Home, Menu and Info in order.');
 assert.match(mobileNavSource, /moonIcon\(link\.icon\)/, 'Mobile navigation must use icon-only controls.');
 assert.match(app, /Rate your MOON moment/, 'Rate Us must be available from inside the Menu.');
 assert.match(app, /case '\/about': return aboutPage\(\)/, 'The About shortcut must resolve to the About page.');
@@ -224,7 +224,7 @@ assert.match(app, /function settingsFields\(settings, group\)/, 'Shared public-p
 assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upload must be available.');
 assert.match(app, /function adminPromoCodes\(\)/, 'Promotional codes must have an admin manager.');
 assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be editable.');
-assert.match(app, /function mobileBottomNavigation\(/, 'Phones must use the persistent four-action bottom navigation.');
+assert.match(app, /function mobileBottomNavigation\(/, 'All public pages must use the persistent five-item floating navigation.');
 assert.match(app, /case '\/offers': return menuPage\(\)/, 'Offers must be merged into the public Menu route.');
 assert.match(app, /function menuQuickGrid\(/, 'Phones must have a fast product-grid menu view.');
 assert.match(app, /data-action="menu-view"/, 'The printed menu book must remain available as a selectable view.');
@@ -454,7 +454,7 @@ assert.match(styles, /\.moon-credit-developer\{/, 'The Nova Studioz credit must 
 
 assert.match(styles, /\.moon-loader-frame\{[\s\S]*animation:moon-drink-reveal 2\.52s/, 'Each loader drink frame must be visible and animated on the same timed cycle.');
 assert.match(styles, /\.moon-loader-frame\{display:flex!important;animation:moon-drink-reveal 2\.52s/, 'The normal loader rules must display all six animated drink layers.');
-assert.match(styles, /@media\(min-width:761px\)\{[\s\S]*\.moon-mobile-dock\{display:none!important\}/, 'Desktop must use the horizontal header navigation rather than the phone dock.');
+assert.match(styles,/\.moon-mobile-dock\{[\s\S]*position:fixed!important[\s\S]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'Desktop and mobile must share the same five-item fixed navigation dock.');
 
 
 assert.match(app, /function moonIcon\(name\)/, 'Contact and social items must use the shared icon renderer.');
@@ -581,20 +581,28 @@ assert.match(app,/function priceAfterOffer\(item,basePrice\)/,'Linked offers mus
 assert.match(app,/function menuPromotionsMarkup\(\)/,'Active offers must render inside the menu.');
 assert.match(app,/function activeOfferForItem\(item\)/,'Individual menu prices must only discount explicitly linked products.');
 assert.match(app,/menu_item_ids/,'Offer editors must be able to link offers to menu products.');
-assert.match(app,/Aly Aboelneel &amp; Almuddaththir/,'The footer must credit the two developers.');
+assert.match(app,/moon-developer-person[\s\S]*Aly Aboelneel[\s\S]*moon-developer-person[\s\S]*Almuddaththir/,'The footer must show each developer in a separate credit entry.');
 assert.match(styles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/,'Footer credits must be aligned in three equal desktop columns.');
 assert.match(premium,/function applyGlass\(enabled, persist\)/,'Appearance Studio must expose the Glass Morphism setting.');
 assert.match(premium,/safeStore\.get\(GLASS_KEY\) !== "off"/,'Glass Morphism must be on by default.');
 assert.match(styles,/\.moon-glass-enabled \.site-header/,'Glass Morphism must style the navigation with the active palette.');
 assert.match(app,/\.moon-menu-view-switch \[data-view\]/,'The menu view selector must remain wired.');
 assert.doesNotMatch(app,/(?<!\$)\$\([^)]*\)\.forEach\(/,'Do not call forEach on a single querySelector result.');
-assert.match(app,/function header\(active=''\)[\s\S]*moonIcon\(item\.icon\)/,'Desktop navigation must be icon-only and accessible.');
-assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'Mobile navigation must be icon-only and accessible.');
+assert.match(app,/function header\(active=''\)[\s\S]*brandBlock\(\)[\s\S]*languageToggle\(\)/,'The top header must remain branded and no longer duplicate the floating navigation.');
+assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'The floating navigation must use icon-only accessible destinations.');
 
 assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amount must not discount a product to zero.');
 assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
-assert.match(app,/toIndex<fromIndex\?'forward':'back'/,'Route slide direction must follow the navigation order.');
+assert.match(app,/toIndex<fromIndex\?'back':'forward'/,'Route slide direction must follow the five-item navigation order.');
 assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
 assert.match(app,/function updateBookFullscreenToggle\(\)/,'The Booky full-screen control must only appear in Booky mode.');
 assert.match(serviceWorker,/refreshableAsset/,'The PWA must fetch fresh app scripts/styles with a cached offline fallback.');
+
+assert.match(app,/moon-active-offset:[^;]*activeIndex\*20/,'The dock indicator must travel through all five navigation positions.');
+assert.match(styles,/\.moon-mobile-dock\{[\s\S]*position:fixed!important/,'The five-item dock must float above the page on desktop and mobile.');
+assert.match(styles,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'The floating dock must contain five equal icon positions.');
+assert.match(styles,/html\.moon-glass-enabled body/,'Glass Morphism must be the page-wide visual surface system.');
+assert.match(styles,/\.moon-glass-enabled :is\([\s\S]*\.admin-card[\s\S]*\.moon-event-card/,'Glass Morphism must also cover admin cards and public event cards.');
+assert.match(app,/moon-developer-team[\s\S]*Aly Aboelneel[\s\S]*Almuddaththir/,'Both developers must have separate, professionally arranged credit entries.');
+assert.doesNotMatch(app,/moon-pwa-install|install-pwa|beforeinstallprompt|updatePwaInstallButtons/,'Install controls must remain native browser UI with no custom download button.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, image previews and priority, verified admin deletions, card-free selectable menu modes, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);
