@@ -454,7 +454,7 @@ assert.match(styles, /\.moon-credit-developer\{/, 'The Nova Studioz credit must 
 
 assert.match(styles, /\.moon-loader-frame\{[\s\S]*animation:moon-drink-reveal 2\.52s/, 'Each loader drink frame must be visible and animated on the same timed cycle.');
 assert.match(styles, /\.moon-loader-frame\{display:flex!important;animation:moon-drink-reveal 2\.52s/, 'The normal loader rules must display all six animated drink layers.');
-assert.match(styles, /@media\(min-width:761px\)\{[\s\S]*\.moon-mobile-dock\{display:none!important\}/, 'Desktop must use the horizontal header navigation rather than the phone dock.');
+assert.match(styles,/\.moon-mobile-dock\{[\s\S]*position:fixed!important[\s\S]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'Desktop and mobile must share the same five-item fixed navigation dock.');
 
 
 assert.match(app, /function moonIcon\(name\)/, 'Contact and social items must use the shared icon renderer.');
@@ -581,7 +581,7 @@ assert.match(app,/function priceAfterOffer\(item,basePrice\)/,'Linked offers mus
 assert.match(app,/function menuPromotionsMarkup\(\)/,'Active offers must render inside the menu.');
 assert.match(app,/function activeOfferForItem\(item\)/,'Individual menu prices must only discount explicitly linked products.');
 assert.match(app,/menu_item_ids/,'Offer editors must be able to link offers to menu products.');
-assert.match(app,/Aly Aboelneel &amp; Almuddaththir/,'The footer must credit the two developers.');
+assert.match(app,/moon-developer-person[\s\S]*Aly Aboelneel[\s\S]*moon-developer-person[\s\S]*Almuddaththir/,'The footer must show each developer in a separate credit entry.');
 assert.match(styles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/,'Footer credits must be aligned in three equal desktop columns.');
 assert.match(premium,/function applyGlass\(enabled, persist\)/,'Appearance Studio must expose the Glass Morphism setting.');
 assert.match(premium,/safeStore\.get\(GLASS_KEY\) !== "off"/,'Glass Morphism must be on by default.');
