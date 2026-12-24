@@ -4730,3 +4730,424 @@ img,svg,video{max-width:100%}
   border-color:#a56d62;
   background:#422d29;
 }
+
+
+/* MOON v3 — editorial glass surfaces, event calendar, offers and navigation. */
+:root{
+  --moon-glass-border:color-mix(in srgb,var(--ink) 14%,transparent);
+  --moon-glass-surface:color-mix(in srgb,var(--paper) 72%,transparent);
+  --moon-glass-shadow:0 18px 48px color-mix(in srgb,var(--ink) 12%,transparent);
+}
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] textarea,
+html[lang="ar"] select,
+html[lang="ar"] .admin-shell{
+  font-family:"Noto Sans Arabic","Noto Naskh Arabic",sans-serif;
+}
+html[lang="ar"] .serif,
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3{
+  font-family:"Noto Naskh Arabic",serif;
+  letter-spacing:0;
+}
+[dir="rtl"]{text-align:right}
+[dir="rtl"] .eyebrow:before{display:none}
+button[hidden],.moon-pwa-install[hidden]{display:none!important}
+
+/* Four equal navigation zones and a single moving active indicator. */
+.site-header{
+  border-bottom-color:color-mix(in srgb,var(--ink) 9%,transparent);
+  background:color-mix(in srgb,var(--paper) 84%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  backdrop-filter:blur(22px) saturate(145%);
+}
+.main-nav{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:0;
+  width:min(520px,48vw);
+  isolation:isolate;
+}
+.main-nav:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:2px;
+  top:50%;
+  width:calc(25% - 4px);
+  height:34px;
+  border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--accent) 11%,transparent);
+  transform:translate(calc(var(--moon-active-index,1) * 100%),-50%);
+  transition:transform .48s cubic-bezier(.2,.8,.2,1),background .25s ease;
+}
+.main-nav a{
+  display:flex;
+  flex:1 1 25%;
+  min-width:0;
+  min-height:42px;
+  align-items:center;
+  justify-content:center;
+  padding:8px 9px;
+  border-radius:999px;
+  font-size:10px;
+  letter-spacing:.12em;
+  color:var(--muted);
+  transition:color .25s ease,transform .25s ease;
+}
+.main-nav a.active{color:var(--ink);font-weight:700}
+.main-nav a:hover{transform:translateY(-1px);color:var(--accent)}
+.header-right{gap:8px}
+.moon-pwa-install{
+  display:inline-grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border:1px solid var(--moon-glass-border);
+  border-radius:50%;
+  background:var(--moon-glass-surface);
+  color:var(--ink);
+  font-size:18px;
+  line-height:1;
+  cursor:pointer;
+  transition:transform .25s ease,border-color .25s ease,background .25s ease;
+}
+.moon-pwa-install:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--accent-soft)}
+.moon-pwa-menu-install{flex:0 0 40px}
+
+/* Footer credits: equal columns; developer attribution receives a refined highlight. */
+.moon-credits{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:clamp(12px,2.2vw,28px);
+  padding:22px clamp(18px,4vw,64px) 28px;
+  border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
+}
+.moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer{
+  min-width:0;
+  min-height:82px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  gap:5px;
+}
+.moon-credit-owner,.moon-credit-sponsored{border-inline-end:1px solid var(--line)}
+.moon-credits small,.moon-credit-developer>small{
+  display:block;
+  color:var(--muted);
+  font-size:8px;
+  line-height:1.4;
+  letter-spacing:.2em;
+  font-weight:700;
+}
+.moon-credit-owner strong,.moon-credit-sponsored a{
+  color:var(--ink);
+  font:600 15px/1.35 var(--serif);
+}
+.moon-credit-sponsored a:hover{color:var(--accent)}
+.moon-credit-developer{
+  position:relative;
+  padding:12px 14px;
+  border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  border-radius:14px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--paper)),color-mix(in srgb,var(--paper) 88%,transparent));
+  box-shadow:0 9px 28px color-mix(in srgb,var(--accent) 9%,transparent);
+}
+.moon-credit-developer>a{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  color:var(--ink);
+  font:700 17px/1.2 var(--serif);
+  letter-spacing:-.02em;
+}
+.moon-credit-developer>a i{color:var(--accent);font-style:italic}
+.moon-credit-developer>a b{margin-inline-start:5px;color:var(--accent);font:500 12px var(--sans)}
+.moon-developer-names{
+  color:var(--ink);
+  font-size:10px;
+  line-height:1.4;
+  font-weight:700;
+}
+.moon-developer-role{
+  color:var(--muted);
+  font-size:7px;
+  letter-spacing:.14em;
+  line-height:1.4;
+  font-weight:600;
+}
+
+/* Linked item offers. A single sale treatment is reused across both menu modes. */
+.moon-sale-badge{
+  position:absolute;
+  z-index:3;
+  top:10px;
+  left:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:25px;
+  padding:5px 10px;
+  border:1px solid rgba(255,255,255,.4);
+  border-radius:999px;
+  color:#fff;
+  background:linear-gradient(135deg,#a34d40,#7e2e28);
+  box-shadow:0 5px 16px rgba(67,24,20,.22);
+  font:700 8px/1 var(--sans);
+  letter-spacing:.12em;
+}
+html[lang="ar"] .moon-sale-badge{left:auto;right:10px;letter-spacing:0}
+.moon-price-before{
+  display:inline-block;
+  margin-inline-end:7px;
+  color:var(--menu-paper-muted,var(--muted));
+  font-size:.82em;
+  text-decoration:line-through;
+  text-decoration-thickness:1px;
+  opacity:.78;
+}
+.moon-price-after{display:inline-block;color:#a33f35;font-weight:800}
+.moon-sale-pill{
+  display:inline-flex;
+  align-items:center;
+  margin-inline-start:6px;
+  padding:3px 6px;
+  border-radius:999px;
+  color:#fff;
+  background:#a34d40;
+  font:700 7px/1 var(--sans);
+  letter-spacing:.1em;
+}
+.moon-quick-price,.moon-book-item-price,.product-price{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px}
+.moon-quick-price>i,.moon-book-item-price>small{flex-basis:100%}
+.moon-menu-promotions{
+  margin:18px 0 30px;
+  padding:clamp(18px,3vw,30px);
+  border:1px solid var(--moon-glass-border);
+  border-radius:20px;
+  background:color-mix(in srgb,var(--paper) 66%,transparent);
+  box-shadow:var(--moon-glass-shadow);
+}
+.moon-menu-promo-heading,.moon-events-section-head{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px
+}
+.moon-menu-promo-heading h2,.moon-events-section-head h2{margin:5px 0 0;font-size:clamp(23px,3vw,34px)}
+.moon-promo-orbit{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--accent);border-radius:50%;color:var(--accent);font-size:20px}
+.moon-menu-promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.moon-menu-promo{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 108px;
+  min-height:145px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--paper) 76%,transparent);
+}
+.moon-menu-promo-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:17px;min-width:0}
+.moon-menu-promo-copy>small{color:var(--accent);font-size:8px;letter-spacing:.15em;font-weight:700}
+.moon-menu-promo-copy h3{margin:6px 0;font:600 19px/1.2 var(--serif)}
+.moon-menu-promo-copy p{margin:0;color:var(--muted);font-size:10px;line-height:1.65}
+.moon-menu-promo-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:12px}
+.moon-menu-promo-bottom strong{font:700 13px var(--serif);color:var(--accent)}
+.moon-menu-promo-bottom span{font-size:8px;font-weight:700;letter-spacing:.12em}
+.moon-menu-promo>img{width:100%;height:100%;object-fit:cover}
+.moon-menu-rate-link{display:flex;justify-content:flex-end;margin:-7px 0 17px}
+.moon-menu-rate-link a{color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.08em}
+.moon-menu-rate-link a:hover{text-decoration:underline}
+
+/* Events — match cards use real team crests and the Cairo-local kickoff time. */
+.moon-events-page{min-height:70vh}
+.moon-events-hero{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(58px,9vw,120px) clamp(20px,8vw,120px) clamp(50px,7vw,86px);
+  background:radial-gradient(circle at 86% 20%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 34%),linear-gradient(140deg,color-mix(in srgb,var(--paper-2) 85%,transparent),var(--paper));
+  border-bottom:1px solid var(--line);
+}
+.moon-events-hero h1{max-width:820px;margin:18px 0;font-size:clamp(48px,8vw,94px);line-height:1}
+.moon-events-hero p{max-width:600px;color:var(--muted);font-size:14px;line-height:1.9}
+.moon-events-list-section{max-width:1320px;margin:0 auto;padding:clamp(42px,6vw,78px) clamp(18px,5vw,68px) 90px}
+.moon-events-section-head{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.moon-events-section-head>span{font-size:8px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+.moon-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.moon-event-card{
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--moon-glass-border);
+  border-radius:20px;
+  background:var(--moon-glass-surface);
+  box-shadow:0 10px 35px color-mix(in srgb,var(--ink) 7%,transparent);
+}
+.moon-event-card-top{display:flex;justify-content:space-between;gap:12px;padding:15px 18px;color:var(--muted);font-size:8px;letter-spacing:.15em;font-weight:700}
+.moon-event-status{color:var(--accent)}
+.moon-event-card.is-live .moon-event-status{color:#c04438}
+.moon-event-matchup{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;gap:10px;padding:20px 22px 24px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.moon-event-team{display:flex;min-width:0;flex-direction:column;align-items:center;gap:11px;text-align:center}
+.moon-event-team img,.moon-event-logo-fallback{width:clamp(54px,8vw,82px);height:clamp(54px,8vw,82px);object-fit:contain;display:grid;place-items:center}
+.moon-event-logo-fallback{border-radius:50%;background:var(--paper-2);border:1px solid var(--line);font:600 28px var(--serif)}
+.moon-event-team strong{font:600 15px/1.3 var(--serif);overflow-wrap:anywhere}
+.moon-event-vs{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font-size:9px;font-weight:800}
+.moon-event-copy{padding:18px 20px 21px}
+.moon-event-copy h3{margin:0 0 6px;font:600 23px/1.2 var(--serif)}
+.moon-event-copy p{margin:0;color:var(--muted);font-size:11px;line-height:1.75}
+.moon-event-meta{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:17px;color:var(--accent);font-size:9px;font-weight:700}
+.moon-event-art{height:170px;display:grid;place-items:center;background:var(--paper-2)}
+.moon-event-art img{width:100%;height:100%;object-fit:cover}
+.moon-event-art span{font-size:35px;color:var(--accent)}
+.moon-events-empty{padding:52px 20px;text-align:center;border:1px dashed var(--line);border-radius:20px}
+.moon-events-empty>span{font-size:28px;color:var(--accent)}
+.moon-events-empty h3{font:600 26px var(--serif);margin:10px}
+.moon-events-empty p{color:var(--muted);font-size:12px}
+
+/* Appearance Studio glass setting: glass adapts to the selected palette and lighting. */
+.moon-glass-enabled .site-header,
+.moon-glass-enabled .moon-mobile-dock,
+.moon-glass-enabled .product-modal,
+.moon-glass-enabled .moon-connect-sheet,
+.moon-glass-enabled .moon-palette-dialog,
+.moon-glass-enabled .moon-menu-view-switch,
+.moon-glass-enabled .moon-menu-promotions,
+.moon-glass-enabled .moon-event-card,
+.moon-glass-enabled .moon-credits{
+  background:color-mix(in srgb,var(--paper) 68%,transparent);
+  border-color:color-mix(in srgb,var(--ink) 16%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  backdrop-filter:blur(22px) saturate(150%);
+}
+.moon-glass-enabled .moon-mobile-dock{box-shadow:0 12px 45px color-mix(in srgb,var(--ink) 16%,transparent)}
+.moon-glass-disabled .site-header,
+.moon-glass-disabled .moon-mobile-dock,
+.moon-glass-disabled .product-modal,
+.moon-glass-disabled .moon-connect-sheet,
+.moon-glass-disabled .moon-palette-dialog,
+.moon-glass-disabled .moon-menu-promotions,
+.moon-glass-disabled .moon-event-card,
+.moon-glass-disabled .moon-credits{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--paper)!important
+}
+
+/* Homepage: let the header, hero and photography read as one composed canvas. */
+.moon-home-page .home-hero{
+  max-width:1680px;
+  padding-top:clamp(24px,3vw,44px);
+  grid-template-columns:.9fr 1.1fr;
+  gap:clamp(28px,5vw,76px);
+}
+.moon-home-page .hero-copy{position:relative;z-index:2}
+.moon-home-page .hero-copy h1{max-width:700px}
+.moon-home-page .hero-visual{transform:translateY(12px);min-height:520px}
+.moon-home-page .hero-photo{
+  inset:-24px 8% 10% -7%;
+  border-radius:8px 8px 150px 8px;
+  box-shadow:0 28px 65px color-mix(in srgb,var(--ink) 18%,transparent);
+}
+.moon-home-page .hero-caption{
+  border:1px solid var(--moon-glass-border);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--paper) 72%,transparent);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+  padding:18px 22px;
+}
+.moon-home-page .floating-stamp{right:-12px;top:3px}
+.moon-home-page .intro-strip{position:relative;z-index:1}
+
+/* Admin workspace: calmer hierarchy, consistent cards and less visual clutter. */
+.admin-shell{background:var(--paper)}
+.admin-sidebar{background:color-mix(in srgb,var(--paper-2) 78%,var(--paper));border-right:1px solid var(--line)}
+.admin-topbar{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(16px)}
+.admin-content{max-width:1440px}
+.admin-card,.admin-welcome,.admin-modal{
+  border-radius:18px;
+  border-color:var(--moon-glass-border);
+}
+.admin-card{box-shadow:0 8px 28px color-mix(in srgb,var(--ink) 5%,transparent)}
+.admin-card-head h2{letter-spacing:-.02em}
+.admin-list-row{align-items:center;gap:16px}
+.moon-admin-event-date{flex:0 0 62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--paper-2)}
+.moon-admin-event-date strong{font:700 15px var(--serif);color:var(--accent)}
+.moon-admin-event-date small{font-size:9px;color:var(--muted)}
+.moon-admin-event-info{flex:1;min-width:0}
+.moon-admin-event-info h3{margin:0 0 4px;font:600 16px var(--serif)}
+.moon-admin-event-info p{margin:0 0 7px;color:var(--muted);font-size:10px}
+.moon-event-editor{max-width:900px!important}
+.moon-offer-product-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:240px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px}
+.moon-offer-product-choice{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:10px}
+.moon-offer-product-choice span{flex:1;min-width:0}
+.moon-offer-product-choice small{color:var(--muted);white-space:nowrap}
+
+/* Page transitions are directional; reduced-motion remains respected in JS. */
+@keyframes moonPageForward{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
+@keyframes moonPageBack{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}
+.moon-route-arrive{animation:moonPageForward .38s cubic-bezier(.2,.8,.2,1) both}
+body[data-moon-route-direction="back"] .moon-route-arrive{animation-name:moonPageBack}
+@media(prefers-reduced-motion:reduce){.moon-route-arrive{animation:none!important}}
+
+/* Full-screen book on small screens, without a desktop-sized spread. */
+@media(max-width:760px){
+  .site-header{height:62px;padding-inline:15px;gap:10px}
+  .site-header .brand{min-width:0;gap:8px}
+  .site-header .brand-symbol{width:32px;height:32px;font-size:18px}
+  .site-header .brand-name{font-size:13px}
+  .site-header .brand-sub{font-size:6px;letter-spacing:.16em}
+  .site-header .main-nav{display:none}
+  .moon-home-page .home-hero{display:flex;flex-direction:column-reverse;gap:16px;padding:14px 17px 30px}
+  .moon-home-page .hero-visual{width:100%;min-height:320px;height:70vw;max-height:440px;transform:none}
+  .moon-home-page .hero-photo{inset:0 5% 7% 0;border-radius:7px 7px 92px 7px}
+  .moon-home-page .hero-copy{width:100%;padding:0}
+  .moon-home-page .hero-copy h1{font-size:clamp(44px,13vw,68px);margin:14px 0}
+  .moon-home-page .hero-copy p{font-size:12px}
+  .moon-home-page .hero-note{margin-top:20px}
+  .moon-credits{grid-template-columns:1fr!important;gap:0;padding:18px 18px 90px!important}
+  .moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer{min-height:72px}
+  .moon-credit-owner,.moon-credit-sponsored{border-inline-end:0;border-bottom:1px solid var(--line)}
+  .moon-credit-developer{margin-top:12px}
+  .moon-menu-promotions{margin:12px 0 23px;padding:15px;border-radius:15px}
+  .moon-menu-promo-grid{grid-template-columns:1fr}
+  .moon-menu-promo{grid-template-columns:minmax(0,1fr) 88px;min-height:130px}
+  .moon-menu-promo-copy{padding:13px}
+  .moon-menu-promo-copy h3{font-size:17px}
+  .moon-menu-rate-link{margin-bottom:12px}
+  .moon-event-grid{grid-template-columns:1fr}
+  .moon-events-hero{padding:48px 20px 42px}
+  .moon-events-hero h1{font-size:clamp(43px,13vw,62px)}
+  .moon-events-list-section{padding:38px 16px 90px}
+  .moon-event-matchup{padding:18px 13px}
+  .moon-event-team img,.moon-event-logo-fallback{width:58px;height:58px}
+  .moon-event-team strong{font-size:13px}
+  .moon-offer-product-picker{grid-template-columns:1fr}
+  .moon-admin-event-info h3{font-size:14px}
+  .moon-pwa-menu-install{align-self:center}
+  .moon-menu-page .moon-menu-paper .moon-book-stage{
+    width:100vw;
+    max-width:100vw;
+    min-height:calc(100svh - 210px);
+    margin-inline:calc((100% - 100vw)/2);
+    padding:0 10px;
+    overflow:visible;
+  }
+  .moon-menu-page .moon-menu-paper .moon-book-page{
+    width:min(100%,560px);
+    min-height:calc(100svh - 220px);
+    aspect-ratio:auto;
+    margin:0 auto;
+    padding:clamp(18px,5vw,28px);
+    border-radius:12px;
+  }
+  .moon-menu-page .moon-menu-paper .moon-book-page .moon-book-page-content{min-height:calc(100svh - 300px)}
+}
+@media(max-width:420px){
+  .moon-event-matchup{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px}
+  .moon-event-vs{width:32px;height:32px}
+  .moon-event-team img,.moon-event-logo-fallback{width:49px;height:49px}
+  .moon-menu-promo{grid-template-columns:minmax(0,1fr) 78px}
+  .moon-menu-promo-copy p{font-size:9px}
+}
