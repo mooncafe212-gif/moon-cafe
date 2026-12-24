@@ -5196,3 +5196,32 @@ body[data-moon-route="/"] .site-header{background:color-mix(in srgb,var(--paper)
   .moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer{grid-column:auto!important;margin-top:0!important}
   .moon-credits{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+/* Booky full-screen viewing and stable SALE badge anchoring. */
+.product-image,.moon-quick-image,.moon-book-item-image{position:relative;isolation:isolate}
+.moon-book-fullscreen-toggle{
+  display:inline-grid;place-items:center;min-width:38px;height:34px;padding:0 9px;
+  border:1px solid var(--line);border-radius:9px;background:var(--paper-2);color:var(--ink);
+  font:500 19px/1 var(--sans);cursor:pointer;transition:background .2s ease,border-color .2s ease
+}
+.moon-book-fullscreen-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.moon-menu-paper:fullscreen{
+  width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;
+  max-height:none!important;margin:0!important;overflow:auto!important;border:0!important;border-radius:0!important;
+  padding:clamp(14px,3vw,38px)!important;background:var(--paper)!important
+}
+.moon-menu-paper.moon-book-fullscreen{
+  position:fixed!important;inset:0!important;z-index:9999!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;
+  margin:0!important;overflow:auto!important;border:0!important;border-radius:0!important;
+  padding:clamp(14px,3vw,38px)!important;background:var(--paper)!important
+}
+body.moon-book-fullscreen-active .site-header,
+body.moon-book-fullscreen-active .moon-mobile-dock,
+body.moon-book-fullscreen-active .moon-footer,
+body.moon-book-fullscreen-active .moon-credits{display:none!important}
+body.moon-book-fullscreen-active{overflow:hidden!important}
+@media(max-width:760px){
+  .moon-menu-paper:fullscreen,.moon-menu-paper.moon-book-fullscreen{padding:10px!important}
+  .moon-book-fullscreen-toggle{min-width:34px;height:32px}
+}
