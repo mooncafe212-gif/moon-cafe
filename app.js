@@ -2092,10 +2092,9 @@ function adminAccess() {
 function eventStartLabel(event) {
   const date=new Date(event.starts_at);
   if(Number.isNaN(date.getTime()))return '';
-  return new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{
-    weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',
-    timeZone:event.timezone||'Africa/Cairo'
-  }).format(date);
+  const options={weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:event.timezone||'Africa/Cairo'};
+  try{return new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',options).format(date);}
+  catch{return new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{...options,timeZone:'Africa/Cairo'}).format(date);}
 }
 function eventStatusLabel(event) {
   const labels=state.language==='ar'?{live:'مباشر الآن',completed:'انتهى',cancelled:'ملغي',scheduled:'قادم'}:{live:'LIVE NOW',completed:'COMPLETED',cancelled:'CANCELLED',scheduled:'UPCOMING'};
