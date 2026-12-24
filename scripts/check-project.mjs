@@ -609,7 +609,7 @@ assert.match(app,/syncPublicNavigationDock\(\);/,'Public navigation must stay sy
 assert.doesNotMatch(app,/app\.insertAdjacentHTML\('beforeend',mobileBottomNavigation\(\)\)/,'The fixed dock must not be nested inside the animated app root.');
 assert.match(styles,/\.moon-mobile-dock\{[\s\S]*position:fixed!important/,'The five-item dock must float above the page on desktop and mobile.');
 assert.match(styles,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'The floating dock must contain five equal icon positions.');
-assert.match(styles,/#moon-public-dock-root\.moon-mobile-dock\{[\\s\\S]*position:fixed!important[\\s\\S]*z-index:1200!important/,'The body-level five-icon dock must float above all normal page content.');
+assert.match(styles,/#moon-public-dock-root\.moon-mobile-dock\{[\s\S]*position:fixed!important[\s\S]*z-index:1200!important/,'The body-level five-icon dock must float above all normal page content.');
 assert.match(styles,/\.moon-book-fullscreen-shell:fullscreen[\\s\\S]*overflow:hidden!important/,'Booky fullscreen must fit a fixed viewport without page scrolling.');
 assert.match(styles,/\.moon-book-fullscreen-fallback-active>#app\{visibility:hidden!important\}/,'The fallback fullscreen reader must hide the underlying page.');
 assert.match(styles,/html\.moon-glass-enabled body/,'Glass Morphism must be the page-wide visual surface system.');
