@@ -554,7 +554,7 @@ const state = {
   menuPresentation: (()=>{try{return localStorage.getItem('moon-menu-view')||'';}catch{return '';}})(),
   adminTheme: (()=>{try{return localStorage.getItem('moon-admin-theme')==='dark'?'dark':'light';}catch{return 'light';}})(),
   staffRoles: [],
-  reviews: [], analyticsEvents: [], adminReviews: [], insightsLoaded: false, insightsLoading: false
+  reviews: [], analyticsEvents: [], adminReviews: [], events: [], offerItems: [], insightsLoaded: false, insightsLoading: false
 };
 
 let modalReturnFocus = null;
@@ -845,17 +845,19 @@ async function loadContent({silent=false}={}) {
   const loadToken=++state.publicLoadToken;
   state.sampleMode=!client;
   state.reviews=[];
-  if(client&&!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
+  if(client&&!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.offerItems=[];state.events=[];state.tourSteps=[];}
   if(!client){state.publicLoadError='';applyBranding();return;}
   try{
-    const [settingsRes,categoryRes,itemRes,offerRes,tourRes]=await Promise.all([
+    const [settingsRes,categoryRes,itemRes,offerRes,tourRes,offerItemRes,eventRes]=await Promise.all([
       client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
       client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
       client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
       client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-      client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+      client.from('tour_steps').select('*').eq('is_published',true).order('sort_order'),
+      client.from('offer_items').select('offer_id,menu_item_id'),
+      client.from('events').select('*').eq('is_published',true).order('starts_at').order('sort_order')
     ]);
-    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes].find(result=>result.error)?.error;
+    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes,offerItemRes,eventRes].find(result=>result.error)?.error;
     if(firstError)throw firstError;
     const dbItems=itemRes.data||[];
     const variantsRes=dbItems.length
@@ -873,6 +875,8 @@ async function loadContent({silent=false}={}) {
     });
     state.items=dbItems.map(item=>({...item,variants:variantMap.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=offerRes.data||[];
+    state.offerItems=offerItemRes.data||[];
+    state.events=eventRes.data||[];
     state.tourSteps=tourRes.data||[];
     const reviewsResult=await client.from('customer_reviews').select('id,display_name,rating,message,locale,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(30);
     if(reviewsResult.error)console.warn('Approved MOON reviews could not be loaded:',reviewsResult.error.message);
@@ -885,7 +889,7 @@ async function loadContent({silent=false}={}) {
     state.publicLoadError=state.hasLiveContent
       ? 'Live updates are temporarily unavailable. Showing the last saved café information.'
       : 'The live café menu could not be loaded. Please try again shortly.';
-    if(!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
+    if(!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.offerItems=[];state.events=[];state.tourSteps=[];}
     if(!silent)console.warn('MOON live content is unavailable; sample items are intentionally not shown.');
   }
   if(loadToken!==state.publicLoadToken)return;
@@ -909,10 +913,11 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
 function header(active='') {
   return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" aria-label="Main navigation">'+
     '<a href="/" data-link class="'+(active==='home'?'active':'')+'" '+(active==='home'?'aria-current="page"':'')+'>Home</a>'+
+    '<a href="/events" data-link class="'+(active==='events'?'active':'')+'" '+(active==='events'?'aria-current="page"':'')+' aria-label="Events">Events</a>'+
+    '<a href="/" data-link class="'+(active==='home'?'active':'')+'" '+(active==='home'?'aria-current="page"':'')+'>Home</a>'+
     '<a href="/menu" data-link class="'+(active==='menu'?'active':'')+'" '+(active==='menu'?'aria-current="page"':'')+'>Menu</a>'+
-    '<a href="/offers" data-link class="'+(active==='offers'?'active':'')+'" '+(active==='offers'?'aria-current="page"':'')+'>Offers</a>'+
-    '<a href="/about" data-link class="'+(active==='about'?'active':'')+'" '+(active==='about'?'aria-current="page"':'')+'>About</a>'+
-  '</nav><div class="header-right"><a href="/visit" data-link class="header-cta">VISIT MOON <span>↗</span></a>'+languageToggle()+'</div></header>';
+    '<a href="/about" data-link class="'+(active==='about'?'active':'')+'" '+(active==='about'?'aria-current="page"':'')+'>Info</a>'+
+  '</nav><div class="header-right"><button type="button" class="moon-pwa-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button>'+languageToggle()+'</div></header>';
 }
 function moonIcon(name){
   const paths={
@@ -960,21 +965,20 @@ function footer() {
     <div class="moon-credits" aria-label="MOON credits">
       <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
       <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
-      <a class="moon-credit-developer" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Developed by Nova Studioz. Open Nova Studioz on Instagram.">
-        <span>DEVELOPED BY</span><strong>Nova <i>Studioz</i></strong><small>DESIGN · DIGITAL · EXPERIENCE</small><b aria-hidden="true">↗</b>
-      </a>
+      <span class="moon-credit-developer"><small>DEVELOPED BY</small><a href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Nova Studioz developer team">Nova <i>Studioz</i> <b aria-hidden="true">↗</b></a><strong class="moon-developer-names">Aly Aboelneel &amp; Almuddaththir</strong><span class="moon-developer-role">DEVELOPMENT · ENGINEERING · EXPERIENCE</span></span>
     </div>
   </footer>`;
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
   const links=[
-    {href:'/',label:'Home',icon:'⌂',active:state.route==='/'},
-    {href:'/menu',label:'Menu',icon:'▤',active:state.route==='/menu'},
-    {href:'/offers',label:'Offers',icon:'✳',active:state.route==='/offers'},
-    {href:'/about',label:'About',icon:'ⓘ',active:state.route==='/about'}
+    {href:'/events',label:state.language==='ar'?'الفعاليات':'Events',icon:'◷',active:state.route==='/events'},
+    {href:'/',label:state.language==='ar'?'الرئيسية':'Home',icon:'⌂',active:state.route==='/'},
+    {href:'/menu',label:state.language==='ar'?'القائمة':'Menu',icon:'▤',active:state.route==='/menu'||state.route==='/offers'},
+    {href:'/about',label:state.language==='ar'?'معلومات':'Info',icon:'ⓘ',active:state.route==='/about'}
   ];
-  return '<nav class="moon-mobile-dock" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.active?'active':'')+'" '+(link.active?'aria-current="page"':'')+' aria-label="'+link.label+'"><span aria-hidden="true">'+link.icon+'</span><small>'+link.label+'</small></a>').join('')+'</nav>';
+  const activeIndex=Math.max(0,links.findIndex(link=>link.active));
+  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.active?'active':'')+'" '+(link.active?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+link.icon+'</span></a>').join('')+'</nav>';
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -1295,7 +1299,7 @@ function menuPage() {
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
     <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
-      ${categoryPills()}<div class="moon-menu-view-controls"><span class="moon-menu-view-label">${state.language==='ar'?'طريقة العرض':'VIEW MODE'}</span><div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK VIEW</button><button type="button" data-action="menu-view" data-view="book" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
+      ${menuPromotionsMarkup()}${categoryPills()}<div class="moon-menu-rate-link"><a href="/reviews" data-link>${state.language==='ar'?'قيّم زيارتك إلى MOON':'Rate your MOON moment'} ↗</a></div><div class="moon-menu-view-controls"><span class="moon-menu-view-label">${state.language==='ar'?'طريقة العرض':'VIEW MODE'}</span><div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">QUICKY</button><button type="button" data-action="menu-view" data-view="book" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">BOOKY</button></div></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
     </div>
   </section></main>${footer()}`;
 }
@@ -1439,7 +1443,7 @@ async function dismissMoonBootLoader() {
 
 function renderPublic() {
   switch(state.route) {
-    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
+    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return menuPage(); case '/events': return eventsPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
     default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
   }
 }
@@ -1485,6 +1489,7 @@ const ADMIN_SECTIONS = [
   {id:'overview',label:'Overview',icon:'⌂',desc:'A quick look at MOON today.'},
   {id:'menu',label:'Menu management',icon:'☕',desc:'Products, prices, sizes and availability.'},
   {id:'offers',label:'Offers & promotions',icon:'✳',desc:'Deals, bundles and publication windows.'},
+  {id:'events',label:'Events & match nights',icon:'◷',desc:'Fixtures, screenings and special café events.'},
   {id:'branding',label:'Brand & appearance',icon:'◐',desc:'Logo, palette and global identity.'},
   {id:'content',label:'Pages & content',icon:'✎',desc:'Homepage copy, café details and footer information.'},
   {id:'tour',label:'First-visit tour',icon:'⌁',desc:'Edit the introductory tour.'},
@@ -1506,7 +1511,7 @@ function renderAdmin() {
 }
 function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
 const SECTION_PERMISSIONS=Object.freeze({
-  overview:[],menu:['menu.view','menu.edit','menu.availability'],offers:['offers.edit'],
+  overview:[],menu:['menu.view','menu.edit','menu.availability'],offers:['offers.edit'],events:['events.edit'],
   branding:['branding.edit'],content:['content.edit'],tour:['tour.edit'],
   access:['staff.view'],insights:['analytics.view','reviews.moderate'],codes:['codes.edit']
 });
@@ -1994,7 +1999,7 @@ function adminAccess() {
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
   switch(section) {
-    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); case 'insights': return adminInsights(); default: return adminOverview();
+    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'events': return adminEvents(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); case 'insights': return adminInsights(); default: return adminOverview();
   }
 }
 
@@ -2272,7 +2277,7 @@ const STAFF_PERMISSION_LABELS=[
   ['staff.view','View team and activity'],['staff.invite','Invite team members'],['staff.manage','Pause and restore team access'],
   ['menu.view','View menu'],['menu.edit','Edit products, prices and categories'],['menu.availability','Update item availability'],
   ['offers.edit','Manage offers'],['branding.edit','Manage brand and appearance'],['content.edit','Manage pages and contact links'],
-  ['tour.edit','Manage first-visit tour'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
+  ['tour.edit','Manage first-visit tour'],['events.edit','Create and publish events'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
 ];
 function staffPermissionChoices(selected=[]){
   return STAFF_PERMISSION_LABELS.map(([value,label])=>`<label class="moon-permission-option"><input type="checkbox" name="permissions" value="${value}" ${selected.includes(value)?'checked':''}><span>${label}</span></label>`).join('');
