@@ -925,17 +925,22 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  const navIndex=['events','home','menu','about'].indexOf(active);
-  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" style="--moon-active-index:'+Math.max(0,navIndex)+'" aria-label="Main navigation">'+
-    '<a href="/" data-link class="'+(active==='home'?'active':'')+'" '+(active==='home'?'aria-current="page"':'')+'>Home</a>'+
-    '<a href="/events" data-link class="'+(active==='events'?'active':'')+'" '+(active==='events'?'aria-current="page"':'')+' aria-label="Events">Events</a>'+
-    '<a href="/" data-link class="'+(active==='home'?'active':'')+'" '+(active==='home'?'aria-current="page"':'')+'>Home</a>'+
-    '<a href="/menu" data-link class="'+(active==='menu'?'active':'')+'" '+(active==='menu'?'aria-current="page"':'')+'>Menu</a>'+
-    '<a href="/about" data-link class="'+(active==='about'?'active':'')+'" '+(active==='about'?'aria-current="page"':'')+'>Info</a>'+
-  '</nav><div class="header-right"><button type="button" class="moon-pwa-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button>'+languageToggle()+'</div></header>';
+  const navActive=active==='visit'||active==='about'?'about':active==='reviews'||active==='offers'?'menu':active;
+  const navItems=[
+    {href:'/events',id:'events',icon:'calendar',label:state.language==='ar'?'الفعاليات':'Events'},
+    {href:'/',id:'home',icon:'home',label:state.language==='ar'?'الرئيسية':'Home'},
+    {href:'/menu',id:'menu',icon:'menu',label:state.language==='ar'?'القائمة':'Menu'},
+    {href:'/about',id:'about',icon:'info',label:state.language==='ar'?'معلومات':'Info'}
+  ];
+  const navIndex=Math.max(0,navItems.findIndex(item=>item.id===navActive));
+  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" style="--moon-active-index:'+navIndex+'" aria-label="Main navigation">'+navItems.map(item=>'<a href="'+item.href+'" data-link class="'+(navActive===item.id?'active':'')+'" '+(navActive===item.id?'aria-current="page"':'')+' aria-label="'+item.label+'" title="'+item.label+'">'+moonIcon(item.icon)+'</a>').join('')+'</nav><div class="header-right"><button type="button" class="moon-pwa-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button>'+languageToggle()+'</div></header>';
 }
 function moonIcon(name){
   const paths={
+    home:'<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',
+    menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/>',
     pin:'<path d="M20 10.2c0 5.1-8 11.3-8 11.3S4 15.3 4 10.2a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     phone:'<path d="M7 3.8 9.5 7l-1.4 2a14 14 0 0 0 6.9 6.9l2-1.4 3.2 2.5-.8 3.1c-.2.7-.9 1.1-1.6 1-8.7-1.2-15-7.5-16.2-16.2-.1-.7.3-1.4 1-1.6Z"/>',
@@ -986,14 +991,15 @@ function footer() {
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
+  const navActive=state.route==='/events'?'events':state.route==='/'?'home':(['/menu','/offers','/reviews'].includes(state.route)?'menu':'about');
   const links=[
-    {href:'/events',label:state.language==='ar'?'الفعاليات':'Events',icon:'◷',active:state.route==='/events'},
-    {href:'/',label:state.language==='ar'?'الرئيسية':'Home',icon:'⌂',active:state.route==='/'},
-    {href:'/menu',label:state.language==='ar'?'القائمة':'Menu',icon:'▤',active:state.route==='/menu'||state.route==='/offers'},
-    {href:'/about',label:state.language==='ar'?'معلومات':'Info',icon:'ⓘ',active:state.route==='/about'}
+    {href:'/events',id:'events',label:state.language==='ar'?'الفعاليات':'Events',icon:'calendar'},
+    {href:'/',id:'home',label:state.language==='ar'?'الرئيسية':'Home',icon:'home'},
+    {href:'/menu',id:'menu',label:state.language==='ar'?'القائمة':'Menu',icon:'menu'},
+    {href:'/about',id:'about',label:state.language==='ar'?'معلومات':'Info',icon:'info'}
   ];
-  const activeIndex=Math.max(0,links.findIndex(link=>link.active));
-  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.active?'active':'')+'" '+(link.active?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+link.icon+'</span></a>').join('')+'</nav>';
+  const activeIndex=Math.max(0,links.findIndex(link=>link.id===navActive));
+  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
