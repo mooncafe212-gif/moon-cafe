@@ -809,7 +809,7 @@ function setRoute(route, options={}) {
   state.route=normalizePath(target);
   const routeOrder=['/reviews','/events','/','/menu','/about'];
   const fromIndex=routeOrder.indexOf(fromRoute),toIndex=routeOrder.indexOf(state.route);
-  document.body.dataset.moonRouteDirection=fromIndex<0||toIndex<0||fromIndex===toIndex?'forward':toIndex<fromIndex?'forward':'back';
+  document.body.dataset.moonRouteDirection=fromIndex<0||toIndex<0||fromIndex===toIndex?'forward':toIndex<fromIndex?'back':'forward';
   state.modal=null;
   modalReturnFocus=null;
   state.tourVisible=false;
@@ -989,7 +989,7 @@ function mobileBottomNavigation(){
     {href:'/about',id:'info',label:state.language==='ar'?'معلومات':'Info',icon:'info'}
   ];
   const activeIndex=Math.max(0,links.findIndex(link=>link.id===navActive));
-  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
+  return '<nav class="moon-mobile-dock" style="--moon-active-offset:'+(activeIndex*20)+'%" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
