@@ -568,7 +568,8 @@ assert.match(app,/navigator\.serviceWorker\.register\('\/sw\.js'/,'The app must 
 assert.match(manifest,/"display"\s*:\s*"standalone"/,'The PWA must support standalone installation.');
 assert.match(manifest,/"src"\s*:\s*"\/icon-192\.svg"/,'The PWA must declare a small install icon.');
 assert.match(serviceWorker,/startsWith\("\/rest\/"\)[\s\S]*startsWith\("\/auth\/"\)/,'The service worker must bypass live data and auth requests.');
-assert.match(keepAlive,/schedule:[\s\S]*cron:[\s\S]*rest\/v1\/menu_items/,'The scheduled Supabase check must make read-only Data API requests.');
+assert.match(keepAlive,/schedule:[\s\S]*cron:[\s\S]*rest\/v1\/\$table\?select=\*&limit=1/,'The scheduled Supabase check must use the read-only REST Data API.');
+assert.match(keepAlive,/menu_items/,'The scheduled Supabase check must include menu data.');
 assert.match(app,/function eventsPage\(\)/,'The public Events page must exist.');
 assert.match(app,/function adminEvents\(\)/,'The admin Events calendar must exist.');
 assert.match(app,/function renderEventForm\(event\)/,'The bilingual event editor must exist.');
