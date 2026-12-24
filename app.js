@@ -1045,11 +1045,70 @@ function menuSearchCorpus(item) {
     category?.name,category?.name_ar,category?.description,category?.description_ar
   ].filter(Boolean).join(' '));
 }
+
+function activeOfferForItem(item) {
+  if(!item?.id)return null;
+  const now=Date.now();
+  for(const link of (state.offerItems||[]).filter(entry=>entry.menu_item_id===item.id)){
+    const offer=(state.offers||[]).find(entry=>entry.id===link.offer_id);
+    if(!offer||offer.is_published!==true||offer.status!=='active')continue;
+    if(offer.starts_at&&Date.parse(offer.starts_at)>now)continue;
+    if(offer.ends_at&&Date.parse(offer.ends_at)<now)continue;
+    if(['percentage','fixed_discount','fixed_price'].includes(offer.offer_type))return offer;
+  }
+  return null;
+}
+function priceAfterOffer(item,basePrice) {
+  const original=Number(basePrice),offer=activeOfferForItem(item);
+  if(!offer||!Number.isFinite(original)||original<0)return null;
+  let next=original;
+  if(offer.offer_type==='percentage'){
+    const value=Number(offer.discount_amount);
+    if(!Number.isFinite(value)||value<=0||value>=100)return null;
+    next=original*(1-value/100);
+  }else if(offer.offer_type==='fixed_discount'){
+    const value=Number(offer.discount_amount);
+    if(!Number.isFinite(value)||value<=0)return null;
+    next=original-value;
+  }else if(offer.offer_type==='fixed_price'){
+    const value=Number(offer.offer_price);
+    if(!Number.isFinite(value)||value<0||value>=original)return null;
+    next=value;
+  }
+  next=Math.max(0,Math.round((next+Number.EPSILON)*100)/100);
+  return next<original?{original,price:next,offer}:null;
+}
+function menuPriceDisplay(item,basePrice=null) {
+  const currency=item?.currency||state.settings.currency||'EGP';
+  const normal=basePrice==null?(item?.variants?.length?Math.min(...item.variants.map(v=>Number(v.price))):Number(item?.base_price)):Number(basePrice);
+  const sale=priceAfterOffer(item,normal);
+  if(!sale)return esc(money(normal,currency));
+  return '<span class="moon-price-before">'+esc(money(sale.original,currency))+'</span><strong class="moon-price-after">'+esc(money(sale.price,currency))+'</strong><span class="moon-sale-pill">'+(state.language==='ar'?'خصم':'SALE')+'</span>';
+}
+function itemSaleBadge(item) {
+  const base=item?.variants?.length?Math.min(...item.variants.map(v=>Number(v.price))):Number(item?.base_price);
+  return priceAfterOffer(item,base)?'<span class="moon-sale-badge">'+(state.language==='ar'?'عرض':'SALE')+'</span>':'';
+}
+function menuPromotionsMarkup() {
+  const offers=(state.offers||[]).filter(o=>o.is_published===true&&o.status==='active');
+  if(!offers.length)return '';
+  const ar=state.language==='ar';
+  return '<section class="moon-menu-promotions" aria-label="'+(ar?'عروض MOON':'MOON offers')+'"><div class="moon-menu-promo-heading"><div><span class="eyebrow">'+(ar?'عروض MOON':'MOON OFFERS')+'</span><h2 class="serif">'+(ar?'لحظات مميزة بسعر ألطف':'A little something extra')+'</h2></div><span class="moon-promo-orbit" aria-hidden="true">✳</span></div><div class="moon-menu-promo-grid">'+offers.map(offer=>{
+    const title=localizedContent(offer,'title','title_ar'),description=localizedContent(offer,'description','description_ar');
+    return '<article class="moon-menu-promo"><div class="moon-menu-promo-copy"><small>'+((ar?'عرض MOON مميز':'A MOON SPECIAL'))+'</small><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><div class="moon-menu-promo-bottom">'+(offer.offer_price!=null?'<strong>'+esc(money(offer.offer_price))+'</strong>':'')+'<span>'+(ar?'متوفر الآن':'AVAILABLE NOW')+' ↗</span></div></div>'+(offer.image_url?'<img loading="lazy" src="'+esc(safeImage(offer.image_url))+'" alt="">':'')+'</article>';
+  }).join('')+'</div></section>';
+}
+
 function visibleMenuItems() {
   const query=normalizeMenuSearch(state.menuSearch);
   return state.items.filter(item=>item.is_available!==false &&
     (state.activeCategory==='all'||item.category_slug===state.activeCategory) &&
-    (!query||menuSearchCorpus(item).includes(query)));
+    (!query||menuSearchCorpus(item).includes(query)))
+    .sort((a,b)=>{
+      const aPrice=a.variants?.length?Math.min(...a.variants.map(v=>Number(v.price))):a.base_price;
+      const bPrice=b.variants?.length?Math.min(...b.variants.map(v=>Number(v.price))):b.base_price;
+      return Number(Boolean(priceAfterOffer(b,bPrice)))-Number(Boolean(priceAfterOffer(a,aPrice)));
+    });
 }
 
 const MOON_BOOK_PAGE_SIZE = 5;
@@ -1084,9 +1143,9 @@ function menuBookProduct(item) {
   const description=localizedContent(item,'description','description_ar');
   const tags=(item.tags||[]).slice(0,2).map(tag=>translatedText(tag,state.language)).filter(Boolean);
   return `<button type="button" class="moon-book-item" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(state.language==='ar'?'عرض تفاصيل '+name:'View '+name+' details')}">
-    <span class="moon-book-item-image">${productVisual(item)}</span>
+    <span class="moon-book-item-image">${productVisual(item)}${itemSaleBadge(item)}</span>
     <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
-    <span class="moon-book-item-price">${esc(menuBookPrice(item))}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
+    <span class="moon-book-item-price">${menuPriceDisplay(item)}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
   </button>`;
 }
 function menuBookPageMarkup(page,index,total,settings,pages) {
@@ -1140,8 +1199,8 @@ function menuQuickGrid(items=visibleMenuItems()){
   return `<div class="moon-quick-menu">${groups.map(group=>`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} ${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">${group.items.map(item=>{
     const name=localizedContent(item,'name','name_ar'),description=localizedContent(item,'description','description_ar');
     return `<button type="button" class="moon-quick-product" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc('View '+name+' details')}">
-      <span class="moon-quick-image">${productVisual(item,name)}</span>
-      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${esc(menuBookPrice(item))}<i>DETAILS ↗</i></span></span>
+      <span class="moon-quick-image">${productVisual(item,name)}${itemSaleBadge(item)}</span>
+      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${menuPriceDisplay(item)}<i>DETAILS ↗</i></span></span>
     </button>`;
   }).join('')}</div></section>`).join('')}</div>`;
 }
@@ -1225,13 +1284,11 @@ function turnMenuBook(direction) {
 function productCard(item) {
   const itemName=localizedContent(item,'name','name_ar');
   const itemDescription=localizedContent(item,'description','description_ar');
-  const price=item.variants?.length
-    ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(v=>Number(v.price))))
-    : money(item.base_price,item.currency||state.settings.currency);
+  const price=menuPriceDisplay(item);
   const accessibleName=state.language==='ar'?'عرض تفاصيل '+itemName:'View '+itemName+' details';
   return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}">
-    <span class="product-image">${productVisual(item)}${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
-    <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${esc(price)}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
+    <span class="product-image">${productVisual(item)}${itemSaleBadge(item)}${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
+    <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${price}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
   </button>`;
 }
 function productGrid(items, emptyText='No menu items to show yet.') {
@@ -2026,7 +2083,7 @@ function renderModal() {
           <div class="eyebrow">${esc(categoryName)}</div>
           <h2 class="serif" id="moon-product-title">${esc(itemName)}</h2>
           <p id="moon-product-description">${esc(itemDescription)}</p>
-          <div class="product-modal-price-row"><span class="modal-price">${esc(money(price,item.currency))}</span><small>${state.language==='ar'?'السعر':'PRICE'}</small></div>
+          <div class="product-modal-price-row"><span class="modal-price">${menuPriceDisplay(item,price)}</span><small>${state.language==='ar'?'السعر':'PRICE'}</small></div>
           ${tags.length?`<div class="product-modal-tags"><strong>${labels.tags}</strong><div>${tags.map(tag=>`<span>${esc(translatedText(tag))}</span>`).join('')}</div></div>`:''}
           ${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map((v,index)=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${index===0?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}
           ${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}
@@ -2863,7 +2920,8 @@ document.addEventListener('input', event => {
     const price=event.target.dataset.variantPrice;
     const currency=state.items.find(item=>item.id===state.modal?.id)?.currency||state.settings.currency;
     const modal=$('.product-modal-copy .modal-price');
-    if(modal)modal.textContent=money(price,currency);
+    const item=state.items.find(entry=>entry.id===state.modal?.id);
+    if(modal&&item)modal.innerHTML=menuPriceDisplay(item,price);
   }
   if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
 });
