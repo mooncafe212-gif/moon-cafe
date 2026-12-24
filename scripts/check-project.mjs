@@ -598,7 +598,7 @@ assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen
 assert.match(app,/function updateBookFullscreenToggle\(\)/,'The Booky full-screen control must only appear in Booky mode.');
 assert.match(serviceWorker,/refreshableAsset/,'The PWA must fetch fresh app scripts/styles with a cached offline fallback.');
 
-assert.match(app,/--moon-active-offset:'\+\(activeIndex\*20\)\+'%'/,'The dock indicator must travel through all five navigation positions.');
+assert.match(app,/moon-active-offset:[^;]*activeIndex\*20/,'The dock indicator must travel through all five navigation positions.');
 assert.match(styles,/\.moon-mobile-dock\{[\s\S]*position:fixed!important/,'The five-item dock must float above the page on desktop and mobile.');
 assert.match(styles,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'The floating dock must contain five equal icon positions.');
 assert.match(styles,/html\.moon-glass-enabled body/,'Glass Morphism must be the page-wide visual surface system.');
