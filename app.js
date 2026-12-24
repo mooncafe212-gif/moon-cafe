@@ -1076,6 +1076,7 @@ function activeOfferForItem(item) {
     if(!offer||offer.is_published!==true||offer.status!=='active')continue;
     if(offer.starts_at&&Date.parse(offer.starts_at)>now)continue;
     if(offer.ends_at&&Date.parse(offer.ends_at)<now)continue;
+    if(offer.offer_type==='fixed_price'&&(state.offerItems||[]).filter(entry=>entry.offer_id===offer.id).length!==1)continue;
     if(['percentage','fixed_discount','fixed_price'].includes(offer.offer_type))return offer;
   }
   return null;
@@ -1112,7 +1113,7 @@ function itemSaleBadge(item) {
   return priceAfterOffer(item,base)?'<span class="moon-sale-badge">'+(state.language==='ar'?'عرض':'SALE')+'</span>':'';
 }
 function menuPromotionsMarkup() {
-  const offers=(state.offers||[]).filter(o=>o.is_published===true&&o.status==='active');
+  const offers=liveOffers().filter(o=>o.is_published===true&&o.status==='active');
   if(!offers.length)return '';
   const ar=state.language==='ar';
   return '<section class="moon-menu-promotions" aria-label="'+(ar?'عروض MOON':'MOON offers')+'"><div class="moon-menu-promo-heading"><div><span class="eyebrow">'+(ar?'عروض MOON':'MOON OFFERS')+'</span><h2 class="serif">'+(ar?'لحظات مميزة بسعر ألطف':'A little something extra')+'</h2></div><span class="moon-promo-orbit" aria-hidden="true">✳</span></div><div class="moon-menu-promo-grid">'+offers.map(offer=>{
@@ -1532,6 +1533,7 @@ function render() {
   const app=$('#app');
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
   else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
+  updatePwaInstallButtons();
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
@@ -2087,6 +2089,7 @@ function eventStartLabel(event) {
 }
 function eventStatusLabel(event) {
   const labels=state.language==='ar'?{live:'مباشر الآن',completed:'انتهى',cancelled:'ملغي',scheduled:'قادم'}:{live:'LIVE NOW',completed:'COMPLETED',cancelled:'CANCELLED',scheduled:'UPCOMING'};
+  if(event.status==='scheduled'&&Date.parse(event.starts_at)<Date.now())return labels.completed;
   if(event.status==='live')return labels.live;
   if(event.status==='completed')return labels.completed;
   if(event.status==='cancelled')return labels.cancelled;
