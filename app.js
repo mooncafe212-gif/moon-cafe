@@ -557,17 +557,9 @@ const state = {
   reviews: [], analyticsEvents: [], adminReviews: [], events: [], offerItems: [], insightsLoaded: false, insightsLoading: false
 };
 
-let moonInstallPrompt=null;
-function updatePwaInstallButtons(){
-  const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-  document.querySelectorAll('.moon-pwa-install').forEach(button=>{button.hidden=installed;});
-}
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();moonInstallPrompt=event;updatePwaInstallButtons();});
-window.addEventListener('appinstalled',()=>{moonInstallPrompt=null;updatePwaInstallButtons();toast(state.language==='ar'?'تم تثبيت MOON على جهازك.':'MOON Café has been installed.');});
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(error=>console.warn('MOON offline support could not register:',error)));
 }
-updatePwaInstallButtons();
 let modalReturnFocus = null;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
@@ -815,7 +807,7 @@ function setRoute(route, options={}) {
   if(target!==location.pathname)history.pushState({},'',target);
   const fromRoute=state.route;
   state.route=normalizePath(target);
-  const routeOrder=['/events','/','/menu','/about'];
+  const routeOrder=['/reviews','/events','/','/menu','/about'];
   const fromIndex=routeOrder.indexOf(fromRoute),toIndex=routeOrder.indexOf(state.route);
   document.body.dataset.moonRouteDirection=fromIndex<0||toIndex<0||fromIndex===toIndex?'forward':toIndex<fromIndex?'forward':'back';
   state.modal=null;
@@ -926,15 +918,7 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  const navActive=active==='visit'||active==='about'?'about':active==='reviews'||active==='offers'?'menu':active;
-  const navItems=[
-    {href:'/events',id:'events',icon:'calendar',label:state.language==='ar'?'الفعاليات':'Events'},
-    {href:'/',id:'home',icon:'home',label:state.language==='ar'?'الرئيسية':'Home'},
-    {href:'/menu',id:'menu',icon:'menu',label:state.language==='ar'?'القائمة':'Menu'},
-    {href:'/about',id:'about',icon:'info',label:state.language==='ar'?'معلومات':'Info'}
-  ];
-  const navIndex=Math.max(0,navItems.findIndex(item=>item.id===navActive));
-  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" style="--moon-active-index:'+navIndex+'" aria-label="Main navigation">'+navItems.map(item=>'<a href="'+item.href+'" data-link class="'+(navActive===item.id?'active':'')+'" '+(navActive===item.id?'aria-current="page"':'')+' aria-label="'+item.label+'" title="'+item.label+'">'+moonIcon(item.icon)+'</a>').join('')+'</nav><div class="header-right"><button type="button" class="moon-pwa-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button>'+languageToggle()+'</div></header>';
+  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<div class="header-right">'+languageToggle()+'</div></header>';
 }
 function moonIcon(name){
   const paths={
@@ -942,6 +926,7 @@ function moonIcon(name){
     menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/>',
+    star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
     pin:'<path d="M20 10.2c0 5.1-8 11.3-8 11.3S4 15.3 4 10.2a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     phone:'<path d="M7 3.8 9.5 7l-1.4 2a14 14 0 0 0 6.9 6.9l2-1.4 3.2 2.5-.8 3.1c-.2.7-.9 1.1-1.6 1-8.7-1.2-15-7.5-16.2-16.2-.1-.7.3-1.4 1-1.6Z"/>',
@@ -986,21 +971,25 @@ function footer() {
     <div class="moon-credits" aria-label="MOON credits">
       <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
       <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
-      <span class="moon-credit-developer"><small>DEVELOPED BY</small><a href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Nova Studioz developer team">Nova <i>Studioz</i> <b aria-hidden="true">↗</b></a><strong class="moon-developer-names">Aly Aboelneel &amp; Almuddaththir</strong><span class="moon-developer-role">DEVELOPMENT · ENGINEERING · EXPERIENCE</span></span>
+      <span class="moon-credit-developer"><small>DEVELOPED BY</small><a class="moon-studio-link" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Nova Studioz developer team">Nova <i>Studioz</i> <b aria-hidden="true">↗</b></a><span class="moon-developer-team"><span class="moon-developer-person"><b aria-hidden="true">A</b><span><strong>Aly Aboelneel</strong><small>DEVELOPER</small></span></span><span class="moon-developer-divider" aria-hidden="true"></span><span class="moon-developer-person"><b aria-hidden="true">M</b><span><strong>Almuddaththir</strong><small>DEVELOPER</small></span></span></span><span class="moon-developer-role">ENGINEERING · DESIGN · DIGITAL EXPERIENCE</span></span>
     </div>
   </footer>`;
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
-  const navActive=state.route==='/events'?'events':state.route==='/'?'home':(['/menu','/offers','/reviews'].includes(state.route)?'menu':'about');
+  const navActive=state.route==='/reviews'?'rate-us'
+    :state.route==='/events'?'events'
+    :state.route==='/'?'home'
+    :state.route==='/menu'||state.route==='/offers'?'menu':'info';
   const links=[
+    {href:'/reviews',id:'rate-us',label:state.language==='ar'?'قيّمنا':'Rate Us',icon:'star'},
     {href:'/events',id:'events',label:state.language==='ar'?'الفعاليات':'Events',icon:'calendar'},
     {href:'/',id:'home',label:state.language==='ar'?'الرئيسية':'Home',icon:'home'},
     {href:'/menu',id:'menu',label:state.language==='ar'?'القائمة':'Menu',icon:'menu'},
-    {href:'/about',id:'about',label:state.language==='ar'?'معلومات':'Info',icon:'info'}
+    {href:'/about',id:'info',label:state.language==='ar'?'معلومات':'Info',icon:'info'}
   ];
   const activeIndex=Math.max(0,links.findIndex(link=>link.id===navActive));
-  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
+  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -1386,7 +1375,7 @@ function menuPage() {
   const visible=visibleMenuItems();
   return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section">
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
-    <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div><button type="button" class="moon-pwa-install moon-pwa-menu-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button></div>
+    <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
       ${menuPromotionsMarkup()}${categoryPills()}<div class="moon-menu-rate-link"><a href="/reviews" data-link>${state.language==='ar'?'قيّم زيارتك إلى MOON':'Rate your MOON moment'} ↗</a></div><div class="moon-menu-view-controls"><span class="moon-menu-view-label">${state.language==='ar'?'طريقة العرض':'VIEW MODE'}</span><div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">QUICKY</button><button type="button" data-action="menu-view" data-view="book" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">BOOKY</button><button type="button" class="moon-book-fullscreen-toggle" data-action="book-fullscreen" aria-label="Open Booky full screen" title="Full screen">⛶</button></div></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
     </div>
@@ -1549,7 +1538,6 @@ function render() {
     app.classList.add('moon-route-arrive');
   }
   state._lastRenderedRoute=state.route;
-  updatePwaInstallButtons();
   updateBookFullscreenToggle();
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
@@ -2983,17 +2971,6 @@ document.addEventListener('keydown',event=>{
           book.classList.add('moon-book-fullscreen');
           document.body.classList.add('moon-book-fullscreen-active');
         }
-      }
-    }
-    if(action==='install-pwa') {
-      if(moonInstallPrompt){
-        const prompt=moonInstallPrompt;moonInstallPrompt=null;updatePwaInstallButtons();
-        await prompt.prompt();
-        const choice=await prompt.userChoice;
-        if(choice?.outcome==='accepted')toast(state.language==='ar'?'جاري تثبيت MOON…':'Installing MOON Café…');
-        else updatePwaInstallButtons();
-      }else{
-        toast(state.language==='ar'?'افتح قائمة المتصفح واختر إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق.':'Open your browser menu and choose “Install app” or “Add to Home Screen”.');
       }
     }
     else if(action==='mobile-search') {
