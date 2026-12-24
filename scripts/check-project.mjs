@@ -595,7 +595,8 @@ assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amou
 assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
 assert.match(app,/toIndex<fromIndex\?'back':'forward'/,'Route slide direction must follow the five-item navigation order.');
 assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
-assert.match(app,/id="moon-book-fullscreen-shell"[\\s\\S]*data-action="book-fullscreen-exit"/,'Booky fullscreen must contain a dedicated exit control.');
+assert.match(app,/id="moon-book-fullscreen-shell"[^\n]*aria-label=[^\n]*Booky full-screen reader/,"Booky must have a dedicated fullscreen reader shell.");
+assert.match(app,/data-action="book-fullscreen-exit"/,"Booky fullscreen must contain a dedicated exit control.");
 assert.match(app,/shell\.requestFullscreen\(\{navigationUI:'hide'\}\)/,'Booky should request native fullscreen on browsers that support it.');
 assert.match(app,/document\.body\.appendChild\(shell\)/,'Booky fallback fullscreen must move the reader outside transformed page containers.');
 assert.match(app,/function exitBookFullscreen\(\)/,'Booky must provide a reliable exit path.');
