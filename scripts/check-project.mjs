@@ -591,4 +591,8 @@ assert.doesNotMatch(app,/(?<!\$)\$\([^)]*\)\.forEach\(/,'Do not call forEach on 
 assert.match(app,/function header\(active=''\)[\s\S]*moonIcon\(item\.icon\)/,'Desktop navigation must be icon-only and accessible.');
 assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'Mobile navigation must be icon-only and accessible.');
 
+assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amount must not discount a product to zero.');
+assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
+assert.match(app,/function updateBookFullscreenToggle\(\)/,'The Booky full-screen control must only appear in Booky mode.');
+assert.match(serviceWorker,/refreshableAsset/,'The PWA must fetch fresh app scripts/styles with a cached offline fallback.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, image previews and priority, verified admin deletions, card-free selectable menu modes, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);
