@@ -1319,10 +1319,18 @@ function productGrid(items, emptyText='No menu items to show yet.') {
     ? `<div class="product-grid">${items.map(productCard).join('')}</div>`
     : `<div class="empty-state"><span>◐</span><h3>${state.language==='ar'?'لا توجد أصناف هنا بعد':'Nothing here just yet'}</h3><p>${esc(emptyText)}</p></div>`;
 }
+function updateBookFullscreenToggle() {
+  const button=$('.moon-book-fullscreen-toggle');
+  if(!button)return;
+  const fallback=window.matchMedia('(max-width:760px)').matches?'quick':'book';
+  const view=state.menuPresentation==='quick'||state.menuPresentation==='book'?state.menuPresentation:fallback;
+  button.hidden=view!=='book';
+}
 function updateMenuResults() {
   const visible=visibleMenuItems();
   const results=$('#menu-results');
   if(results){state.menuBookPageIndex=0;results.innerHTML=menuDisplayMarkup(visible);}
+  updateBookFullscreenToggle();
   const count=$('.menu-result-count');
   if(count)count.textContent=state.language==='ar'
     ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
@@ -1534,6 +1542,7 @@ function render() {
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
   else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
   updatePwaInstallButtons();
+  updateBookFullscreenToggle();
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
@@ -2945,6 +2954,12 @@ document.addEventListener('click', async event => {
   if(button.classList.contains('modal-backdrop')&&event.target!==button)return;
   const action=button.dataset.action;
   try {
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&document.body.classList.contains('moon-book-fullscreen-active')){
+    document.querySelector('.moon-book-fullscreen')?.classList.remove('moon-book-fullscreen');
+    document.body.classList.remove('moon-book-fullscreen-active');
+  }
+});
     if(action==='book-fullscreen') {
       const book=document.querySelector('.moon-menu-paper');
       if(!book)return;
