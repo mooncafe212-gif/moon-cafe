@@ -2952,7 +2952,7 @@ document.addEventListener('click', async event => {
       state.menuPresentation=button.dataset.view==='book'?'book':'quick';
       try{localStorage.setItem('moon-menu-view',state.menuPresentation);}catch{}
       updateMenuResults();
-      $('.moon-menu-view-switch [data-view]').forEach(node=>{
+      $$('.moon-menu-view-switch [data-view]').forEach(node=>{
         const selected=node.dataset.view===state.menuPresentation;
         node.classList.toggle('active',selected);
         node.setAttribute('aria-pressed',String(selected));
