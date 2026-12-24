@@ -1385,7 +1385,7 @@ async function enterBookFullscreen(){
   shell.parentNode?.insertBefore(moonBookFullscreenPlaceholder,shell);
   document.body.appendChild(shell);
   shell.classList.add('moon-book-fullscreen-fallback');
-  document.body.classList.add('moon-book-fullscreen-active');
+  document.body.classList.add('moon-book-fullscreen-active','moon-book-fullscreen-fallback-active');
   document.documentElement.classList.add('moon-book-fullscreen-open');
   requestAnimationFrame(()=>window.scrollTo(0,0));
 }
@@ -1402,14 +1402,16 @@ async function exitBookFullscreen(){
     }
     moonBookFullscreenPlaceholder=null;
   }
-  document.body.classList.remove('moon-book-fullscreen-active');
+  document.body.classList.remove('moon-book-fullscreen-active','moon-book-fullscreen-fallback-active');
   document.documentElement.classList.remove('moon-book-fullscreen-open');
   updateBookFullscreenToggle();
 }
 document.addEventListener('fullscreenchange',()=>{
   const active=Boolean(document.fullscreenElement?.id==='moon-book-fullscreen-shell');
-  document.body.classList.toggle('moon-book-fullscreen-active',active||Boolean(document.querySelector('.moon-book-fullscreen-fallback')));
-  document.documentElement.classList.toggle('moon-book-fullscreen-open',active||Boolean(document.querySelector('.moon-book-fullscreen-fallback')));
+  const fallback=Boolean(document.querySelector('.moon-book-fullscreen-fallback'));
+  document.body.classList.toggle('moon-book-fullscreen-active',active||fallback);
+  document.body.classList.toggle('moon-book-fullscreen-fallback-active',fallback);
+  document.documentElement.classList.toggle('moon-book-fullscreen-open',active||fallback);
   updateBookFullscreenToggle();
 });
 function updateMenuResults() {
