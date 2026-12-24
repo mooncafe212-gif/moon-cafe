@@ -1,0 +1,31 @@
+name: Supabase activity check
+
+on:
+  schedule:
+    - cron: "17 6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-activity-check
+  cancel-in-progress: false
+
+jobs:
+  read-only-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://owooymrhddehjgpegwqu.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DoNG2Q4h4FM46IzFnnRppA_Z0b5Tv9j
+    steps:
+      - name: Verify public database endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          for table in site_settings_public menu_categories menu_items offers events; do
+            echo "Checking $table"
+            curl --fail --silent --show-error --retry 2 --retry-delay 3               "$SUPABASE_URL/rest/v1/$table?select=*&limit=1"               -H "apikey: $SUPABASE_ANON_KEY"               -H "Accept: application/json"               -o /dev/null
+          done
+          echo "Supabase public read checks completed successfully."
