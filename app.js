@@ -2053,6 +2053,78 @@ function adminAccess() {
   const roleCards=owner?`<section class="admin-card"><div class="admin-card-head"><div><h2>Custom ranks</h2><p>Built-in Owner, Manager and Worker ranks are protected.</p></div></div><div class="moon-role-editor-list">${customRoles.map(role=>`<form class="moon-role-edit-form staff-role-edit-form" data-slug="${esc(role.slug)}"><div class="moon-role-editor-head"><strong>${esc(role.label)}</strong><span class="moon-rank-pill">${esc(role.slug)} · ${role.rank}</span><button type="button" class="confirm-delete" data-action="delete-staff-role" data-slug="${esc(role.slug)}">DELETE</button></div><div class="form-grid"><div class="field"><label>DISPLAY NAME</label><input name="label" value="${esc(role.label)}" maxlength="40" required></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="${esc(role.rank)}" required></div></div><div class="moon-permission-grid">${staffPermissionChoices(role.permissions||[])}</div><div class="form-actions"><button type="submit" class="button secondary small">SAVE PERMISSIONS</button></div></form>`).join('')||'<p class="moon-permission-empty">No custom ranks yet. Create one above.</p>'}</div></section>`:'';
   return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Build the MOON team around clear, least-privilege access.</p></div><span class="status">Owner → Custom ranks → Team</span></div>${roleEditor}${inviteCard}<section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Higher ranks manage only staff below them. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section>${roleCards}<section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
+
+function eventStartLabel(event) {
+  const date=new Date(event.starts_at);
+  if(Number.isNaN(date.getTime()))return '';
+  return new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{
+    weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',
+    timeZone:event.timezone||'Africa/Cairo'
+  }).format(date);
+}
+function eventStatusLabel(event) {
+  const labels=state.language==='ar'?{live:'مباشر الآن',completed:'انتهى',cancelled:'ملغي',scheduled:'قادم'}:{live:'LIVE NOW',completed:'COMPLETED',cancelled:'CANCELLED',scheduled:'UPCOMING'};
+  if(event.status==='live')return labels.live;
+  if(event.status==='completed')return labels.completed;
+  if(event.status==='cancelled')return labels.cancelled;
+  return labels.scheduled;
+}
+function eventsPage() {
+  const ar=state.language==='ar';
+  const events=(state.events||[]).filter(event=>event.is_published===true&&event.status!=='cancelled');
+  const upcoming=events.filter(event=>event.status==='scheduled'&&Date.parse(event.starts_at)>=Date.now());
+  const live=events.filter(event=>event.status==='live');
+  const finished=events.filter(event=>event.status==='completed'||(event.status==='scheduled'&&Date.parse(event.starts_at)<Date.now()));
+  const ordered=[...live,...upcoming,...finished];
+  return `${header('events')}${sampleNotice()}<main class="moon-events-page"><section class="moon-events-hero"><span class="eyebrow">${ar?'لحظات MOON القادمة':'MORE THAN A COFFEE BREAK'}</span><h1 class="serif">${ar?'ليلتك لها موعد.':'Make a night of it.'}</h1><p>${ar?'تابع المباريات والفعاليات الخاصة القادمة في MOON.':'Match nights, special screenings and little moments worth sharing — all happening at MOON.'}</p></section><section class="moon-events-list-section"><div class="moon-events-section-head"><div><span class="eyebrow">${ar?'على جدولنا':'ON THE CALENDAR'}</span><h2 class="serif">${ar?'الفعاليات والمباريات':'Events & match nights'}</h2></div><span>${new Intl.NumberFormat(ar?'ar-EG':'en-EG').format(ordered.length)} ${ar?'فعاليات':'EVENTS'}</span></div>${ordered.length?'<div class="moon-event-grid">'+ordered.map(event=>{
+    const title=localizedContent(event,'title','title_ar');
+    const description=localizedContent(event,'description','description_ar');
+    const home=localizedContent(event,'home_team','home_team_ar'),away=localizedContent(event,'away_team','away_team_ar');
+    const isMatch=event.event_type==='match';
+    const homeLogo=event.home_logo_url?safeImage(event.home_logo_url):'';
+    const awayLogo=event.away_logo_url?safeImage(event.away_logo_url):'';
+    return '<article class="moon-event-card '+(event.status==='live'?'is-live':'')+'"><div class="moon-event-card-top"><span class="moon-event-status">'+esc(eventStatusLabel(event))+'</span><span>'+esc(isMatch?(ar?'مباراة':'MATCH NIGHT'):(ar?'فعالية':'SPECIAL EVENT'))+'</span></div>'+(isMatch?'<div class="moon-event-matchup"><div class="moon-event-team">'+(homeLogo?'<img loading="lazy" src="'+esc(homeLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(home.slice(0,1))+'</span>')+'<strong>'+esc(home)+'</strong></div><span class="moon-event-vs">VS</span><div class="moon-event-team">'+(awayLogo?'<img loading="lazy" src="'+esc(awayLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(away.slice(0,1))+'</span>')+'<strong>'+esc(away)+'</strong></div></div>':'<div class="moon-event-art">'+(event.poster_url?'<img loading="lazy" src="'+esc(safeImage(event.poster_url))+'" alt="">':'<span>✳</span>')+'</div>')+'<div class="moon-event-copy"><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><div class="moon-event-meta"><span>◷ '+esc(eventStartLabel(event))+'</span>'+(event.location?'<span>⌖ '+esc(event.location)+'</span>':'')+'</div></div></article>';
+  }).join('')+'</div>':'<div class="moon-events-empty"><span>◷</span><h3>${ar?'لا توجد فعاليات معلنة حاليًا':'Nothing on the calendar just yet.'}</h3><p>${ar?'تابعنا قريبًا لمعرفة الفعاليات والمباريات القادمة.':'We’ll share upcoming match nights and special café events here.'}</p></div>'}</section></main>${footer()}`;
+}
+function adminEvents() {
+  const events=state.events||[];
+  const canEdit=hasPermission('events.edit');
+  return '<div class="admin-welcome"><div><span class="eyebrow">MOON COMMUNITY</span><h1>Events & match nights</h1><p>Schedule fixtures, screenings and special café events in English and Arabic.</p></div>'+(canEdit?'<button class="button" data-action="new-event">+ CREATE EVENT</button>':'')+'</div><section class="admin-card"><div class="admin-card-head"><div><h2>Event calendar</h2><p>'+events.length+' events · Published events appear in the public Events page.</p></div></div><div class="admin-list">'+events.map(event=>'<div class="admin-list-row"><div class="moon-admin-event-date"><strong>'+esc(new Date(event.starts_at).toLocaleDateString('en-EG',{day:'2-digit',month:'short'}))+'</strong><small>'+esc(new Date(event.starts_at).toLocaleTimeString('en-EG',{hour:'numeric',minute:'2-digit'}))+'</small></div><div class="moon-admin-event-info"><h3>'+esc(localizedContent(event,'title','title_ar'))+'</h3><p>'+esc(event.event_type==='match'?(event.home_team+' vs '+event.away_team):event.event_type)+' · '+esc(eventStatusLabel(event))+'</p><small>'+(event.is_published?'<span class="status">Published</span>':'<span class="status draft">Draft</span>')+'</small></div>'+(canEdit?'<div class="form-actions"><button class="button ghost small" data-action="edit-event" data-id="'+esc(event.id)+'">EDIT</button><button class="confirm-delete" data-action="delete-event" data-id="'+esc(event.id)+'">DELETE</button></div>':'')+'</div>').join('')||'<p>No events yet. Create your first match night or special café event.</p>'+'</div></section>';
+}
+function renderEventForm(event) {
+  const e={title:'',title_ar:'',description:'',description_ar:'',event_type:'match',home_team:'',home_team_ar:'',away_team:'',away_team_ar:'',home_logo_url:'',away_logo_url:'',poster_url:'',starts_at:'',ends_at:'',timezone:'Africa/Cairo',location:'',status:'scheduled',is_featured:false,is_published:false,...(event||{})};
+  return '<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal moon-event-editor" role="dialog" aria-modal="true" aria-label="Event editor" data-stop-close><div class="modal-heading"><div><div class="eyebrow">MOON EVENTS</div><h2 class="serif">'+(event?'Edit event':'Create event')+'</h2><p>Schedule the experience. Team logos and all text support Arabic.</p></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="event-form" data-id="'+esc(e.id||'')+'"><div class="form-grid"><div class="field"><label>EVENT TITLE</label><input name="title" required maxlength="140" value="'+esc(e.title)+'"></div><div class="field"><label>EVENT TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="'+esc(e.title_ar)+'"></div><div class="field"><label>EVENT TYPE</label><select name="event_type">'+[['match','Match'],['screening','Screening'],['special','Special event'],['other','Other']].map(([v,l])=>'<option value="'+v+'" '+(e.event_type===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div><div class="field"><label>STATUS</label><select name="status">'+[['scheduled','Scheduled'],['live','Live now'],['completed','Completed'],['cancelled','Cancelled']].map(([v,l])=>'<option value="'+v+'" '+(e.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" maxlength="2000">'+esc(e.description)+'</textarea></div><div class="field full"><label>DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar" maxlength="2000">'+esc(e.description_ar)+'</textarea></div><div class="field"><label>HOME TEAM</label><input name="home_team" value="'+esc(e.home_team)+'"></div><div class="field"><label>HOME TEAM · ARABIC</label><input name="home_team_ar" dir="rtl" lang="ar" value="'+esc(e.home_team_ar)+'"></div><div class="field"><label>AWAY TEAM</label><input name="away_team" value="'+esc(e.away_team)+'"></div><div class="field"><label>AWAY TEAM · ARABIC</label><input name="away_team_ar" dir="rtl" lang="ar" value="'+esc(e.away_team_ar)+'"></div><div class="field"><label>HOME TEAM LOGO URL</label><input name="home_logo_url" type="url" value="'+esc(e.home_logo_url)+'" placeholder="https://…"></div><div class="field"><label>AWAY TEAM LOGO URL</label><input name="away_logo_url" type="url" value="'+esc(e.away_logo_url)+'" placeholder="https://…"></div><div class="field full"><label>EVENT POSTER / IMAGE URL</label><input name="poster_url" type="url" value="'+esc(e.poster_url)+'" placeholder="https://…"></div><div class="field"><label>STARTS AT · CAIRO TIME</label><input name="starts_at" type="datetime-local" required value="'+esc(toLocalDateTime(e.starts_at))+'"></div><div class="field"><label>ENDS AT · OPTIONAL</label><input name="ends_at" type="datetime-local" value="'+esc(toLocalDateTime(e.ends_at))+'"></div><div class="field"><label>TIMEZONE</label><input name="timezone" required value="'+esc(e.timezone||'Africa/Cairo')+'"></div><div class="field"><label>LOCATION</label><input name="location" value="'+esc(e.location)+'" placeholder="MOON Café"></div></div><div class="form-checks"><label><input type="checkbox" name="is_featured" '+(e.is_featured?'checked':'')+'> Feature this event</label><label><input type="checkbox" name="is_published" '+(e.is_published?'checked':'')+'> Publish event</label></div><div class="form-actions"><button type="button" class="button secondary" data-action="close-modal">CANCEL</button><button type="submit" class="button">SAVE EVENT ↗</button></div><p id="event-form-error" class="error-text" role="status"></p></form></section></div>';
+}
+async function saveEvent(form) {
+  const id=form.dataset.id||null;
+  const title=fieldVal(form,'title'),event_type=fieldVal(form,'event_type'),startValue=fieldVal(form,'starts_at'),endValue=fieldVal(form,'ends_at');
+  if(!title||!startValue)throw new Error('Add an event title and start time.');
+  const starts_at=new Date(startValue).toISOString(),ends_at=endValue?new Date(endValue).toISOString():null;
+  if(ends_at&&Date.parse(ends_at)<Date.parse(starts_at))throw new Error('Event end must be after the start.');
+  const home_team=fieldVal(form,'home_team'),away_team=fieldVal(form,'away_team');
+  if(event_type==='match'&&(!home_team||!away_team))throw new Error('Add both teams for a match.');
+  const payload={
+    title,title_ar:fieldVal(form,'title_ar'),description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),
+    event_type,home_team,home_team_ar:fieldVal(form,'home_team_ar'),away_team,away_team_ar:fieldVal(form,'away_team_ar'),
+    home_logo_url:fieldVal(form,'home_logo_url'),away_logo_url:fieldVal(form,'away_logo_url'),poster_url:fieldVal(form,'poster_url'),
+    starts_at,ends_at,timezone:fieldVal(form,'timezone')||'Africa/Cairo',location:fieldVal(form,'location'),
+    status:fieldVal(form,'status'),is_featured:checked(form,'is_featured'),is_published:checked(form,'is_published'),
+    updated_at:new Date().toISOString(),sort_order:id?(state.events.find(e=>e.id===id)?.sort_order||0):state.events.length+1
+  };
+  const query=id?client.from('events').update(payload).eq('id',id).select().single():client.from('events').insert({...payload,created_by:state.session.user.id}).select().single();
+  const {data,error}=await query;if(error)throw error;
+  await audit(id?'update':'create','event',data.id,(id?'Updated':'Created')+' event: '+title);
+  state.modal=null;form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Event saved.');await loadAdminData();
+}
+async function deleteEvent(id) {
+  const event=state.events.find(entry=>entry.id===id);
+  if(!event)throw new Error('This event is no longer available. Refresh and try again.');
+  if(!confirm('Delete event “'+event.title+'”? This cannot be undone.'))return;
+  const {error}=await client.from('events').delete().eq('id',id);if(error)throw error;
+  await audit('delete','event',id,'Deleted event: '+event.title);
+  state.events=state.events.filter(entry=>entry.id!==id);toast('Event deleted.');renderPreservingViewport();
+}
+
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
   switch(section) {
@@ -2107,6 +2179,7 @@ function renderModal() {
     </section></div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
+  else if (state.modal.type==='event-form') html=renderEventForm(state.modal.event);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
   else if (state.modal.type==='promo-code-form') html=renderPromoCodeForm(state.modal.promoCode);
   else if (state.modal.type==='tour') html=renderTourMarkup();
@@ -2265,7 +2338,9 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
       canEditMenu?client.from('menu_categories').select('*').order('sort_order'):client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
       canEditMenu?client.from('menu_items').select('*').order('sort_order'):client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
       canEditOffers?client.from('offers').select('*').order('sort_order'):client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-      canEditTour?client.from('tour_steps').select('*').order('sort_order'):client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+      canEditTour?client.from('tour_steps').select('*').order('sort_order'):client.from('tour_steps').select('*').eq('is_published',true).order('sort_order'),
+      canEditOffers?client.from('offer_items').select('*'):client.from('offer_items').select('offer_id,menu_item_id'),
+      hasPermission('events.edit')?client.from('events').select('*').order('starts_at').order('sort_order'):client.from('events').select('*').eq('is_published',true).order('starts_at').order('sort_order')
     ]);
     const firstError=requests.find(result=>result.error)?.error;
     if(firstError)throw firstError;
@@ -2282,6 +2357,8 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
     state.items=databaseItems.map(item=>({...item,sales_count:Number(item.sales_count)||0,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=requests[4].data||[];
     state.tourSteps=requests[5].data||[];
+    state.offerItems=requests[6].data||[];
+    state.events=requests[7].data||[];
     state.sampleMode=false;state.connected=true;success=true;
     if(hasPermission('codes.edit'))await loadPromoCodes(false);else state.promoCodes=[];
     if(hasAnyPermission(['analytics.view','reviews.moderate'])&&state.adminSection==='insights')await loadAdminInsights();
@@ -2893,6 +2970,9 @@ document.addEventListener('click', async event => {
     else if(action==='edit-item') { state.modal={type:'item-form',item:state.items.find(i=>i.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-item') await deleteItem(button.dataset.id);
     else if(action==='add-category') await addCategory();
+    else if(action==='new-event') { state.modal={type:'event-form',event:null};renderModal(); }
+    else if(action==='edit-event') { state.modal={type:'event-form',event:state.events.find(entry=>entry.id===button.dataset.id)};renderModal(); }
+    else if(action==='delete-event') await deleteEvent(button.dataset.id);
     else if(action==='new-offer') { state.modal={type:'offer-form',offer:null};renderModal(); }
     else if(action==='edit-offer') { state.modal={type:'offer-form',offer:state.offers.find(o=>o.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-offer') await deleteOffer(button.dataset.id);
@@ -3013,6 +3093,14 @@ document.addEventListener('submit', async event => {
       if(submit){submit.disabled=false;submit.textContent=originalLabel;}
       toast(message,'error');
     }
+    return;
+  }
+  if(form.id==='event-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    const msg=$('#event-form-error');
+    try{await saveEvent(form);}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save event.';if(submit)submit.disabled=false;toast(error.message||'Unable to save event.','error');}
     return;
   }
   if(form.id==='offer-form'){
