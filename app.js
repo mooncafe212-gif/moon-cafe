@@ -1540,8 +1540,15 @@ function render() {
   applyBranding();
   document.body.dataset.moonRoute=state.route;
   const app=$('#app');
+  const previousRoute=state._lastRenderedRoute||null;
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
   else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
+  if(!state.route.startsWith('/moon-control')&&previousRoute!==state.route&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    app.classList.remove('moon-route-arrive');
+    void app.offsetWidth;
+    app.classList.add('moon-route-arrive');
+  }
+  state._lastRenderedRoute=state.route;
   updatePwaInstallButtons();
   updateBookFullscreenToggle();
   if (state.modal) renderModal();
