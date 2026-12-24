@@ -1094,6 +1094,7 @@ function priceAfterOffer(item,basePrice) {
     if(!Number.isFinite(value)||value<=0)return null;
     next=original-value;
   }else if(offer.offer_type==='fixed_price'){
+    if(offer.offer_price==null||offer.offer_price==='')return null;
     const value=Number(offer.offer_price);
     if(!Number.isFinite(value)||value<0||value>=original)return null;
     next=value;
