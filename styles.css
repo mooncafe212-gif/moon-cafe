@@ -6150,3 +6150,29 @@ html.moon-glass-enabled .site-footer{
   border-top:1px solid var(--moon-glass-stroke);
 }
 html.moon-glass-enabled .site-footer :is(p,small,a,strong,span){color:inherit}
+
+
+/* Book paper and ink are derived from the active MOON palette in both Glass ON and OFF modes. */
+.moon-menu-book .moon-book-page{
+  color:var(--menu-paper-ink,var(--ink));
+  background:
+    radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 50%),
+    linear-gradient(145deg,color-mix(in srgb,var(--menu-paper-bg,var(--paper)) 96%,white),var(--menu-paper-bg,var(--paper)));
+  border-color:color-mix(in srgb,var(--menu-paper-ink,var(--ink)) 17%,transparent);
+  box-shadow:inset 0 0 34px color-mix(in srgb,var(--accent) 4%,transparent);
+}
+.moon-menu-book .moon-book-page :is(h2,strong,.moon-book-item-copy strong){color:var(--menu-paper-ink,var(--ink))}
+.moon-menu-book .moon-book-page :is(p,small,.moon-book-page-kicker,.moon-book-page-footer,.moon-book-item-copy small){color:var(--menu-paper-muted,var(--muted))}
+.moon-menu-book .moon-book-page :is(.moon-book-overline,.moon-book-heading-rule,.moon-book-moon,.moon-book-item-price){color:var(--accent)}
+.moon-menu-book .moon-book-stage{
+  background:
+    radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 22%,transparent),transparent 64%),
+    linear-gradient(145deg,color-mix(in srgb,var(--paper-2) 88%,var(--ink)),color-mix(in srgb,var(--paper) 84%,var(--ink)));
+  border-color:color-mix(in srgb,var(--accent) 26%,transparent);
+}
+#moon-public-dock-root .moon-nav-indicator{top:0}
+@media(max-width:760px){#moon-public-dock-root .moon-nav-indicator{top:0}}
+@media(max-width:760px){
+  .moon-book-fullscreen-shell:fullscreen .moon-book-spread:after,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-spread:after{display:none}
+}
