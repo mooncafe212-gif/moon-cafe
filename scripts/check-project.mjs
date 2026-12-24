@@ -194,10 +194,9 @@ assert.match(app, /moon-menu-paper/, 'The public menu must render as a printed-p
 assert.match(app, /moon-home-page/, 'The homepage must have its own layout scope.');
 assert.match(app, /moon-offers-page/, 'The offers page must have its own layout scope.');
 assert.match(app, /function aboutPage\(/, 'The mobile and desktop navigation must resolve to a real About page.');
-assert.match(app, /href:\'\/\',label:\'Home\'/, 'The mobile dock must include a Home shortcut.');
-assert.match(app, /href:\'\/menu\',label:\'Menu\'/, 'The mobile dock must include a Menu shortcut.');
-assert.match(app, /href:\'\/offers\',label:\'Offers\'/, 'The mobile dock must include an Offers shortcut.');
-assert.match(app, /href:\'\/about\',label:\'About\'/, 'The mobile dock must include an About shortcut.');
+assert.match(app, /function mobileBottomNavigation\(\)[\\s\\S]*href:\'\/events\'[\\s\\S]*href:\'\/'[\\s\\S]*href:\'\/menu\'[\\s\\S]*href:\'\/about\'/, 'The mobile dock must include Events, Home, Menu and Info in order.');
+assert.match(app, /function mobileBottomNavigation\(\)[\\s\\S]*moonIcon\(link\.icon\)/, 'Mobile navigation must use icon-only controls.');
+assert.match(app, /Rate your MOON moment/, 'Rate Us must be available from inside the Menu.');
 assert.match(app, /case '\/about': return aboutPage\(\)/, 'The About shortcut must resolve to the About page.');
 assert.match(app, /moon-visit-page/, 'The visit page must have its own layout scope.');
 assert.match(app, /data-moon-print-menu/, 'The paper menu must include a print action.');
