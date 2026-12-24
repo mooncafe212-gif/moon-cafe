@@ -560,7 +560,7 @@ const state = {
 let moonInstallPrompt=null;
 function updatePwaInstallButtons(){
   const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-  document.querySelectorAll('.moon-pwa-install').forEach(button=>{button.hidden=installed||!moonInstallPrompt;});
+  document.querySelectorAll('.moon-pwa-install').forEach(button=>{button.hidden=installed;});
 }
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();moonInstallPrompt=event;updatePwaInstallButtons();});
 window.addEventListener('appinstalled',()=>{moonInstallPrompt=null;updatePwaInstallButtons();toast(state.language==='ar'?'تم تثبيت MOON على جهازك.':'MOON Café has been installed.');});
@@ -2932,7 +2932,7 @@ document.addEventListener('click', async event => {
         await prompt.prompt();
         const choice=await prompt.userChoice;
         if(choice?.outcome==='accepted')toast(state.language==='ar'?'جاري تثبيت MOON…':'Installing MOON Café…');
-        else {moonInstallPrompt=prompt;updatePwaInstallButtons();}
+        else updatePwaInstallButtons();
       }else{
         toast(state.language==='ar'?'افتح قائمة المتصفح واختر إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق.':'Open your browser menu and choose “Install app” or “Add to Home Screen”.');
       }
