@@ -1636,11 +1636,6 @@ function render() {
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
   else app.innerHTML=renderPublic();
   syncPublicNavigationDock();
-  if(!state.route.startsWith('/moon-control')&&previousRoute!==state.route&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    app.classList.remove('moon-route-arrive');
-    void app.offsetWidth;
-    app.classList.add('moon-route-arrive');
-  }
   state._lastRenderedRoute=state.route;
   updateBookFullscreenToggle();
   if (state.modal) renderModal();
@@ -3401,7 +3396,9 @@ async function boot() {
   await dismissMoonBootLoader();
   render();
   if(publicLoad)void publicLoad.then(()=>{
-    if(state.route===initialRoute&&!state.route.startsWith('/moon-control'))renderPreservingViewport();
+    // Live catalogue results may finish after a visitor has already changed routes.
+    // Refresh whichever public page is currently visible without showing a loader.
+    if(!state.route.startsWith('/moon-control'))renderPreservingViewport();
   });
   if(!adminRoute)trackSiteEvent('page_view',state.route);
   if(client) client.auth.onAuthStateChange((_event,session)=>{
