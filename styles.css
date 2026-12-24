@@ -5647,3 +5647,477 @@ html.moon-glass-enabled body{
   .moon-developer-team{gap:4px}
   .moon-developer-role{letter-spacing:.07em}
 }
+
+
+/* MOON Liquid Glass refinement — inspired by Apple's material hierarchy, interpreted through MOON colours. */
+/* Content keeps calm, theme-aware surfaces. Glass is reserved for the floating functional layer. */
+:root.moon-glass-enabled{
+  --moon-glass-fill:color-mix(in srgb,var(--paper) 72%,transparent);
+  --moon-glass-fill-solid:color-mix(in srgb,var(--paper) 90%,var(--accent) 10%);
+  --moon-glass-stroke:color-mix(in srgb,var(--ink) 16%,transparent);
+  --moon-glass-highlight:rgba(255,255,255,.58);
+  --moon-glass-shadow:0 18px 48px color-mix(in srgb,var(--ink) 15%,transparent),inset 0 1px var(--moon-glass-highlight);
+}
+html.moon-glass-enabled body{
+  background:
+    radial-gradient(ellipse at 8% 3%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 42%),
+    radial-gradient(ellipse at 95% 40%,color-mix(in srgb,var(--olive) 10%,transparent),transparent 38%),
+    var(--paper);
+  color:var(--ink);
+  font-family:Inter,"Noto Sans Arabic",sans-serif;
+}
+html.moon-glass-enabled :is(h1,h2,h3,.serif){
+  color:var(--ink);
+  font-family:"Playfair Display","Noto Naskh Arabic",Georgia,serif;
+  text-rendering:optimizeLegibility;
+}
+html.moon-glass-enabled :is(p,small,label,input,textarea,select,button){
+  color:inherit;
+}
+html.moon-glass-enabled :is(.product-card,.product-info,.moon-quick-product,.moon-quick-copy,
+  .moon-book-page,.moon-book-item,.moon-menu-promo,.offer-card,.moon-event-card,
+  .moon-about-detail-card,.moon-review-card,.admin-card,.metric-card,.admin-welcome,
+  .admin-list-row,.settings-preview){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  background:var(--moon-glass-fill-solid);
+  border-color:var(--moon-glass-stroke);
+  box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 5%,transparent);
+}
+html.moon-glass-enabled :is(.product-card,.moon-quick-product,.moon-book-item,.moon-event-card,.admin-card){
+  border-radius:16px;
+}
+html.moon-glass-enabled :is(.product-card,.moon-event-card,.admin-card,.moon-review-card){
+  color:var(--ink);
+}
+html.moon-glass-enabled :is(.product-description,.moon-book-item-copy small,.moon-event-copy p,.admin-card p){
+  color:var(--muted);
+}
+html.moon-glass-disabled body{background:var(--paper);color:var(--ink)}
+html.moon-glass-disabled .moon-mobile-dock{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--paper-2)!important}
+
+/* The dock is mounted directly under body (not inside #app's route animation transform).
+   This keeps it truly viewport-fixed in Brave, Chrome, Safari and Firefox. */
+#moon-public-dock-root.moon-mobile-dock{
+  display:grid!important;
+  position:fixed!important;
+  z-index:1200!important;
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
+  width:min(550px,calc(100vw - 36px))!important;
+  min-height:76px!important;
+  padding:7px 9px!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:4px!important;
+  align-items:stretch!important;
+  transform:translate3d(-50%,0,0)!important;
+  direction:ltr!important;
+  isolation:isolate;
+  overflow:hidden!important;
+  border:1px solid color-mix(in srgb,var(--ink) 15%,transparent)!important;
+  border-radius:25px!important;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.04) 42%,rgba(255,255,255,.12)),
+    color-mix(in srgb,var(--paper) 60%,transparent)!important;
+  color:var(--ink)!important;
+  box-shadow:0 20px 56px color-mix(in srgb,var(--ink) 22%,transparent),inset 0 1px rgba(255,255,255,.65),inset 0 -1px rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(185%) contrast(105%)!important;
+  backdrop-filter:blur(32px) saturate(185%) contrast(105%)!important;
+  contain:layout paint;
+  isolation:isolate;
+}
+#moon-public-dock-root:after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:1px 9% auto;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);
+  pointer-events:none;
+}
+#moon-public-dock-root .moon-nav-indicator{
+  position:absolute;
+  z-index:0;
+  top:7px;
+  left:0;
+  height:60px;
+  width:0;
+  border:1px solid color-mix(in srgb,var(--accent) 39%,transparent);
+  border-radius:18px;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.10)),
+    color-mix(in srgb,var(--accent) 18%,var(--paper));
+  box-shadow:inset 0 1px rgba(255,255,255,.62),0 6px 18px color-mix(in srgb,var(--accent) 16%,transparent);
+  transition:transform .42s cubic-bezier(.2,.8,.2,1),width .24s ease,height .24s ease;
+  pointer-events:none;
+}
+#moon-public-dock-root a{
+  position:relative;
+  z-index:1;
+  min-width:0;
+  min-height:60px;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:17px;
+  background:transparent!important;
+  color:color-mix(in srgb,var(--ink) 70%,transparent)!important;
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+  transition:color .2s ease,transform .2s ease;
+}
+#moon-public-dock-root a span{
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  color:inherit;
+}
+#moon-public-dock-root a span svg{
+  display:block;
+  width:23px;
+  height:23px;
+  stroke:currentColor;
+  stroke-width:1.8;
+}
+#moon-public-dock-root a.active{
+  color:var(--accent)!important;
+  transform:translateY(-1px);
+}
+#moon-public-dock-root a:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#moon-public-dock-root[hidden]{display:none!important}
+body.moon-book-fullscreen-active #moon-public-dock-root{display:none!important}
+body:has(.modal-root) #moon-public-dock-root{z-index:850}
+@media(max-width:760px){
+  #moon-public-dock-root.moon-mobile-dock{
+    width:calc(100vw - 24px)!important;
+    max-width:490px!important;
+    min-height:68px!important;
+    bottom:calc(9px + env(safe-area-inset-bottom,0px))!important;
+    padding:5px 7px!important;
+    border-radius:22px!important;
+  }
+  #moon-public-dock-root .moon-nav-indicator{
+    top:5px;
+    height:56px;
+    border-radius:17px;
+  }
+  #moon-public-dock-root a{min-height:56px}
+  #moon-public-dock-root a span{width:27px;height:27px}
+  #moon-public-dock-root a span svg{width:22px;height:22px}
+}
+@media(max-width:360px){
+  #moon-public-dock-root.moon-mobile-dock{width:calc(100vw - 16px)!important;padding-inline:4px!important;gap:2px!important}
+  #moon-public-dock-root a span svg{width:20px;height:20px}
+}
+#app{padding-bottom:0!important}
+body:not([data-moon-route^="/moon-control"]) .site-footer{padding-bottom:122px}
+@media(min-width:761px){
+  #moon-public-dock-root.moon-mobile-dock{width:min(550px,calc(100vw - 36px))!important;min-height:76px!important}
+  #moon-public-dock-root .moon-nav-indicator{top:7px;height:60px}
+}
+@media(max-width:760px){
+  body:not([data-moon-route^="/moon-control"]) .site-footer{padding-bottom:120px}
+}
+
+/* Theme-aware Liquid Glass controls: a single coherent floating layer, not blur on every card. */
+html.moon-glass-enabled .site-header{
+  position:relative;
+  z-index:20;
+  border-bottom:1px solid var(--moon-glass-stroke);
+  background:linear-gradient(135deg,rgba(255,255,255,.30),rgba(255,255,255,.04)),color-mix(in srgb,var(--paper) 62%,transparent);
+  box-shadow:0 8px 30px color-mix(in srgb,var(--ink) 7%,transparent),inset 0 1px rgba(255,255,255,.4);
+  -webkit-backdrop-filter:blur(26px) saturate(175%);
+  backdrop-filter:blur(26px) saturate(175%);
+}
+html.moon-glass-enabled .site-header :is(a,button,.brand-name,.brand-sub){color:var(--ink)}
+html.moon-glass-enabled .site-header .language-toggle,
+html.moon-glass-enabled .moon-menu-view-switch,
+html.moon-glass-enabled .moon-palette-mode,
+html.moon-glass-enabled .moon-glass-toggle,
+html.moon-glass-enabled .moon-palette-presets button,
+html.moon-glass-enabled .moon-book-page-controls button,
+html.moon-glass-enabled .moon-book-fullscreen-toggle,
+html.moon-glass-enabled .moon-book-exit,
+html.moon-glass-enabled .moon-menu-rate-link a,
+html.moon-glass-enabled .search-wrap{
+  border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);
+  background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.07)),color-mix(in srgb,var(--paper) 64%,transparent);
+  color:var(--ink);
+  box-shadow:inset 0 1px rgba(255,255,255,.56),0 6px 18px color-mix(in srgb,var(--ink) 8%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(175%);
+  backdrop-filter:blur(22px) saturate(175%);
+}
+html.moon-glass-enabled :is(.moon-book-toolbar,.moon-book-chapters,.moon-book-print,.category-pills){
+  color:var(--ink);
+}
+html.moon-glass-enabled .moon-menu-view-switch button.active,
+html.moon-glass-enabled .moon-palette-presets button[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--accent) 20%,var(--paper));
+  color:var(--ink);
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);
+}
+html.moon-glass-enabled .moon-book-chapter{
+  border-color:color-mix(in srgb,var(--ink) 17%,transparent);
+  background:color-mix(in srgb,var(--paper) 76%,transparent);
+  color:var(--ink);
+}
+html.moon-glass-enabled .moon-book-chapter:hover,
+html.moon-glass-enabled .moon-book-chapter:focus-visible{
+  background:color-mix(in srgb,var(--accent) 18%,var(--paper));
+  color:var(--ink);
+}
+html.moon-glass-enabled .moon-palette-dialog,
+html.moon-glass-enabled .moon-connect-sheet,
+html.moon-glass-enabled .modal-root .admin-modal,
+html.moon-glass-enabled .modal-root .product-modal{
+  background:color-mix(in srgb,var(--paper) 86%,transparent);
+  color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);
+  box-shadow:0 28px 80px color-mix(in srgb,var(--ink) 20%,transparent),inset 0 1px rgba(255,255,255,.45);
+  -webkit-backdrop-filter:blur(34px) saturate(160%);
+  backdrop-filter:blur(34px) saturate(160%);
+}
+html.moon-glass-enabled :is(.moon-palette-dialog,.moon-connect-sheet,.modal-root .admin-modal,.modal-root .product-modal) :is(h1,h2,h3,p,label,small,strong,button,input,textarea,select){
+  color:var(--ink);
+}
+html.moon-glass-enabled .moon-menu-paper{background:transparent}
+html.moon-glass-enabled .moon-book-page{
+  background:
+    radial-gradient(ellipse at 10% 4%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 52%),
+    linear-gradient(145deg,color-mix(in srgb,var(--menu-paper-bg,var(--paper)) 98%,white),var(--menu-paper-bg,var(--paper)));
+  color:var(--menu-paper-ink,var(--ink));
+  border-color:color-mix(in srgb,var(--menu-paper-ink,var(--ink)) 16%,transparent);
+  box-shadow:inset 0 0 36px color-mix(in srgb,var(--accent) 5%,transparent);
+}
+html.moon-glass-enabled .moon-book-page :is(h2,strong){color:var(--menu-paper-ink,var(--ink))}
+html.moon-glass-enabled .moon-book-page :is(p,small,.moon-book-page-kicker,.moon-book-page-footer){color:var(--menu-paper-muted,var(--muted))}
+html.moon-glass-enabled .moon-book-stage{
+  background:
+    radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 26%,transparent),transparent 66%),
+    linear-gradient(145deg,color-mix(in srgb,var(--paper-2) 90%,var(--ink)),color-mix(in srgb,var(--paper) 88%,var(--ink)));
+  border-color:color-mix(in srgb,var(--accent) 28%,transparent);
+  box-shadow:0 28px 80px color-mix(in srgb,var(--ink) 24%,transparent),inset 0 1px rgba(255,255,255,.16);
+}
+html.moon-glass-enabled .moon-credit-owner,
+html.moon-glass-enabled .moon-credit-sponsored,
+html.moon-glass-enabled .moon-credit-developer{
+  background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));
+  border-color:rgba(255,255,255,.17);
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 9px 30px rgba(0,0,0,.10);
+}
+@media(prefers-reduced-transparency:reduce){
+  #moon-public-dock-root.moon-mobile-dock{
+    background:var(--paper-2)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  html.moon-glass-enabled .site-header,
+  html.moon-glass-enabled :is(.moon-palette-dialog,.moon-connect-sheet,.modal-root .admin-modal,.modal-root .product-modal){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    background:var(--paper-2);
+  }
+}
+
+/* Booky is a contained reader: only the book spread and page controls enter fullscreen. */
+.moon-book-fullscreen-shell{
+  position:relative;
+  min-width:0;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:10px;
+}
+.moon-book-fullscreen-bar{display:none}
+.moon-book-fullscreen-bar>div{display:flex;align-items:center;gap:10px;min-width:0}
+.moon-book-fullscreen-mark{
+  width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--accent) 44%,transparent);
+  color:var(--accent);font:22px/1 Georgia,serif;
+}
+.moon-book-fullscreen-bar strong{display:block;color:var(--ink);font:700 9px/1.2 var(--sans);letter-spacing:.16em}
+.moon-book-fullscreen-bar small{display:block;margin-top:4px;color:var(--muted);font:600 7px/1 var(--sans);letter-spacing:.14em}
+.moon-book-exit{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:36px;padding:7px 14px;border-radius:999px;
+  border:1px solid var(--line);background:var(--paper-2);color:var(--ink);
+  cursor:pointer;
+}
+.moon-book-exit span{font:400 21px/1 var(--sans)}
+.moon-book-exit b{font:700 8px/1 var(--sans);letter-spacing:.12em}
+.moon-book-fullscreen-toggle{
+  border-radius:999px!important;
+  min-width:38px;
+  background:var(--moon-glass-fill)!important;
+  color:var(--ink)!important;
+}
+.moon-book-fullscreen-shell:fullscreen,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483000!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:clamp(12px,2vw,28px)!important;
+  display:grid!important;
+  grid-template-rows:40px minmax(0,1fr) 48px!important;
+  gap:10px!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:
+    radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 13%,transparent),transparent 58%),
+    var(--paper)!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-fullscreen-bar,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-fullscreen-bar{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-stage,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-stage{
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100%!important;
+  max-height:none!important;
+  padding:clamp(7px,1.1vw,15px)!important;
+  overflow:hidden!important;
+  border-radius:12px!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-spread,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-spread{
+  display:grid!important;
+  height:100%!important;
+  min-height:0!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-left,
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-right,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-left,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-right{
+  display:block!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100%!important;
+  overflow:hidden!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page{
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  aspect-ratio:auto!important;
+  padding:clamp(12px,2.2vw,30px)!important;
+  border-radius:6px!important;
+  overflow:hidden!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-category-heading,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-category-heading{
+  padding:clamp(8px,1.2vh,18px) 0;
+  margin-bottom:8px;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-category-heading h2,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-category-heading h2{
+  font-size:clamp(23px,3vw,38px);
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-item,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item{
+  grid-template-columns:clamp(42px,5vw,66px) minmax(0,1fr) auto;
+  gap:clamp(7px,1.2vw,13px);
+  padding:clamp(5px,.9vh,10px) 0;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-item-image,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-image{
+  width:clamp(42px,5vw,66px);
+  height:clamp(42px,5vw,66px);
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-item-copy strong,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-copy strong{font-size:clamp(10px,1.1vw,14px)}
+.moon-book-fullscreen-shell:fullscreen .moon-book-item-copy small,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-copy small{font-size:clamp(8px,.8vw,10px);line-height:1.4}
+.moon-book-fullscreen-shell:fullscreen .moon-book-item-price,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-price{font-size:clamp(8px,.85vw,11px)}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-controls,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-controls{
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  justify-content:center;
+  align-self:center;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-controls button,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-controls button{min-height:36px;border-radius:999px}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-controls>span,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-controls>span{color:var(--muted)}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-right .moon-book-page-blank,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-right .moon-book-page-blank{display:block!important}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-left .moon-book-page,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-left .moon-book-page{border-radius:6px 0 0 6px!important}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-right .moon-book-page,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-right .moon-book-page{border-radius:0 6px 6px 0!important}
+html.moon-book-fullscreen-open,body.moon-book-fullscreen-active{overflow:hidden!important;overscroll-behavior:none}
+body.moon-book-fullscreen-active>#app,
+body.moon-book-fullscreen-active>#moon-public-dock-root{visibility:hidden!important}
+@media(max-width:760px){
+  .moon-book-fullscreen-shell:fullscreen,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback{
+    padding:max(8px,env(safe-area-inset-top,0px)) 8px max(8px,env(safe-area-inset-bottom,0px))!important;
+    grid-template-rows:36px minmax(0,1fr) 44px!important;
+    gap:7px!important;
+  }
+  .moon-book-fullscreen-shell:fullscreen .moon-book-spread,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-spread{
+    display:block!important;
+    height:100%!important;
+  }
+  .moon-book-fullscreen-shell:fullscreen .moon-book-page-right,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-right{display:none!important}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-page-left,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-left{height:100%!important}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-page-left .moon-book-page,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-left .moon-book-page{
+    border-radius:7px!important;padding:10px 12px!important
+  }
+  .moon-book-fullscreen-shell:fullscreen .moon-book-category-heading,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-category-heading{padding:7px 0;margin-bottom:5px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-category-heading h2,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-category-heading h2{font-size:clamp(21px,6vw,29px)}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-item,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item{
+    grid-template-columns:48px minmax(0,1fr) auto;gap:7px;padding:6px 0
+  }
+  .moon-book-fullscreen-shell:fullscreen .moon-book-item-image,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-image{width:48px;height:50px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-item-copy small,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-copy small{-webkit-line-clamp:1}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-item-copy strong,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-copy strong{font-size:11px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-item-price,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item-price{font-size:8px;max-width:72px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-page-controls button,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-controls button{min-height:34px;padding:7px 10px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-page-controls button span,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-controls button span{font-size:7px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .moon-book-fullscreen-shell:fullscreen .moon-book-fullscreen-bar,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-fullscreen-bar{min-height:28px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-page,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page{padding:6px 12px!important}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-category-heading,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-category-heading{padding:4px 0;margin-bottom:4px}
+  .moon-book-fullscreen-shell:fullscreen .moon-book-item,
+  .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item{padding:3px 0}
+}
