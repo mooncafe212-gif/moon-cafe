@@ -595,12 +595,23 @@ assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amou
 assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
 assert.match(app,/toIndex<fromIndex\?'back':'forward'/,'Route slide direction must follow the five-item navigation order.');
 assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
+assert.match(app,/id="moon-book-fullscreen-shell"[^\n]*aria-label=[^\n]*Booky full-screen reader/,"Booky must have a dedicated fullscreen reader shell.");
+assert.match(app,/data-action="book-fullscreen-exit"/,"Booky fullscreen must contain a dedicated exit control.");
+assert.match(app,/shell\.requestFullscreen\(\{navigationUI:'hide'\}\)/,'Booky should request native fullscreen on browsers that support it.');
+assert.match(app,/document\.body\.appendChild\(shell\)/,'Booky fallback fullscreen must move the reader outside transformed page containers.');
+assert.match(app,/function exitBookFullscreen\(\)/,'Booky must provide a reliable exit path.');
 assert.match(app,/function updateBookFullscreenToggle\(\)/,'The Booky full-screen control must only appear in Booky mode.');
 assert.match(serviceWorker,/refreshableAsset/,'The PWA must fetch fresh app scripts/styles with a cached offline fallback.');
 
-assert.match(app,/moon-active-offset:[^;]*activeIndex\*20/,'The dock indicator must travel through all five navigation positions.');
+assert.match(app,/function syncPublicNavigationDock\(\)[\s\S]*document\.body\.insertAdjacentHTML\('beforeend',mobileBottomNavigation\(\)\)/,'The public dock must be mounted directly under body, outside the animated app root.');
+assert.match(app,/const x=active\.offsetLeft[\s\S]*indicator\.style\.transform/,'The selected dock indicator must use the active icon actual measured position.');
+assert.match(app,/syncPublicNavigationDock\(\);/,'Public navigation must stay synchronized after SPA renders.');
+assert.doesNotMatch(app,/app\.insertAdjacentHTML\('beforeend',mobileBottomNavigation\(\)\)/,'The fixed dock must not be nested inside the animated app root.');
 assert.match(styles,/\.moon-mobile-dock\{[\s\S]*position:fixed!important/,'The five-item dock must float above the page on desktop and mobile.');
 assert.match(styles,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'The floating dock must contain five equal icon positions.');
+assert.match(styles,/#moon-public-dock-root\.moon-mobile-dock\{[\s\S]*position:fixed!important[\s\S]*z-index:1200!important/,'The body-level five-icon dock must float above all normal page content.');
+assert.match(styles,/\.moon-book-fullscreen-shell:fullscreen[\s\S]*height:100dvh!important[\s\S]*overflow:hidden!important/,'Booky fullscreen must fit a fixed viewport without page scrolling.');
+assert.match(styles,/\.moon-book-fullscreen-fallback-active>#app\{visibility:hidden!important\}/,'The fallback fullscreen reader must hide the underlying page.');
 assert.match(styles,/html\.moon-glass-enabled body/,'Glass Morphism must be the page-wide visual surface system.');
 assert.match(styles,/\.moon-glass-enabled :is\([\s\S]*\.admin-card[\s\S]*\.moon-event-card/,'Glass Morphism must also cover admin cards and public event cards.');
 assert.match(app,/moon-developer-team[\s\S]*Aly Aboelneel[\s\S]*Almuddaththir/,'Both developers must have separate, professionally arranged credit entries.');

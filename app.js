@@ -977,20 +977,65 @@ function footer() {
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
-  const navActive=state.route==='/reviews'?'rate-us'
-    :state.route==='/events'?'events'
-    :state.route==='/'?'home'
-    :state.route==='/menu'||state.route==='/offers'?'menu':'info';
+  const labels=state.language==='ar'
+    ? {rate:'قيّمنا',events:'الفعاليات',home:'الرئيسية',menu:'القائمة',info:'معلومات'}
+    : {rate:'Rate Us',events:'Events',home:'Home',menu:'Menu',info:'Info'};
   const links=[
-    {href:'/reviews',id:'rate-us',label:state.language==='ar'?'قيّمنا':'Rate Us',icon:'star'},
-    {href:'/events',id:'events',label:state.language==='ar'?'الفعاليات':'Events',icon:'calendar'},
-    {href:'/',id:'home',label:state.language==='ar'?'الرئيسية':'Home',icon:'home'},
-    {href:'/menu',id:'menu',label:state.language==='ar'?'القائمة':'Menu',icon:'menu'},
-    {href:'/about',id:'info',label:state.language==='ar'?'معلومات':'Info',icon:'info'}
+    {href:'/reviews',id:'rate-us',label:labels.rate,icon:'star'},
+    {href:'/events',id:'events',label:labels.events,icon:'calendar'},
+    {href:'/',id:'home',label:labels.home,icon:'home'},
+    {href:'/menu',id:'menu',label:labels.menu,icon:'menu'},
+    {href:'/about',id:'info',label:labels.info,icon:'info'}
   ];
-  const activeIndex=Math.max(0,links.findIndex(link=>link.id===navActive));
-  return '<nav class="moon-mobile-dock" style="--moon-active-offset:'+(activeIndex*20)+'%" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
+  return '<nav id="moon-public-dock-root" class="moon-mobile-dock" dir="ltr" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'"><span class="moon-nav-indicator" aria-hidden="true"></span>'+links.map(link=>'<a href="'+link.href+'" data-link data-destination="'+link.id+'" data-label="'+link.id+'" aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
 }
+function activePublicDestination(){
+  if(state.route==='/reviews')return 'rate-us';
+  if(state.route==='/events')return 'events';
+  if(state.route==='/')return 'home';
+  if(state.route==='/menu'||state.route==='/offers')return 'menu';
+  return 'info';
+}
+function updatePublicDockIndicator(){
+  const dock=$('#moon-public-dock-root');
+  if(!dock||dock.hidden)return;
+  const active=dock.querySelector('a.active');
+  const indicator=dock.querySelector('.moon-nav-indicator');
+  if(!active||!indicator)return;
+  const x=active.offsetLeft;
+  const y=active.offsetTop;
+  indicator.style.width=active.offsetWidth+'px';
+  indicator.style.height=active.offsetHeight+'px';
+  indicator.style.transform='translate3d('+x+'px,'+y+'px,0)';
+}
+function syncPublicNavigationDock(){
+  const admin=state.route.startsWith('/moon-control');
+  let dock=$('#moon-public-dock-root');
+  if(admin){
+    dock?.remove();
+    return;
+  }
+  if(!dock){
+    document.body.insertAdjacentHTML('beforeend',mobileBottomNavigation());
+    dock=$('#moon-public-dock-root');
+  }
+  if(!dock)return;
+  const activeId=activePublicDestination();
+  const labels=state.language==='ar'
+    ? {'rate-us':'قيّمنا',events:'الفعاليات',home:'الرئيسية',menu:'القائمة',info:'معلومات'}
+    : {'rate-us':'Rate Us',events:'Events',home:'Home',menu:'Menu',info:'Info'};
+  dock.querySelectorAll('a[data-destination]').forEach(link=>{
+    const selected=link.dataset.destination===activeId;
+    link.classList.toggle('active',selected);
+    if(selected)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+    link.setAttribute('aria-label',labels[link.dataset.destination]||'');
+    link.title=labels[link.dataset.destination]||'';
+  });
+  dock.hidden=false;
+  requestAnimationFrame(updatePublicDockIndicator);
+}
+window.addEventListener('resize',()=>requestAnimationFrame(updatePublicDockIndicator),{passive:true});
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
   if (/^add (?:the )?café address in the admin\.?$/i.test(detail)) return '';
@@ -1253,8 +1298,11 @@ function menuBookMarkup(items=visibleMenuItems()) {
   return `<div id="moon-menu-book" class="moon-menu-book">
     <div class="moon-book-toolbar"><div>${brandMark('moon-book-toolbar-mark')}<span><strong>${esc(settings.brandName||'MOON')}</strong><small>${state.language==='ar'?'القائمة الرسمية':'THE HOUSE MENU'}</small></span></div><span class="moon-book-toolbar-note">${state.language==='ar'?'تصفّح الفصول واقلب الصفحات':'BROWSE CHAPTERS · TURN THE PAGE'}</span><button type="button" class="moon-book-print" data-moon-print-menu>${state.language==='ar'?'طباعة القائمة':'PRINT MENU'} ↗</button></div>
     ${chapters.length?`<nav class="moon-book-chapters" aria-label="${state.language==='ar'?'أقسام القائمة':'Menu chapters'}">${chapters.join('')}</nav>`:''}
-    <div class="moon-book-stage" id="moon-book-stage" dir="${state.language==='ar'?'rtl':'ltr'}"><div class="moon-book-spread"><div class="moon-book-page-left">${left}</div><div class="moon-book-page-right">${right}</div></div></div>
-    ${controls}
+    <section class="moon-book-fullscreen-shell" id="moon-book-fullscreen-shell" aria-label="${state.language==='ar'?'عارض القائمة':'Booky full-screen reader'}">
+      <div class="moon-book-fullscreen-bar"><div><span class="moon-book-fullscreen-mark">◐</span><span><strong>MOON · BOOKY</strong><small>${state.language==='ar'?'تصفّح القائمة':'THE MENU READER'}</small></span></div><button type="button" class="moon-book-exit" data-action="book-fullscreen-exit" aria-label="${state.language==='ar'?'إنهاء ملء الشاشة':'Exit full screen'}"><span aria-hidden="true">×</span><b>${state.language==='ar'?'إغلاق':'EXIT'}</b></button></div>
+      <div class="moon-book-stage" id="moon-book-stage" dir="${state.language==='ar'?'rtl':'ltr'}"><div class="moon-book-spread"><div class="moon-book-page-left">${left}</div><div class="moon-book-page-right">${right}</div></div></div>
+      ${controls}
+    </section>
     <div class="moon-book-print-layout" aria-hidden="true">${pages.map((page,index)=>menuBookPageMarkup(page,index,pages.length,settings,pages)).join('')}</div>
   </div>`;
 }
@@ -1315,7 +1363,57 @@ function updateBookFullscreenToggle() {
   const fallback=window.matchMedia('(max-width:760px)').matches?'quick':'book';
   const view=state.menuPresentation==='quick'||state.menuPresentation==='book'?state.menuPresentation:fallback;
   button.hidden=view!=='book';
+  button.setAttribute('aria-pressed',String(document.body.classList.contains('moon-book-fullscreen-active')));
 }
+let moonBookFullscreenPlaceholder=null;
+function bookFullscreenIsActive(){
+  const shell=$('#moon-book-fullscreen-shell');
+  return Boolean(shell&&(document.fullscreenElement===shell||shell.classList.contains('moon-book-fullscreen-fallback')));
+}
+async function enterBookFullscreen(){
+  const shell=$('#moon-book-fullscreen-shell');
+  if(!shell)return;
+  if(document.fullscreenElement===shell||shell.classList.contains('moon-book-fullscreen-fallback'))return;
+  if(document.fullscreenEnabled&&typeof shell.requestFullscreen==='function'){
+    try{
+      await shell.requestFullscreen({navigationUI:'hide'});
+      return;
+    }catch(error){console.info('Native fullscreen unavailable; using viewport reader mode.',error);}
+  }
+  // iOS browsers and some restricted embedded contexts do not expose Fullscreen API for page elements.
+  moonBookFullscreenPlaceholder=document.createComment('MOON Booky return point');
+  shell.parentNode?.insertBefore(moonBookFullscreenPlaceholder,shell);
+  document.body.appendChild(shell);
+  shell.classList.add('moon-book-fullscreen-fallback');
+  document.body.classList.add('moon-book-fullscreen-active','moon-book-fullscreen-fallback-active');
+  document.documentElement.classList.add('moon-book-fullscreen-open');
+  requestAnimationFrame(()=>window.scrollTo(0,0));
+}
+async function exitBookFullscreen(){
+  const shell=$('#moon-book-fullscreen-shell')||document.querySelector('.moon-book-fullscreen-fallback');
+  if(document.fullscreenElement&&document.exitFullscreen){
+    try{await document.exitFullscreen();}catch(error){console.warn('Could not leave native fullscreen.',error);}
+  }
+  if(shell?.classList.contains('moon-book-fullscreen-fallback')){
+    shell.classList.remove('moon-book-fullscreen-fallback');
+    if(moonBookFullscreenPlaceholder?.parentNode){
+      moonBookFullscreenPlaceholder.parentNode.insertBefore(shell,moonBookFullscreenPlaceholder.nextSibling);
+      moonBookFullscreenPlaceholder.remove();
+    }
+    moonBookFullscreenPlaceholder=null;
+  }
+  document.body.classList.remove('moon-book-fullscreen-active','moon-book-fullscreen-fallback-active');
+  document.documentElement.classList.remove('moon-book-fullscreen-open');
+  updateBookFullscreenToggle();
+}
+document.addEventListener('fullscreenchange',()=>{
+  const active=Boolean(document.fullscreenElement?.id==='moon-book-fullscreen-shell');
+  const fallback=Boolean(document.querySelector('.moon-book-fullscreen-fallback'));
+  document.body.classList.toggle('moon-book-fullscreen-active',active||fallback);
+  document.body.classList.toggle('moon-book-fullscreen-fallback-active',fallback);
+  document.documentElement.classList.toggle('moon-book-fullscreen-open',active||fallback);
+  updateBookFullscreenToggle();
+});
 function updateMenuResults() {
   const visible=visibleMenuItems();
   const results=$('#menu-results');
@@ -1531,7 +1629,8 @@ function render() {
   const app=$('#app');
   const previousRoute=state._lastRenderedRoute||null;
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
-  else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
+  else app.innerHTML=renderPublic();
+  syncPublicNavigationDock();
   if(!state.route.startsWith('/moon-control')&&previousRoute!==state.route&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     app.classList.remove('moon-route-arrive');
     void app.offsetWidth;
@@ -2939,6 +3038,10 @@ document.addEventListener('error', event => {
   image.src=fallback;
 }, true);
 
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&bookFullscreenIsActive())void exitBookFullscreen();
+});
+
 document.addEventListener('click', async event => {
   const openMobileNav=$('.main-nav.open');
   if(openMobileNav&&!openMobileNav.contains(event.target)&&!event.target.closest('.mobile-toggle')) setMobileNavigation(false,$('.mobile-toggle'));
@@ -2949,30 +3052,8 @@ document.addEventListener('click', async event => {
   if(button.classList.contains('modal-backdrop')&&event.target!==button)return;
   const action=button.dataset.action;
   try {
-document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&document.body.classList.contains('moon-book-fullscreen-active')){
-    document.querySelector('.moon-book-fullscreen')?.classList.remove('moon-book-fullscreen');
-    document.body.classList.remove('moon-book-fullscreen-active');
-  }
-});
-    if(action==='book-fullscreen') {
-      const book=document.querySelector('.moon-menu-paper');
-      if(!book)return;
-      const active=document.fullscreenElement===book||book.classList.contains('moon-book-fullscreen');
-      if(active){
-        book.classList.remove('moon-book-fullscreen');
-        document.body.classList.remove('moon-book-fullscreen-active');
-        if(document.fullscreenElement===book&&document.exitFullscreen)await document.exitFullscreen().catch(()=>{});
-      }else{
-        if(document.fullscreenEnabled&&book.requestFullscreen){
-          try{await book.requestFullscreen();}
-          catch{book.classList.add('moon-book-fullscreen');document.body.classList.add('moon-book-fullscreen-active');}
-        }else{
-          book.classList.add('moon-book-fullscreen');
-          document.body.classList.add('moon-book-fullscreen-active');
-        }
-      }
-    }
+    if(action==='book-fullscreen') await enterBookFullscreen();
+    else if(action==='book-fullscreen-exit') await exitBookFullscreen();
     else if(action==='mobile-search') {
       if(state.route!=='/menu')setRoute('/menu');
       requestAnimationFrame(()=>$('#menu-search')?.focus({preventScroll:true}));
