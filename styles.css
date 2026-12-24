@@ -5151,3 +5151,42 @@ body[data-moon-route-direction="back"] .moon-route-arrive{animation-name:moonPag
   .moon-menu-promo{grid-template-columns:minmax(0,1fr) 78px}
   .moon-menu-promo-copy p{font-size:9px}
 }
+
+/* Appearance Studio's Glass Morphism control and icon-only moving navigation. */
+.moon-palette-glass-row{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:17px 0;margin:4px 0 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)
+}
+.moon-palette-glass-row>div{display:flex;flex-direction:column;gap:4px}
+.moon-palette-glass-row strong{font-size:9px;letter-spacing:.16em;color:var(--ink)}
+.moon-palette-glass-row small{font-size:10px;color:var(--muted);line-height:1.5}
+.moon-glass-toggle{
+  display:inline-flex;align-items:center;gap:8px;min-width:82px;height:34px;
+  padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+  background:var(--paper-2);color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.1em
+}
+.moon-glass-toggle i{width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .2s ease,background .2s ease}
+.moon-glass-toggle.is-on{background:color-mix(in srgb,var(--accent) 14%,var(--paper));border-color:color-mix(in srgb,var(--accent) 48%,transparent);color:var(--accent)}
+.moon-glass-toggle.is-on i{background:var(--accent);transform:translateX(3px)}
+.moon-mobile-dock{position:relative;isolation:isolate;overflow:hidden}
+.moon-mobile-dock:before{
+  content:"";position:absolute;z-index:0;top:7px;bottom:7px;left:10px;
+  width:calc((100% - 20px - 9px)/4);border-radius:999px;
+  background:color-mix(in srgb,var(--accent) 25%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 36%,transparent);
+  transform:translateX(calc(var(--moon-active-index,1) * (100% + 3px)));
+  transition:transform .44s cubic-bezier(.2,.8,.2,1),background .25s ease
+}
+.moon-mobile-dock a,.moon-mobile-dock button{position:relative;z-index:1;min-height:50px}
+.moon-mobile-dock a span{font-size:22px;line-height:1}
+.moon-mobile-dock a small{display:none!important}
+.moon-mobile-dock a.active{color:#fff}
+body.moon-header-hidden .site-header{transform:translateY(-110%);transition:transform .28s ease}
+body:not(.moon-header-hidden) .site-header{transition:transform .28s ease}
+body[data-moon-route="/"] .site-header{background:color-mix(in srgb,var(--paper) 72%,transparent);border-bottom-color:transparent}
+@media(max-width:760px){
+  .moon-mobile-dock{min-height:61px}
+  .moon-mobile-dock a,.moon-mobile-dock button{min-height:45px}
+  .moon-mobile-dock:before{top:6px;bottom:6px}
+  .moon-credit-owner strong,.moon-credit-sponsored a{font-size:14px}
+}
