@@ -22,7 +22,11 @@ const requiredFiles = [
   'supabase/migrations/20261031173000_refresh_moon_hero_headline.sql',
   'supabase/migrations/20261031192000_mark_source_menu_for_guarded_publish.sql',
   'supabase/migrations/20261101180800_custom_staff_ranks_and_permissions.sql',
-  'supabase/migrations/20261101180900_enforce_custom_staff_permissions.sql'
+  'supabase/migrations/20261101180900_enforce_custom_staff_permissions.sql',
+  'manifest.webmanifest', 'sw.js', 'icon-192.svg', 'icon-512.svg',
+  'supabase/migrations/20261224222510_create_bilingual_events_and_staff_permission.sql',
+  'supabase/migrations/20261224222511_populate_bilingual_menu_descriptions.sql',
+  '.github/workflows/supabase-keepalive.yml'
 ];
 for (const file of requiredFiles) {
   await access(new URL(`../${file}`, import.meta.url));
@@ -32,6 +36,11 @@ const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const premium = await readFile(new URL('../premium.js', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const manifest = await readFile(new URL('../manifest.webmanifest', import.meta.url), 'utf8');
+const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const eventSql = await readFile(new URL('../supabase/migrations/20261224222510_create_bilingual_events_and_staff_permission.sql', import.meta.url), 'utf8');
+const descriptionsSql = await readFile(new URL('../supabase/migrations/20261224222511_populate_bilingual_menu_descriptions.sql', import.meta.url), 'utf8');
+const keepAlive = await readFile(new URL('../.github/workflows/supabase-keepalive.yml', import.meta.url), 'utf8');
 const config = await readFile(new URL('../config.js', import.meta.url), 'utf8');
 const photoCredits = await readFile(new URL('../PHOTO_CREDITS.md', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/001_initial_schema.sql', import.meta.url), 'utf8');
@@ -185,10 +194,11 @@ assert.match(app, /moon-menu-paper/, 'The public menu must render as a printed-p
 assert.match(app, /moon-home-page/, 'The homepage must have its own layout scope.');
 assert.match(app, /moon-offers-page/, 'The offers page must have its own layout scope.');
 assert.match(app, /function aboutPage\(/, 'The mobile and desktop navigation must resolve to a real About page.');
-assert.match(app, /href:\'\/\',label:\'Home\'/, 'The mobile dock must include a Home shortcut.');
-assert.match(app, /href:\'\/menu\',label:\'Menu\'/, 'The mobile dock must include a Menu shortcut.');
-assert.match(app, /href:\'\/offers\',label:\'Offers\'/, 'The mobile dock must include an Offers shortcut.');
-assert.match(app, /href:\'\/about\',label:\'About\'/, 'The mobile dock must include an About shortcut.');
+const mobileNavSource = app.slice(app.indexOf('function mobileBottomNavigation(){'), app.indexOf('function publicVisitDetail('));
+const mobileNavDestinations = ["href:'/events'", "href:'/'", "href:'/menu'", "href:'/about'"];
+assert.ok(mobileNavSource && mobileNavDestinations.every(destination=>mobileNavSource.includes(destination)) && mobileNavDestinations.every((destination,index)=>index===0 || mobileNavSource.indexOf(mobileNavDestinations[index-1])<mobileNavSource.indexOf(destination)), 'The mobile dock must include Events, Home, Menu and Info in order.');
+assert.match(mobileNavSource, /moonIcon\(link\.icon\)/, 'Mobile navigation must use icon-only controls.');
+assert.match(app, /Rate your MOON moment/, 'Rate Us must be available from inside the Menu.');
 assert.match(app, /case '\/about': return aboutPage\(\)/, 'The About shortcut must resolve to the About page.');
 assert.match(app, /moon-visit-page/, 'The visit page must have its own layout scope.');
 assert.match(app, /data-moon-print-menu/, 'The paper menu must include a print action.');
@@ -215,8 +225,7 @@ assert.match(app, /function uploadImageForField\(input,file\)/, 'Admin image upl
 assert.match(app, /function adminPromoCodes\(\)/, 'Promotional codes must have an admin manager.');
 assert.match(app, /function saveCategory\(form\)/, 'Menu categories must be editable.');
 assert.match(app, /function mobileBottomNavigation\(/, 'Phones must use the persistent four-action bottom navigation.');
-assert.match(app, /href:\'\/menu\',label:\'Menu\'/, 'The mobile dock must navigate to the real Menu page.');
-assert.match(app, /href:\'\/offers\',label:\'Offers\'/, 'The mobile dock must navigate to the real Offers page.');
+assert.match(app, /case '\/offers': return menuPage\(\)/, 'Offers must be merged into the public Menu route.');
 assert.match(app, /function menuQuickGrid\(/, 'Phones must have a fast product-grid menu view.');
 assert.match(app, /data-action="menu-view"/, 'The printed menu book must remain available as a selectable view.');
 assert.match(app, /data-moon-site-header/, 'The public header must be scroll-aware.');
@@ -553,4 +562,39 @@ assert.match(styles,/\.moon-menu-page \.moon-menu-paper\{[\s\S]*?background:tran
 assert.match(styles,/\.moon-menu-page \.moon-menu-paper:before\{[\s\S]*?display:none!important/,'The decorative inset menu border must be removed with the panel.');
 assert.match(styles,/\.moon-menu-page \.moon-menu-paper \.category-pills\{[\s\S]*?overflow-x:auto/,'Mobile menu categories must be swipe-scrollable rather than forcing a tall stack.');
 assert.match(styles,/\.moon-menu-page \.moon-menu-paper \.moon-book-stage\{[\s\S]*?background:transparent[\s\S]*?box-shadow:none/,'The book stage must not recreate a large backdrop on phones.');
+
+assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/,'The app shell must link its PWA manifest.');
+assert.match(app,/navigator\.serviceWorker\.register\('\/sw\.js'/,'The app must register its service worker.');
+assert.match(manifest,/"display"\s*:\s*"standalone"/,'The PWA must support standalone installation.');
+assert.match(manifest,/"src"\s*:\s*"\/icon-192\.svg"/,'The PWA must declare a small install icon.');
+assert.match(serviceWorker,/startsWith\("\/rest\/"\)[\s\S]*startsWith\("\/auth\/"\)/,'The service worker must bypass live data and auth requests.');
+assert.match(keepAlive,/schedule:[\s\S]*cron:[\s\S]*rest\/v1\/\$table\?select=\*&limit=1/,'The scheduled Supabase check must use the read-only REST Data API.');
+assert.match(keepAlive,/menu_items/,'The scheduled Supabase check must include menu data.');
+assert.match(app,/function eventsPage\(\)/,'The public Events page must exist.');
+assert.match(app,/function adminEvents\(\)/,'The admin Events calendar must exist.');
+assert.match(app,/function renderEventForm\(event\)/,'The bilingual event editor must exist.');
+assert.match(app,/async function saveEvent\(form\)/,'The event editor must save to Supabase.');
+assert.match(eventSql,/create table if not exists public\.events/,'The events migration must create the events table.');
+assert.match(eventSql,/events\.edit/,'The event migration must grant the manager event permission.');
+assert.match(descriptionsSql,/description_ar = case/,'The bilingual product-description migration must populate Arabic copy.');
+assert.match(app,/function priceAfterOffer\(item,basePrice\)/,'Linked offers must calculate a per-product sale price.');
+assert.match(app,/function menuPromotionsMarkup\(\)/,'Active offers must render inside the menu.');
+assert.match(app,/function activeOfferForItem\(item\)/,'Individual menu prices must only discount explicitly linked products.');
+assert.match(app,/menu_item_ids/,'Offer editors must be able to link offers to menu products.');
+assert.match(app,/Aly Aboelneel &amp; Almuddaththir/,'The footer must credit the two developers.');
+assert.match(styles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/,'Footer credits must be aligned in three equal desktop columns.');
+assert.match(premium,/function applyGlass\(enabled, persist\)/,'Appearance Studio must expose the Glass Morphism setting.');
+assert.match(premium,/safeStore\.get\(GLASS_KEY\) !== "off"/,'Glass Morphism must be on by default.');
+assert.match(styles,/\.moon-glass-enabled \.site-header/,'Glass Morphism must style the navigation with the active palette.');
+assert.match(app,/\.moon-menu-view-switch \[data-view\]/,'The menu view selector must remain wired.');
+assert.doesNotMatch(app,/(?<!\$)\$\([^)]*\)\.forEach\(/,'Do not call forEach on a single querySelector result.');
+assert.match(app,/function header\(active=''\)[\s\S]*moonIcon\(item\.icon\)/,'Desktop navigation must be icon-only and accessible.');
+assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'Mobile navigation must be icon-only and accessible.');
+
+assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amount must not discount a product to zero.');
+assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
+assert.match(app,/toIndex<fromIndex\?'forward':'back'/,'Route slide direction must follow the navigation order.');
+assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
+assert.match(app,/function updateBookFullscreenToggle\(\)/,'The Booky full-screen control must only appear in Booky mode.');
+assert.match(serviceWorker,/refreshableAsset/,'The PWA must fetch fresh app scripts/styles with a cached offline fallback.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, image previews and priority, verified admin deletions, card-free selectable menu modes, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);

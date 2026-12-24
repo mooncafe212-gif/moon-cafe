@@ -554,9 +554,20 @@ const state = {
   menuPresentation: (()=>{try{return localStorage.getItem('moon-menu-view')||'';}catch{return '';}})(),
   adminTheme: (()=>{try{return localStorage.getItem('moon-admin-theme')==='dark'?'dark':'light';}catch{return 'light';}})(),
   staffRoles: [],
-  reviews: [], analyticsEvents: [], adminReviews: [], insightsLoaded: false, insightsLoading: false
+  reviews: [], analyticsEvents: [], adminReviews: [], events: [], offerItems: [], insightsLoaded: false, insightsLoading: false
 };
 
+let moonInstallPrompt=null;
+function updatePwaInstallButtons(){
+  const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  document.querySelectorAll('.moon-pwa-install').forEach(button=>{button.hidden=installed;});
+}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();moonInstallPrompt=event;updatePwaInstallButtons();});
+window.addEventListener('appinstalled',()=>{moonInstallPrompt=null;updatePwaInstallButtons();toast(state.language==='ar'?'تم تثبيت MOON على جهازك.':'MOON Café has been installed.');});
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(error=>console.warn('MOON offline support could not register:',error)));
+}
+updatePwaInstallButtons();
 let modalReturnFocus = null;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
@@ -802,7 +813,11 @@ function toast(message, tone='success') {
 function setRoute(route, options={}) {
   const target=pathFor(route);
   if(target!==location.pathname)history.pushState({},'',target);
+  const fromRoute=state.route;
   state.route=normalizePath(target);
+  const routeOrder=['/events','/','/menu','/about'];
+  const fromIndex=routeOrder.indexOf(fromRoute),toIndex=routeOrder.indexOf(state.route);
+  document.body.dataset.moonRouteDirection=fromIndex<0||toIndex<0||fromIndex===toIndex?'forward':toIndex<fromIndex?'forward':'back';
   state.modal=null;
   modalReturnFocus=null;
   state.tourVisible=false;
@@ -845,17 +860,19 @@ async function loadContent({silent=false}={}) {
   const loadToken=++state.publicLoadToken;
   state.sampleMode=!client;
   state.reviews=[];
-  if(client&&!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
+  if(client&&!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.offerItems=[];state.events=[];state.tourSteps=[];}
   if(!client){state.publicLoadError='';applyBranding();return;}
   try{
-    const [settingsRes,categoryRes,itemRes,offerRes,tourRes]=await Promise.all([
+    const [settingsRes,categoryRes,itemRes,offerRes,tourRes,offerItemRes,eventRes]=await Promise.all([
       client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
       client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
       client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
       client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-      client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+      client.from('tour_steps').select('*').eq('is_published',true).order('sort_order'),
+      client.from('offer_items').select('offer_id,menu_item_id'),
+      client.from('events').select('*').eq('is_published',true).order('starts_at').order('sort_order')
     ]);
-    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes].find(result=>result.error)?.error;
+    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes,offerItemRes,eventRes].find(result=>result.error)?.error;
     if(firstError)throw firstError;
     const dbItems=itemRes.data||[];
     const variantsRes=dbItems.length
@@ -873,6 +890,8 @@ async function loadContent({silent=false}={}) {
     });
     state.items=dbItems.map(item=>({...item,variants:variantMap.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=offerRes.data||[];
+    state.offerItems=offerItemRes.data||[];
+    state.events=eventRes.data||[];
     state.tourSteps=tourRes.data||[];
     const reviewsResult=await client.from('customer_reviews').select('id,display_name,rating,message,locale,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(30);
     if(reviewsResult.error)console.warn('Approved MOON reviews could not be loaded:',reviewsResult.error.message);
@@ -885,7 +904,7 @@ async function loadContent({silent=false}={}) {
     state.publicLoadError=state.hasLiveContent
       ? 'Live updates are temporarily unavailable. Showing the last saved café information.'
       : 'The live café menu could not be loaded. Please try again shortly.';
-    if(!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.tourSteps=[];}
+    if(!state.hasLiveContent){state.categories=[];state.items=[];state.offers=[];state.offerItems=[];state.events=[];state.tourSteps=[];}
     if(!silent)console.warn('MOON live content is unavailable; sample items are intentionally not shown.');
   }
   if(loadToken!==state.publicLoadToken)return;
@@ -907,15 +926,22 @@ function setMobileNavigation(open, button=document.querySelector('.mobile-toggle
   else if(nav.contains(document.activeElement)) button.focus();
 }
 function header(active='') {
-  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" aria-label="Main navigation">'+
-    '<a href="/" data-link class="'+(active==='home'?'active':'')+'" '+(active==='home'?'aria-current="page"':'')+'>Home</a>'+
-    '<a href="/menu" data-link class="'+(active==='menu'?'active':'')+'" '+(active==='menu'?'aria-current="page"':'')+'>Menu</a>'+
-    '<a href="/offers" data-link class="'+(active==='offers'?'active':'')+'" '+(active==='offers'?'aria-current="page"':'')+'>Offers</a>'+
-    '<a href="/about" data-link class="'+(active==='about'?'active':'')+'" '+(active==='about'?'aria-current="page"':'')+'>About</a>'+
-  '</nav><div class="header-right"><a href="/visit" data-link class="header-cta">VISIT MOON <span>↗</span></a>'+languageToggle()+'</div></header>';
+  const navActive=active==='visit'||active==='about'?'about':active==='reviews'||active==='offers'?'menu':active;
+  const navItems=[
+    {href:'/events',id:'events',icon:'calendar',label:state.language==='ar'?'الفعاليات':'Events'},
+    {href:'/',id:'home',icon:'home',label:state.language==='ar'?'الرئيسية':'Home'},
+    {href:'/menu',id:'menu',icon:'menu',label:state.language==='ar'?'القائمة':'Menu'},
+    {href:'/about',id:'about',icon:'info',label:state.language==='ar'?'معلومات':'Info'}
+  ];
+  const navIndex=Math.max(0,navItems.findIndex(item=>item.id===navActive));
+  return announcementBar()+'<header class="site-header" data-moon-site-header>'+brandBlock()+'<nav class="main-nav" id="main-nav" style="--moon-active-index:'+navIndex+'" aria-label="Main navigation">'+navItems.map(item=>'<a href="'+item.href+'" data-link class="'+(navActive===item.id?'active':'')+'" '+(navActive===item.id?'aria-current="page"':'')+' aria-label="'+item.label+'" title="'+item.label+'">'+moonIcon(item.icon)+'</a>').join('')+'</nav><div class="header-right"><button type="button" class="moon-pwa-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button>'+languageToggle()+'</div></header>';
 }
 function moonIcon(name){
   const paths={
+    home:'<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',
+    menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/>',
     pin:'<path d="M20 10.2c0 5.1-8 11.3-8 11.3S4 15.3 4 10.2a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     phone:'<path d="M7 3.8 9.5 7l-1.4 2a14 14 0 0 0 6.9 6.9l2-1.4 3.2 2.5-.8 3.1c-.2.7-.9 1.1-1.6 1-8.7-1.2-15-7.5-16.2-16.2-.1-.7.3-1.4 1-1.6Z"/>',
@@ -960,21 +986,21 @@ function footer() {
     <div class="moon-credits" aria-label="MOON credits">
       <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
       <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
-      <a class="moon-credit-developer" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Developed by Nova Studioz. Open Nova Studioz on Instagram.">
-        <span>DEVELOPED BY</span><strong>Nova <i>Studioz</i></strong><small>DESIGN · DIGITAL · EXPERIENCE</small><b aria-hidden="true">↗</b>
-      </a>
+      <span class="moon-credit-developer"><small>DEVELOPED BY</small><a href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Nova Studioz developer team">Nova <i>Studioz</i> <b aria-hidden="true">↗</b></a><strong class="moon-developer-names">Aly Aboelneel &amp; Almuddaththir</strong><span class="moon-developer-role">DEVELOPMENT · ENGINEERING · EXPERIENCE</span></span>
     </div>
   </footer>`;
 }
 function mobileBottomNavigation(){
   if(state.route.startsWith('/moon-control'))return '';
+  const navActive=state.route==='/events'?'events':state.route==='/'?'home':(['/menu','/offers','/reviews'].includes(state.route)?'menu':'about');
   const links=[
-    {href:'/',label:'Home',icon:'⌂',active:state.route==='/'},
-    {href:'/menu',label:'Menu',icon:'▤',active:state.route==='/menu'},
-    {href:'/offers',label:'Offers',icon:'✳',active:state.route==='/offers'},
-    {href:'/about',label:'About',icon:'ⓘ',active:state.route==='/about'}
+    {href:'/events',id:'events',label:state.language==='ar'?'الفعاليات':'Events',icon:'calendar'},
+    {href:'/',id:'home',label:state.language==='ar'?'الرئيسية':'Home',icon:'home'},
+    {href:'/menu',id:'menu',label:state.language==='ar'?'القائمة':'Menu',icon:'menu'},
+    {href:'/about',id:'about',label:state.language==='ar'?'معلومات':'Info',icon:'info'}
   ];
-  return '<nav class="moon-mobile-dock" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.active?'active':'')+'" '+(link.active?'aria-current="page"':'')+' aria-label="'+link.label+'"><span aria-hidden="true">'+link.icon+'</span><small>'+link.label+'</small></a>').join('')+'</nav>';
+  const activeIndex=Math.max(0,links.findIndex(link=>link.id===navActive));
+  return '<nav class="moon-mobile-dock" style="--moon-active-index:'+activeIndex+'" aria-label="Main navigation">'+links.map(link=>'<a href="'+link.href+'" data-link class="'+(link.id===navActive?'active':'')+'" '+(link.id===navActive?'aria-current="page"':'')+' aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
 }
 function publicVisitDetail(value) {
   const detail=String(value||'').trim();
@@ -1024,7 +1050,7 @@ function safeExternal(value) { return normalizeAdminImageUrl(value)||'#'; }
 function whatsappUrl(value) { const raw=String(value||'').replace(/[^\d]/g,''); return raw ? `https://wa.me/${raw}` : '#'; }
 function sampleNotice() {
   if(state.publicLoadError)return `<div class="preview-ribbon moon-load-warning"><span class="preview-dot"></span><span>${esc(state.publicLoadError)}</span><button type="button" data-action="refresh-content">RETRY</button></div>`;
-  return state.sampleMode ? `<div class="preview-ribbon"><span class="preview-dot"></span><span>Preview mode · Sample menu and prices — connect Supabase and verify all details before launch.</span></div>` : '';
+  return '';
 }
 function productTag(item) { const tags=item.tags||[]; const t=tags.find(x=>['bestseller','popular','signature','new','seasonal','fresh'].includes(String(x).toLowerCase())); const shown=t&&state.language==='ar'?translatedText(t):t; return item.is_featured ? `<span class="product-tag">${esc(shown||(state.language==='ar'?'من اختيارات MOON':'MOON favourite'))}</span>` : (t?`<span class="product-tag">${esc(shown)}</span>`:''); }
 function normalizeMenuSearch(value) {
@@ -1041,11 +1067,72 @@ function menuSearchCorpus(item) {
     category?.name,category?.name_ar,category?.description,category?.description_ar
   ].filter(Boolean).join(' '));
 }
+
+function activeOfferForItem(item) {
+  if(!item?.id)return null;
+  const now=Date.now();
+  for(const link of (state.offerItems||[]).filter(entry=>entry.menu_item_id===item.id)){
+    const offer=(state.offers||[]).find(entry=>entry.id===link.offer_id);
+    if(!offer||offer.is_published!==true||offer.status!=='active')continue;
+    if(offer.starts_at&&Date.parse(offer.starts_at)>now)continue;
+    if(offer.ends_at&&Date.parse(offer.ends_at)<now)continue;
+    if(offer.offer_type==='fixed_price'&&(state.offerItems||[]).filter(entry=>entry.offer_id===offer.id).length!==1)continue;
+    if(['percentage','fixed_discount','fixed_price'].includes(offer.offer_type))return offer;
+  }
+  return null;
+}
+function priceAfterOffer(item,basePrice) {
+  const original=Number(basePrice),offer=activeOfferForItem(item);
+  if(!offer||!Number.isFinite(original)||original<0)return null;
+  let next=original;
+  if(offer.offer_type==='percentage'){
+    const value=Number(offer.discount_amount);
+    if(!Number.isFinite(value)||value<=0||value>=100)return null;
+    next=original*(1-value/100);
+  }else if(offer.offer_type==='fixed_discount'){
+    const value=Number(offer.discount_amount);
+    if(!Number.isFinite(value)||value<=0)return null;
+    next=original-value;
+  }else if(offer.offer_type==='fixed_price'){
+    if(offer.offer_price==null||offer.offer_price==='')return null;
+    const value=Number(offer.offer_price);
+    if(!Number.isFinite(value)||value<0||value>=original)return null;
+    next=value;
+  }
+  next=Math.max(0,Math.round((next+Number.EPSILON)*100)/100);
+  return next<original?{original,price:next,offer}:null;
+}
+function menuPriceDisplay(item,basePrice=null) {
+  const currency=item?.currency||state.settings.currency||'EGP';
+  const normal=basePrice==null?(item?.variants?.length?Math.min(...item.variants.map(v=>Number(v.price))):Number(item?.base_price)):Number(basePrice);
+  const sale=priceAfterOffer(item,normal);
+  if(!sale)return esc(money(normal,currency));
+  return '<span class="moon-price-before">'+esc(money(sale.original,currency))+'</span><strong class="moon-price-after">'+esc(money(sale.price,currency))+'</strong><span class="moon-sale-pill">'+(state.language==='ar'?'خصم':'SALE')+'</span>';
+}
+function itemSaleBadge(item) {
+  const base=item?.variants?.length?Math.min(...item.variants.map(v=>Number(v.price))):Number(item?.base_price);
+  return priceAfterOffer(item,base)?'<span class="moon-sale-badge">'+(state.language==='ar'?'عرض':'SALE')+'</span>':'';
+}
+function menuPromotionsMarkup() {
+  const offers=liveOffers().filter(o=>o.is_published===true&&o.status==='active');
+  if(!offers.length)return '';
+  const ar=state.language==='ar';
+  return '<section class="moon-menu-promotions" aria-label="'+(ar?'عروض MOON':'MOON offers')+'"><div class="moon-menu-promo-heading"><div><span class="eyebrow">'+(ar?'عروض MOON':'MOON OFFERS')+'</span><h2 class="serif">'+(ar?'لحظات مميزة بسعر ألطف':'A little something extra')+'</h2></div><span class="moon-promo-orbit" aria-hidden="true">✳</span></div><div class="moon-menu-promo-grid">'+offers.map(offer=>{
+    const title=localizedContent(offer,'title','title_ar'),description=localizedContent(offer,'description','description_ar');
+    return '<article class="moon-menu-promo"><div class="moon-menu-promo-copy"><small>'+((ar?'عرض MOON مميز':'A MOON SPECIAL'))+'</small><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><div class="moon-menu-promo-bottom">'+(offer.offer_price!=null?'<strong>'+esc(money(offer.offer_price))+'</strong>':'')+'<span>'+(ar?'متوفر الآن':'AVAILABLE NOW')+' ↗</span></div></div>'+(offer.image_url?'<img loading="lazy" src="'+esc(safeImage(offer.image_url))+'" alt="">':'')+'</article>';
+  }).join('')+'</div></section>';
+}
+
 function visibleMenuItems() {
   const query=normalizeMenuSearch(state.menuSearch);
   return state.items.filter(item=>item.is_available!==false &&
     (state.activeCategory==='all'||item.category_slug===state.activeCategory) &&
-    (!query||menuSearchCorpus(item).includes(query)));
+    (!query||menuSearchCorpus(item).includes(query)))
+    .sort((a,b)=>{
+      const aPrice=a.variants?.length?Math.min(...a.variants.map(v=>Number(v.price))):a.base_price;
+      const bPrice=b.variants?.length?Math.min(...b.variants.map(v=>Number(v.price))):b.base_price;
+      return Number(Boolean(priceAfterOffer(b,bPrice)))-Number(Boolean(priceAfterOffer(a,aPrice)));
+    });
 }
 
 const MOON_BOOK_PAGE_SIZE = 5;
@@ -1080,9 +1167,9 @@ function menuBookProduct(item) {
   const description=localizedContent(item,'description','description_ar');
   const tags=(item.tags||[]).slice(0,2).map(tag=>translatedText(tag,state.language)).filter(Boolean);
   return `<button type="button" class="moon-book-item" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(state.language==='ar'?'عرض تفاصيل '+name:'View '+name+' details')}">
-    <span class="moon-book-item-image">${productVisual(item)}</span>
+    <span class="moon-book-item-image">${productVisual(item)}${itemSaleBadge(item)}</span>
     <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
-    <span class="moon-book-item-price">${esc(menuBookPrice(item))}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
+    <span class="moon-book-item-price">${menuPriceDisplay(item)}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
   </button>`;
 }
 function menuBookPageMarkup(page,index,total,settings,pages) {
@@ -1136,8 +1223,8 @@ function menuQuickGrid(items=visibleMenuItems()){
   return `<div class="moon-quick-menu">${groups.map(group=>`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} ${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">${group.items.map(item=>{
     const name=localizedContent(item,'name','name_ar'),description=localizedContent(item,'description','description_ar');
     return `<button type="button" class="moon-quick-product" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc('View '+name+' details')}">
-      <span class="moon-quick-image">${productVisual(item,name)}</span>
-      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${esc(menuBookPrice(item))}<i>DETAILS ↗</i></span></span>
+      <span class="moon-quick-image">${productVisual(item,name)}${itemSaleBadge(item)}</span>
+      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${menuPriceDisplay(item)}<i>DETAILS ↗</i></span></span>
     </button>`;
   }).join('')}</div></section>`).join('')}</div>`;
 }
@@ -1221,13 +1308,11 @@ function turnMenuBook(direction) {
 function productCard(item) {
   const itemName=localizedContent(item,'name','name_ar');
   const itemDescription=localizedContent(item,'description','description_ar');
-  const price=item.variants?.length
-    ? (state.language==='ar'?'يبدأ من ':'From ')+money(Math.min(...item.variants.map(v=>Number(v.price))))
-    : money(item.base_price,item.currency||state.settings.currency);
+  const price=menuPriceDisplay(item);
   const accessibleName=state.language==='ar'?'عرض تفاصيل '+itemName:'View '+itemName+' details';
   return `<button type="button" class="product-card" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}">
-    <span class="product-image">${productVisual(item)}${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
-    <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${esc(price)}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
+    <span class="product-image">${productVisual(item)}${itemSaleBadge(item)}${productTag(item)}${item.is_available===false?'<span class="product-unavailable">Temporarily unavailable</span>':''}</span>
+    <span class="product-info"><span class="product-top"><span class="product-name">${esc(itemName)}</span><span class="product-price">${price}</span></span><span class="product-description">${esc(itemDescription)}</span><span class="product-open">${state.language==='ar'?'اكتشف التفاصيل':'VIEW DETAILS'} <span aria-hidden="true">↗</span></span></span>
   </button>`;
 }
 function productGrid(items, emptyText='No menu items to show yet.') {
@@ -1235,10 +1320,18 @@ function productGrid(items, emptyText='No menu items to show yet.') {
     ? `<div class="product-grid">${items.map(productCard).join('')}</div>`
     : `<div class="empty-state"><span>◐</span><h3>${state.language==='ar'?'لا توجد أصناف هنا بعد':'Nothing here just yet'}</h3><p>${esc(emptyText)}</p></div>`;
 }
+function updateBookFullscreenToggle() {
+  const button=$('.moon-book-fullscreen-toggle');
+  if(!button)return;
+  const fallback=window.matchMedia('(max-width:760px)').matches?'quick':'book';
+  const view=state.menuPresentation==='quick'||state.menuPresentation==='book'?state.menuPresentation:fallback;
+  button.hidden=view!=='book';
+}
 function updateMenuResults() {
   const visible=visibleMenuItems();
   const results=$('#menu-results');
   if(results){state.menuBookPageIndex=0;results.innerHTML=menuDisplayMarkup(visible);}
+  updateBookFullscreenToggle();
   const count=$('.menu-result-count');
   if(count)count.textContent=state.language==='ar'
     ? new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف'
@@ -1293,9 +1386,9 @@ function menuPage() {
   const visible=visibleMenuItems();
   return `${header('menu')}${sampleNotice()}<main class="moon-menu-page"><section class="section menu-section">
     <div class="moon-menu-editorial-head"><div class="eyebrow">${esc(s.menuPageEyebrow||(state.language==='ar'?'قائمة المقهى':'THE MOON CAFÉ MENU'))}</div><h1 class="serif">${esc(s.menuPageTitle||(state.language==='ar'?'قائمة MOON':'The menu'))}</h1><p>${esc(s.menuPageIntro||(state.language==='ar'?'اختيارات محضّرة بعناية. تصفّح على مهل.':'Thoughtfully made favourites. Take your time and find yours.'))}</p></div>
-    <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div></div>
+    <div class="moon-menu-paper moon-menu-book-paper"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="menu-search" value="${esc(state.menuSearch)}" placeholder="${state.language==='ar'?'ابحث عن مشروب أو حلوى أو مفضّل…':'Find a drink, a treat, a favourite…'}" aria-label="${state.language==='ar'?'ابحث في القائمة':'Search the menu'}" autocomplete="off" spellcheck="false"><kbd>${state.language==='ar'?'بحث':'SEARCH'}</kbd></div><div class="menu-tools-note">${state.language==='ar'?'الأسعار بـ':'PRICES IN'} ${esc(s.currency||'EGP')}</div><button type="button" class="moon-pwa-install moon-pwa-menu-install" data-action="install-pwa" hidden aria-label="Install MOON Café" title="Install MOON Café">↓</button></div>
       <div class="moon-menu-paper-intro"><span>${state.language==='ar'?'محضّرة بعناية':'MADE WITH CARE'}</span><span class="menu-result-count" aria-live="polite" aria-atomic="true">${state.language==='ar'?new Intl.NumberFormat('ar-EG').format(visible.length)+' صنف':`${visible.length} ${visible.length===1?'ITEM':'ITEMS'} TO EXPLORE`}</span><span>${state.language==='ar'?'خذ وقتك':'TAKE YOUR TIME'}</span></div>
-      ${categoryPills()}<div class="moon-menu-view-controls"><span class="moon-menu-view-label">${state.language==='ar'?'طريقة العرض':'VIEW MODE'}</span><div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">▦ QUICK VIEW</button><button type="button" data-action="menu-view" data-view="book" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">▤ BOOK VIEW</button></div></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
+      ${menuPromotionsMarkup()}${categoryPills()}<div class="moon-menu-rate-link"><a href="/reviews" data-link>${state.language==='ar'?'قيّم زيارتك إلى MOON':'Rate your MOON moment'} ↗</a></div><div class="moon-menu-view-controls"><span class="moon-menu-view-label">${state.language==='ar'?'طريقة العرض':'VIEW MODE'}</span><div class="moon-menu-view-switch" role="group" aria-label="Choose menu layout"><button type="button" data-action="menu-view" data-view="quick" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='quick'?'active':''}">QUICKY</button><button type="button" data-action="menu-view" data-view="book" aria-pressed="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'true':'false'}" class="${(state.menuPresentation||(window.matchMedia('(max-width:760px)').matches?'quick':'book'))==='book'?'active':''}">BOOKY</button><button type="button" class="moon-book-fullscreen-toggle" data-action="book-fullscreen" aria-label="Open Booky full screen" title="Full screen">⛶</button></div></div><div id="menu-results" aria-live="polite">${menuDisplayMarkup(visible)}</div>
     </div>
   </section></main>${footer()}`;
 }
@@ -1439,15 +1532,25 @@ async function dismissMoonBootLoader() {
 
 function renderPublic() {
   switch(state.route) {
-    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return offersPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
+    case '/': return homePage(); case '/menu': return menuPage(); case '/offers': return menuPage(); case '/events': return eventsPage(); case '/about': return aboutPage(); case '/visit': return visitPage(); case '/reviews': return reviewsPage();
     default: return state.route.startsWith('/moon-control') ? renderAdmin() : notFoundPage();
   }
 }
 function render() {
   applyBranding();
+  document.body.dataset.moonRoute=state.route;
   const app=$('#app');
+  const previousRoute=state._lastRenderedRoute||null;
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
   else {app.innerHTML=renderPublic();app.insertAdjacentHTML('beforeend',mobileBottomNavigation());}
+  if(!state.route.startsWith('/moon-control')&&previousRoute!==state.route&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    app.classList.remove('moon-route-arrive');
+    void app.offsetWidth;
+    app.classList.add('moon-route-arrive');
+  }
+  state._lastRenderedRoute=state.route;
+  updatePwaInstallButtons();
+  updateBookFullscreenToggle();
   if (state.modal) renderModal();
   if (state.tourVisible) renderTour();
   if (!state.route.startsWith('/moon-control')) maybeStartTour();
@@ -1485,6 +1588,7 @@ const ADMIN_SECTIONS = [
   {id:'overview',label:'Overview',icon:'⌂',desc:'A quick look at MOON today.'},
   {id:'menu',label:'Menu management',icon:'☕',desc:'Products, prices, sizes and availability.'},
   {id:'offers',label:'Offers & promotions',icon:'✳',desc:'Deals, bundles and publication windows.'},
+  {id:'events',label:'Events & match nights',icon:'◷',desc:'Fixtures, screenings and special café events.'},
   {id:'branding',label:'Brand & appearance',icon:'◐',desc:'Logo, palette and global identity.'},
   {id:'content',label:'Pages & content',icon:'✎',desc:'Homepage copy, café details and footer information.'},
   {id:'tour',label:'First-visit tour',icon:'⌁',desc:'Edit the introductory tour.'},
@@ -1506,7 +1610,7 @@ function renderAdmin() {
 }
 function sectionFromPath(path) { const part=path.split('/').filter(Boolean)[1]; return ADMIN_SECTIONS.some(s=>s.id===part)?part:'overview'; }
 const SECTION_PERMISSIONS=Object.freeze({
-  overview:[],menu:['menu.view','menu.edit','menu.availability'],offers:['offers.edit'],
+  overview:[],menu:['menu.view','menu.edit','menu.availability'],offers:['offers.edit'],events:['events.edit'],
   branding:['branding.edit'],content:['content.edit'],tour:['tour.edit'],
   access:['staff.view'],insights:['analytics.view','reviews.moderate'],codes:['codes.edit']
 });
@@ -1991,10 +2095,91 @@ function adminAccess() {
   const roleCards=owner?`<section class="admin-card"><div class="admin-card-head"><div><h2>Custom ranks</h2><p>Built-in Owner, Manager and Worker ranks are protected.</p></div></div><div class="moon-role-editor-list">${customRoles.map(role=>`<form class="moon-role-edit-form staff-role-edit-form" data-slug="${esc(role.slug)}"><div class="moon-role-editor-head"><strong>${esc(role.label)}</strong><span class="moon-rank-pill">${esc(role.slug)} · ${role.rank}</span><button type="button" class="confirm-delete" data-action="delete-staff-role" data-slug="${esc(role.slug)}">DELETE</button></div><div class="form-grid"><div class="field"><label>DISPLAY NAME</label><input name="label" value="${esc(role.label)}" maxlength="40" required></div><div class="field"><label>HIERARCHY ORDER</label><input name="rank" type="number" min="10" max="998" value="${esc(role.rank)}" required></div></div><div class="moon-permission-grid">${staffPermissionChoices(role.permissions||[])}</div><div class="form-actions"><button type="submit" class="button secondary small">SAVE PERMISSIONS</button></div></form>`).join('')||'<p class="moon-permission-empty">No custom ranks yet. Create one above.</p>'}</div></section>`:'';
   return `<div class="admin-welcome"><div><h1>Team & permissions</h1><p>Build the MOON team around clear, least-privilege access.</p></div><span class="status">Owner → Custom ranks → Team</span></div>${roleEditor}${inviteCard}<section class="admin-card"><div class="admin-card-head"><div><h2>MOON team</h2><p>Higher ranks manage only staff below them. Paused accounts cannot sign in.</p></div><button class="button ghost small" data-action="reload-team">REFRESH TEAM</button></div><div id="profiles-list"><div class="admin-page-loading">Loading team members…</div></div></section>${roleCards}<section class="admin-card"><div class="admin-card-head"><div><h2>Recent activity</h2><p>Important staff and content changes made in MOON Control.</p></div><button class="button ghost small" data-action="reload-audit">REFRESH ACTIVITY</button></div><div id="audit-list"><div class="admin-page-loading">Loading activity…</div></div></section>`;
 }
+
+function eventStartLabel(event) {
+  const date=new Date(event.starts_at);
+  if(Number.isNaN(date.getTime()))return '';
+  const options={weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:event.timezone||'Africa/Cairo'};
+  try{return new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',options).format(date);}
+  catch{return new Intl.DateTimeFormat(state.language==='ar'?'ar-EG':'en-EG',{...options,timeZone:'Africa/Cairo'}).format(date);}
+}
+function eventStatusLabel(event) {
+  const labels=state.language==='ar'?{live:'مباشر الآن',completed:'انتهى',cancelled:'ملغي',scheduled:'قادم'}:{live:'LIVE NOW',completed:'COMPLETED',cancelled:'CANCELLED',scheduled:'UPCOMING'};
+  if(event.status==='scheduled'&&Date.parse(event.starts_at)<Date.now())return labels.completed;
+  if(event.status==='live')return labels.live;
+  if(event.status==='completed')return labels.completed;
+  if(event.status==='cancelled')return labels.cancelled;
+  return labels.scheduled;
+}
+
+function eventsPage() {
+  const ar=state.language==='ar';
+  const events=(state.events||[]).filter(event=>event.is_published===true&&event.status!=='cancelled');
+  const live=events.filter(event=>event.status==='live');
+  const upcoming=events.filter(event=>event.status==='scheduled'&&Date.parse(event.starts_at)>=Date.now());
+  const finished=events.filter(event=>event.status==='completed'||(event.status==='scheduled'&&Date.parse(event.starts_at)<Date.now()));
+  const ordered=[...live,...upcoming,...finished];
+  const cards=ordered.map(event=>{
+    const title=localizedContent(event,'title','title_ar');
+    const description=localizedContent(event,'description','description_ar');
+    const home=localizedContent(event,'home_team','home_team_ar');
+    const away=localizedContent(event,'away_team','away_team_ar');
+    const isMatch=event.event_type==='match';
+    const homeLogo=event.home_logo_url?safeImage(event.home_logo_url):'';
+    const awayLogo=event.away_logo_url?safeImage(event.away_logo_url):'';
+    const top='<div class="moon-event-card-top"><span class="moon-event-status">'+esc(eventStatusLabel(event))+'</span><span>'+esc(isMatch?(ar?'مباراة':'MATCH NIGHT'):(ar?'فعالية':'SPECIAL EVENT'))+'</span></div>';
+    const matchup=isMatch
+      ? '<div class="moon-event-matchup"><div class="moon-event-team">'+(homeLogo?'<img loading="lazy" src="'+esc(homeLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(home.slice(0,1))+'</span>')+'<strong>'+esc(home)+'</strong></div><span class="moon-event-vs">VS</span><div class="moon-event-team">'+(awayLogo?'<img loading="lazy" src="'+esc(awayLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(away.slice(0,1))+'</span>')+'<strong>'+esc(away)+'</strong></div></div>'
+      : '<div class="moon-event-art">'+(event.poster_url?'<img loading="lazy" src="'+esc(safeImage(event.poster_url))+'" alt="">':'<span>✳</span>')+'</div>';
+    const meta='<div class="moon-event-meta"><span>◷ '+esc(eventStartLabel(event))+'</span>'+(event.location?'<span>⌖ '+esc(event.location)+'</span>':'')+'</div>';
+    return '<article class="moon-event-card '+(event.status==='live'?'is-live':'')+'">'+top+matchup+'<div class="moon-event-copy"><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p>'+meta+'</div></article>';
+  }).join('');
+  const empty='<div class="moon-events-empty"><span>◷</span><h3>'+(ar?'لا توجد فعاليات معلنة حاليًا':'Nothing on the calendar just yet.')+'</h3><p>'+(ar?'تابعنا قريبًا لمعرفة الفعاليات والمباريات القادمة.':'We will share upcoming match nights and special café events here.')+'</p></div>';
+  return header('events')+sampleNotice()+'<main class="moon-events-page"><section class="moon-events-hero"><span class="eyebrow">'+(ar?'لحظات MOON القادمة':'MORE THAN A COFFEE BREAK')+'</span><h1 class="serif">'+(ar?'ليلتك لها موعد.':'Make a night of it.')+'</h1><p>'+(ar?'تابع المباريات والفعاليات الخاصة القادمة في MOON.':'Match nights, special screenings and little moments worth sharing — all happening at MOON.')+'</p></section><section class="moon-events-list-section"><div class="moon-events-section-head"><div><span class="eyebrow">'+(ar?'على جدولنا':'ON THE CALENDAR')+'</span><h2 class="serif">'+(ar?'الفعاليات والمباريات':'Events & match nights')+'</h2></div><span>'+new Intl.NumberFormat(ar?'ar-EG':'en-EG').format(ordered.length)+' '+(ar?'فعاليات':'EVENTS')+'</span></div>'+(cards?'<div class="moon-event-grid">'+cards+'</div>':empty)+'</section></main>'+footer();
+}
+function adminEvents() {
+  const events=state.events||[];
+  const canEdit=hasPermission('events.edit');
+  return '<div class="admin-welcome"><div><span class="eyebrow">MOON COMMUNITY</span><h1>Events & match nights</h1><p>Schedule fixtures, screenings and special café events in English and Arabic.</p></div>'+(canEdit?'<button class="button" data-action="new-event">+ CREATE EVENT</button>':'')+'</div><section class="admin-card"><div class="admin-card-head"><div><h2>Event calendar</h2><p>'+events.length+' events · Published events appear in the public Events page.</p></div></div><div class="admin-list">'+events.map(event=>'<div class="admin-list-row"><div class="moon-admin-event-date"><strong>'+esc(new Date(event.starts_at).toLocaleDateString('en-EG',{day:'2-digit',month:'short'}))+'</strong><small>'+esc(new Date(event.starts_at).toLocaleTimeString('en-EG',{hour:'numeric',minute:'2-digit'}))+'</small></div><div class="moon-admin-event-info"><h3>'+esc(localizedContent(event,'title','title_ar'))+'</h3><p>'+esc(event.event_type==='match'?(event.home_team+' vs '+event.away_team):event.event_type)+' · '+esc(eventStatusLabel(event))+'</p><small>'+(event.is_published?'<span class="status">Published</span>':'<span class="status draft">Draft</span>')+'</small></div>'+(canEdit?'<div class="form-actions"><button class="button ghost small" data-action="edit-event" data-id="'+esc(event.id)+'">EDIT</button><button class="confirm-delete" data-action="delete-event" data-id="'+esc(event.id)+'">DELETE</button></div>':'')+'</div>').join('')||'<p>No events yet. Create your first match night or special café event.</p>'+'</div></section>';
+}
+function renderEventForm(event) {
+  const e={title:'',title_ar:'',description:'',description_ar:'',event_type:'match',home_team:'',home_team_ar:'',away_team:'',away_team_ar:'',home_logo_url:'',away_logo_url:'',poster_url:'',starts_at:'',ends_at:'',timezone:'Africa/Cairo',location:'',status:'scheduled',is_featured:false,is_published:false,...(event||{})};
+  return '<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal moon-event-editor" role="dialog" aria-modal="true" aria-label="Event editor" data-stop-close><div class="modal-heading"><div><div class="eyebrow">MOON EVENTS</div><h2 class="serif">'+(event?'Edit event':'Create event')+'</h2><p>Schedule the experience. Team logos and all text support Arabic.</p></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="event-form" data-id="'+esc(e.id||'')+'"><div class="form-grid"><div class="field"><label>EVENT TITLE</label><input name="title" required maxlength="140" value="'+esc(e.title)+'"></div><div class="field"><label>EVENT TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="'+esc(e.title_ar)+'"></div><div class="field"><label>EVENT TYPE</label><select name="event_type">'+[['match','Match'],['screening','Screening'],['special','Special event'],['other','Other']].map(([v,l])=>'<option value="'+v+'" '+(e.event_type===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div><div class="field"><label>STATUS</label><select name="status">'+[['scheduled','Scheduled'],['live','Live now'],['completed','Completed'],['cancelled','Cancelled']].map(([v,l])=>'<option value="'+v+'" '+(e.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" maxlength="2000">'+esc(e.description)+'</textarea></div><div class="field full"><label>DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar" maxlength="2000">'+esc(e.description_ar)+'</textarea></div><div class="field"><label>HOME TEAM</label><input name="home_team" value="'+esc(e.home_team)+'"></div><div class="field"><label>HOME TEAM · ARABIC</label><input name="home_team_ar" dir="rtl" lang="ar" value="'+esc(e.home_team_ar)+'"></div><div class="field"><label>AWAY TEAM</label><input name="away_team" value="'+esc(e.away_team)+'"></div><div class="field"><label>AWAY TEAM · ARABIC</label><input name="away_team_ar" dir="rtl" lang="ar" value="'+esc(e.away_team_ar)+'"></div><div class="field"><label>HOME TEAM LOGO URL</label><input name="home_logo_url" type="url" value="'+esc(e.home_logo_url)+'" placeholder="https://…"></div><div class="field"><label>AWAY TEAM LOGO URL</label><input name="away_logo_url" type="url" value="'+esc(e.away_logo_url)+'" placeholder="https://…"></div><div class="field full"><label>EVENT POSTER / IMAGE URL</label><input name="poster_url" type="url" value="'+esc(e.poster_url)+'" placeholder="https://…"></div><div class="field"><label>STARTS AT · CAIRO TIME</label><input name="starts_at" type="datetime-local" required value="'+esc(toLocalDateTime(e.starts_at))+'"></div><div class="field"><label>ENDS AT · OPTIONAL</label><input name="ends_at" type="datetime-local" value="'+esc(toLocalDateTime(e.ends_at))+'"></div><div class="field"><label>TIMEZONE</label><input name="timezone" required value="'+esc(e.timezone||'Africa/Cairo')+'"></div><div class="field"><label>LOCATION</label><input name="location" value="'+esc(e.location)+'" placeholder="MOON Café"></div></div><div class="form-checks"><label><input type="checkbox" name="is_featured" '+(e.is_featured?'checked':'')+'> Feature this event</label><label><input type="checkbox" name="is_published" '+(e.is_published?'checked':'')+'> Publish event</label></div><div class="form-actions"><button type="button" class="button secondary" data-action="close-modal">CANCEL</button><button type="submit" class="button">SAVE EVENT ↗</button></div><p id="event-form-error" class="error-text" role="status"></p></form></section></div>';
+}
+async function saveEvent(form) {
+  const id=form.dataset.id||null;
+  const title=fieldVal(form,'title'),event_type=fieldVal(form,'event_type'),startValue=fieldVal(form,'starts_at'),endValue=fieldVal(form,'ends_at');
+  if(!title||!startValue)throw new Error('Add an event title and start time.');
+  const starts_at=new Date(startValue).toISOString(),ends_at=endValue?new Date(endValue).toISOString():null;
+  if(ends_at&&Date.parse(ends_at)<Date.parse(starts_at))throw new Error('Event end must be after the start.');
+  const home_team=fieldVal(form,'home_team'),away_team=fieldVal(form,'away_team');
+  if(event_type==='match'&&(!home_team||!away_team))throw new Error('Add both teams for a match.');
+  const payload={
+    title,title_ar:fieldVal(form,'title_ar'),description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),
+    event_type,home_team,home_team_ar:fieldVal(form,'home_team_ar'),away_team,away_team_ar:fieldVal(form,'away_team_ar'),
+    home_logo_url:fieldVal(form,'home_logo_url'),away_logo_url:fieldVal(form,'away_logo_url'),poster_url:fieldVal(form,'poster_url'),
+    starts_at,ends_at,timezone:fieldVal(form,'timezone')||'Africa/Cairo',location:fieldVal(form,'location'),
+    status:fieldVal(form,'status'),is_featured:checked(form,'is_featured'),is_published:checked(form,'is_published'),
+    updated_at:new Date().toISOString(),sort_order:id?(state.events.find(e=>e.id===id)?.sort_order||0):state.events.length+1
+  };
+  const query=id?client.from('events').update(payload).eq('id',id).select().single():client.from('events').insert({...payload,created_by:state.session.user.id}).select().single();
+  const {data,error}=await query;if(error)throw error;
+  await audit(id?'update':'create','event',data.id,(id?'Updated':'Created')+' event: '+title);
+  state.modal=null;form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Event saved.');await loadAdminData();
+}
+async function deleteEvent(id) {
+  const event=state.events.find(entry=>entry.id===id);
+  if(!event)throw new Error('This event is no longer available. Refresh and try again.');
+  if(!confirm('Delete event “'+event.title+'”? This cannot be undone.'))return;
+  const {error}=await client.from('events').delete().eq('id',id);if(error)throw error;
+  await audit('delete','event',id,'Deleted event: '+event.title);
+  state.events=state.events.filter(entry=>entry.id!==id);toast('Event deleted.');renderPreservingViewport();
+}
+
 function renderAdminSection(section) {
   if(!canAccessAdminSection(section))return adminOverview();
   switch(section) {
-    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); case 'insights': return adminInsights(); default: return adminOverview();
+    case 'menu': return adminMenu(); case 'offers': return adminOffers(); case 'events': return adminEvents(); case 'codes': return adminPromoCodes(); case 'branding': return adminSettings('branding'); case 'content': return adminSettings('content'); case 'tour': return adminTour(); case 'access': return adminAccess(); case 'insights': return adminInsights(); default: return adminOverview();
   }
 }
 
@@ -2021,7 +2206,7 @@ function renderModal() {
           <div class="eyebrow">${esc(categoryName)}</div>
           <h2 class="serif" id="moon-product-title">${esc(itemName)}</h2>
           <p id="moon-product-description">${esc(itemDescription)}</p>
-          <div class="product-modal-price-row"><span class="modal-price">${esc(money(price,item.currency))}</span><small>${state.language==='ar'?'السعر':'PRICE'}</small></div>
+          <div class="product-modal-price-row"><span class="modal-price">${menuPriceDisplay(item,price)}</span><small>${state.language==='ar'?'السعر':'PRICE'}</small></div>
           ${tags.length?`<div class="product-modal-tags"><strong>${labels.tags}</strong><div>${tags.map(tag=>`<span>${esc(translatedText(tag))}</span>`).join('')}</div></div>`:''}
           ${item.variants?.length?`<div class="variant-list"><strong>${labels.size}</strong>${item.variants.map((v,index)=>`<label><input type="radio" name="product-variant" value="${esc(v.id)}" data-variant-price="${esc(v.price)}" ${index===0?'checked':''}><span>${esc(v.name)}</span><b>${esc(money(v.price,item.currency))}</b></label>`).join('')}</div>`:''}
           ${item.allergens?.length?`<p class="modal-allergens"><strong>${labels.allergens}</strong> ${esc(item.allergens.join(', '))}</p>`:''}
@@ -2045,6 +2230,7 @@ function renderModal() {
     </section></div>`;
   } else if (state.modal.type==='item-form') html=renderItemForm(state.modal.item);
   else if (state.modal.type==='offer-form') html=renderOfferForm(state.modal.offer);
+  else if (state.modal.type==='event-form') html=renderEventForm(state.modal.event);
   else if (state.modal.type==='category-form') html=renderCategoryForm(state.modal.category);
   else if (state.modal.type==='promo-code-form') html=renderPromoCodeForm(state.modal.promoCode);
   else if (state.modal.type==='tour') html=renderTourMarkup();
@@ -2083,7 +2269,9 @@ function renderItemForm(item) {
 }
 function renderOfferForm(offer) {
   const editing=Boolean(offer); const o=offer||{title:'',title_ar:'',description:'',description_ar:'',offer_type:'bundle',offer_price:'',discount_amount:'',image_url:'',terms:'',terms_ar:'',status:'paused',is_published:false,starts_at:'',ends_at:'',timezone:'Africa/Cairo'};
-  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Create'} offer" data-stop-close><div class="modal-heading"><div><div class="eyebrow">OFFERS & PROMOTIONS</div><h2 class="serif">${editing?'Edit offer':'Create an offer'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="offer-form" data-id="${esc(o.id||'')}"><div class="form-grid"><div class="field"><label>OFFER TITLE</label><input name="title" required value="${esc(o.title)}"></div><div class="field"><label>OFFER TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(o.title_ar||'')}"></div><div class="field"><label>OFFER TYPE</label><select name="offer_type">${[['bundle','Bundle'],['fixed_price','Fixed bundle price'],['percentage','Percentage discount'],['fixed_discount','Fixed amount off']].map(([v,l])=>`<option value="${v}" ${v===o.offer_type?'selected':''}>${l}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(o.description)}</textarea></div><div class="field full"><label>OFFER DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar">${esc(o.description_ar||'')}</textarea></div><div class="field"><label>OFFER PRICE (OPTIONAL)</label><input name="offer_price" type="number" min="0" step="0.01" value="${esc(o.offer_price??'')}"></div><div class="field"><label>DISCOUNT AMOUNT (OPTIONAL)</label><input name="discount_amount" type="number" min="0" step="0.01" value="${esc(o.discount_amount??'')}"></div>${imageField('image_url','OFFER IMAGE',o.image_url,'Upload offer artwork or paste a public URL.')}<div class="field"><label>STARTS AT</label><input name="starts_at" type="datetime-local" value="${esc(toLocalDateTime(o.starts_at))}"></div><div class="field"><label>ENDS AT</label><input name="ends_at" type="datetime-local" value="${esc(toLocalDateTime(o.ends_at))}"></div><div class="field"><label>CAFE TIMEZONE</label><input name="timezone" value="${esc(o.timezone||'Africa/Cairo')}" required></div><div class="field"><label>STATUS</label><select name="status"><option value="active" ${o.status==='active'?'selected':''}>Active</option><option value="paused" ${o.status==='paused'?'selected':''}>Paused</option><option value="draft" ${o.status==='draft'?'selected':''}>Draft</option></select></div><div class="field full"><label>TERMS & CONDITIONS</label><textarea name="terms">${esc(o.terms||'')}</textarea></div><div class="field full"><label>TERMS & CONDITIONS · ARABIC</label><textarea name="terms_ar" dir="rtl" lang="ar">${esc(o.terms_ar||'')}</textarea></div></div><div class="form-checks"><label><input type="checkbox" name="is_published" ${o.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE OFFER':'CREATE OFFER'} ↗</button></div><p class="error-text" id="offer-form-error" role="status"></p></form></section></div>`;
+  const selectedProductIds=(state.offerItems||[]).filter(link=>link.offer_id===o.id).map(link=>link.menu_item_id);
+  const productChoices=state.items.map(item=>'<label class="moon-offer-product-choice"><input type="checkbox" name="menu_item_ids" value="'+esc(item.id)+'" '+(selectedProductIds.includes(item.id)?'checked':'')+'><span>'+esc(localizedContent(item,'name','name_ar'))+'</span><small>'+esc(money(item.base_price,item.currency))+'</small></label>').join('');
+  return `<div class="modal-backdrop" data-action="close-modal"><section class="admin-modal" role="dialog" aria-modal="true" aria-label="${editing?'Edit':'Create'} offer" data-stop-close><div class="modal-heading"><div><div class="eyebrow">OFFERS & PROMOTIONS</div><h2 class="serif">${editing?'Edit offer':'Create an offer'}</h2></div><button class="modal-close" data-action="close-modal" aria-label="Close">×</button></div><form id="offer-form" data-id="${esc(o.id||'')}"><div class="form-grid"><div class="field"><label>OFFER TITLE</label><input name="title" required value="${esc(o.title)}"></div><div class="field"><label>OFFER TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(o.title_ar||'')}"></div><div class="field"><label>OFFER TYPE</label><select name="offer_type">${[['bundle','Bundle'],['fixed_price','Fixed bundle price'],['percentage','Percentage discount'],['fixed_discount','Fixed amount off']].map(([v,l])=>`<option value="${v}" ${v===o.offer_type?'selected':''}>${l}</option>`).join('')}</select></div><div class="field full"><label>DESCRIPTION</label><textarea name="description" required>${esc(o.description)}</textarea></div><div class="field full"><label>OFFER DESCRIPTION · ARABIC</label><textarea name="description_ar" dir="rtl" lang="ar">${esc(o.description_ar||'')}</textarea></div><div class="field"><label>OFFER PRICE (OPTIONAL)</label><input name="offer_price" type="number" min="0" step="0.01" value="${esc(o.offer_price??'')}"></div><div class="field"><label>DISCOUNT AMOUNT (OPTIONAL)</label><input name="discount_amount" type="number" min="0" step="0.01" value="${esc(o.discount_amount??'')}"></div>${imageField('image_url','OFFER IMAGE',o.image_url,'Upload offer artwork or paste a public URL.')}<div class="field full"><label>APPLY TO PRODUCTS</label><div class="moon-offer-product-picker">${productChoices||'<p>No products available.</p>'}</div><small>Link individual items to apply a strike-through sale price. Bundle offers remain separate and do not alter individual prices.</small></div><div class="field"><label>STARTS AT</label><input name="starts_at" type="datetime-local" value="${esc(toLocalDateTime(o.starts_at))}"></div><div class="field"><label>ENDS AT</label><input name="ends_at" type="datetime-local" value="${esc(toLocalDateTime(o.ends_at))}"></div><div class="field"><label>CAFE TIMEZONE</label><input name="timezone" value="${esc(o.timezone||'Africa/Cairo')}" required></div><div class="field"><label>STATUS</label><select name="status"><option value="active" ${o.status==='active'?'selected':''}>Active</option><option value="paused" ${o.status==='paused'?'selected':''}>Paused</option><option value="draft" ${o.status==='draft'?'selected':''}>Draft</option></select></div><div class="field full"><label>TERMS & CONDITIONS</label><textarea name="terms">${esc(o.terms||'')}</textarea></div><div class="field full"><label>TERMS & CONDITIONS · ARABIC</label><textarea name="terms_ar" dir="rtl" lang="ar">${esc(o.terms_ar||'')}</textarea></div></div><div class="form-checks"><label><input type="checkbox" name="is_published" ${o.is_published?'checked':''}> Publish publicly</label></div><div class="form-actions"><button class="button secondary" type="button" data-action="close-modal">CANCEL</button><button class="button" type="submit">${editing?'SAVE OFFER':'CREATE OFFER'} ↗</button></div><p class="error-text" id="offer-form-error" role="status"></p></form></section></div>`;
 }
 function toLocalDateTime(value) { if(!value)return ''; const d=new Date(value); if(Number.isNaN(d.getTime()))return ''; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 
@@ -2203,7 +2391,9 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
       canEditMenu?client.from('menu_categories').select('*').order('sort_order'):client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
       canEditMenu?client.from('menu_items').select('*').order('sort_order'):client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
       canEditOffers?client.from('offers').select('*').order('sort_order'):client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-      canEditTour?client.from('tour_steps').select('*').order('sort_order'):client.from('tour_steps').select('*').eq('is_published',true).order('sort_order')
+      canEditTour?client.from('tour_steps').select('*').order('sort_order'):client.from('tour_steps').select('*').eq('is_published',true).order('sort_order'),
+      canEditOffers?client.from('offer_items').select('*'):client.from('offer_items').select('offer_id,menu_item_id'),
+      hasPermission('events.edit')?client.from('events').select('*').order('starts_at').order('sort_order'):client.from('events').select('*').eq('is_published',true).order('starts_at').order('sort_order')
     ]);
     const firstError=requests.find(result=>result.error)?.error;
     if(firstError)throw firstError;
@@ -2220,6 +2410,8 @@ async function loadAdminData({silent=false,renderAfter=true}={}) {
     state.items=databaseItems.map(item=>({...item,sales_count:Number(item.sales_count)||0,variants:variantsByItem.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
     state.offers=requests[4].data||[];
     state.tourSteps=requests[5].data||[];
+    state.offerItems=requests[6].data||[];
+    state.events=requests[7].data||[];
     state.sampleMode=false;state.connected=true;success=true;
     if(hasPermission('codes.edit'))await loadPromoCodes(false);else state.promoCodes=[];
     if(hasAnyPermission(['analytics.view','reviews.moderate'])&&state.adminSection==='insights')await loadAdminInsights();
@@ -2272,7 +2464,7 @@ const STAFF_PERMISSION_LABELS=[
   ['staff.view','View team and activity'],['staff.invite','Invite team members'],['staff.manage','Pause and restore team access'],
   ['menu.view','View menu'],['menu.edit','Edit products, prices and categories'],['menu.availability','Update item availability'],
   ['offers.edit','Manage offers'],['branding.edit','Manage brand and appearance'],['content.edit','Manage pages and contact links'],
-  ['tour.edit','Manage first-visit tour'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
+  ['tour.edit','Manage first-visit tour'],['events.edit','Create and publish events'],['analytics.view','View analytics'],['reviews.moderate','Moderate guest reviews'],['codes.edit','Manage discount codes']
 ];
 function staffPermissionChoices(selected=[]){
   return STAFF_PERMISSION_LABELS.map(([value,label])=>`<label class="moon-permission-option"><input type="checkbox" name="permissions" value="${value}" ${selected.includes(value)?'checked':''}><span>${label}</span></label>`).join('');
@@ -2673,6 +2865,9 @@ async function saveOffer(form) {
   const payload={title,title_ar:fieldVal(form,'title_ar'),slug:slugify(title),description:fieldVal(form,'description'),description_ar:fieldVal(form,'description_ar'),offer_type:fieldVal(form,'offer_type'),offer_price:fieldVal(form,'offer_price')===''?null:Number(fieldVal(form,'offer_price')),discount_amount:fieldVal(form,'discount_amount')===''?null:Number(fieldVal(form,'discount_amount')),image_url:fieldVal(form,'image_url'),starts_at:toIso('starts_at'),ends_at:toIso('ends_at'),timezone:fieldVal(form,'timezone')||'Africa/Cairo',terms:fieldVal(form,'terms'),terms_ar:fieldVal(form,'terms_ar'),status:fieldVal(form,'status'),is_published:checked(form,'is_published'),sort_order:id?(state.offers.find(x=>x.id===id)?.sort_order||state.offers.length+1):state.offers.length+1};
   if(payload.starts_at&&payload.ends_at&&Date.parse(payload.starts_at)>Date.parse(payload.ends_at))throw new Error('Offer end time must be after its start time.');
   const query=id?client.from('offers').update(payload).eq('id',id).select().single():client.from('offers').insert(payload).select().single(); const {data,error}=await query; if(error)throw error;
+  const selectedIds=[...new Set(new FormData(form).getAll('menu_item_ids').map(String).filter(Boolean))];
+  const {error:removeLinksError}=await client.from('offer_items').delete().eq('offer_id',data.id);if(removeLinksError)throw removeLinksError;
+  if(selectedIds.length){const {error:insertLinksError}=await client.from('offer_items').insert(selectedIds.map(menu_item_id=>({offer_id:data.id,menu_item_id})));if(insertLinksError)throw insertLinksError;}
   await audit(id?'update':'create','offer',data.id,`${id?'Updated':'Created'} offer: ${title}`); state.modal=null; form.dataset.moonSaving='false';form.dataset.moonDirty='false';toast('Offer saved.'); await loadAdminData();
 }
 async function deleteOffer(id) {
@@ -2766,7 +2961,42 @@ document.addEventListener('click', async event => {
   if(button.classList.contains('modal-backdrop')&&event.target!==button)return;
   const action=button.dataset.action;
   try {
-    if(action==='mobile-search') {
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&document.body.classList.contains('moon-book-fullscreen-active')){
+    document.querySelector('.moon-book-fullscreen')?.classList.remove('moon-book-fullscreen');
+    document.body.classList.remove('moon-book-fullscreen-active');
+  }
+});
+    if(action==='book-fullscreen') {
+      const book=document.querySelector('.moon-menu-paper');
+      if(!book)return;
+      const active=document.fullscreenElement===book||book.classList.contains('moon-book-fullscreen');
+      if(active){
+        book.classList.remove('moon-book-fullscreen');
+        document.body.classList.remove('moon-book-fullscreen-active');
+        if(document.fullscreenElement===book&&document.exitFullscreen)await document.exitFullscreen().catch(()=>{});
+      }else{
+        if(document.fullscreenEnabled&&book.requestFullscreen){
+          try{await book.requestFullscreen();}
+          catch{book.classList.add('moon-book-fullscreen');document.body.classList.add('moon-book-fullscreen-active');}
+        }else{
+          book.classList.add('moon-book-fullscreen');
+          document.body.classList.add('moon-book-fullscreen-active');
+        }
+      }
+    }
+    if(action==='install-pwa') {
+      if(moonInstallPrompt){
+        const prompt=moonInstallPrompt;moonInstallPrompt=null;updatePwaInstallButtons();
+        await prompt.prompt();
+        const choice=await prompt.userChoice;
+        if(choice?.outcome==='accepted')toast(state.language==='ar'?'جاري تثبيت MOON…':'Installing MOON Café…');
+        else updatePwaInstallButtons();
+      }else{
+        toast(state.language==='ar'?'افتح قائمة المتصفح واختر إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق.':'Open your browser menu and choose “Install app” or “Add to Home Screen”.');
+      }
+    }
+    else if(action==='mobile-search') {
       if(state.route!=='/menu')setRoute('/menu');
       requestAnimationFrame(()=>$('#menu-search')?.focus({preventScroll:true}));
     }
@@ -2775,7 +3005,7 @@ document.addEventListener('click', async event => {
       state.menuPresentation=button.dataset.view==='book'?'book':'quick';
       try{localStorage.setItem('moon-menu-view',state.menuPresentation);}catch{}
       updateMenuResults();
-      $('.moon-menu-view-switch [data-view]').forEach(node=>{
+      $$('.moon-menu-view-switch [data-view]').forEach(node=>{
         const selected=node.dataset.view===state.menuPresentation;
         node.classList.toggle('active',selected);
         node.setAttribute('aria-pressed',String(selected));
@@ -2831,6 +3061,9 @@ document.addEventListener('click', async event => {
     else if(action==='edit-item') { state.modal={type:'item-form',item:state.items.find(i=>i.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-item') await deleteItem(button.dataset.id);
     else if(action==='add-category') await addCategory();
+    else if(action==='new-event') { state.modal={type:'event-form',event:null};renderModal(); }
+    else if(action==='edit-event') { state.modal={type:'event-form',event:state.events.find(entry=>entry.id===button.dataset.id)};renderModal(); }
+    else if(action==='delete-event') await deleteEvent(button.dataset.id);
     else if(action==='new-offer') { state.modal={type:'offer-form',offer:null};renderModal(); }
     else if(action==='edit-offer') { state.modal={type:'offer-form',offer:state.offers.find(o=>o.id===button.dataset.id)};renderModal(); }
     else if(action==='delete-offer') await deleteOffer(button.dataset.id);
@@ -2858,7 +3091,8 @@ document.addEventListener('input', event => {
     const price=event.target.dataset.variantPrice;
     const currency=state.items.find(item=>item.id===state.modal?.id)?.currency||state.settings.currency;
     const modal=$('.product-modal-copy .modal-price');
-    if(modal)modal.textContent=money(price,currency);
+    const item=state.items.find(entry=>entry.id===state.modal?.id);
+    if(modal&&item)modal.innerHTML=menuPriceDisplay(item,price);
   }
   if(event.target.name==='accent'||event.target.name==='ink'||event.target.name==='paper') { const form=event.target.form;if(form?.id==='settings-form'){const value=event.target.value;if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value))document.documentElement.style.setProperty(`--${event.target.name}`,value);} }
 });
@@ -2950,6 +3184,14 @@ document.addEventListener('submit', async event => {
       if(submit){submit.disabled=false;submit.textContent=originalLabel;}
       toast(message,'error');
     }
+    return;
+  }
+  if(form.id==='event-form'){
+    event.preventDefault();form.dataset.moonDirty='false';form.dataset.moonSaving='true';
+    const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
+    const msg=$('#event-form-error');
+    try{await saveEvent(form);}
+    catch(error){form.dataset.moonSaving='false';form.dataset.moonDirty='true';if(msg)msg.textContent=error.message||'Unable to save event.';if(submit)submit.disabled=false;toast(error.message||'Unable to save event.','error');}
     return;
   }
   if(form.id==='offer-form'){
