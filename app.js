@@ -567,6 +567,7 @@ window.addEventListener('appinstalled',()=>{moonInstallPrompt=null;updatePwaInst
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(error=>console.warn('MOON offline support could not register:',error)));
 }
+updatePwaInstallButtons();
 let modalReturnFocus = null;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
