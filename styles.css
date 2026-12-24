@@ -6121,3 +6121,32 @@ body.moon-book-fullscreen-active>#moon-public-dock-root{visibility:hidden!import
   .moon-book-fullscreen-shell:fullscreen .moon-book-item,
   .moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-item{padding:3px 0}
 }
+
+
+/* Browser-native dock indicator: suppress the former percentage-based pseudo marker. */
+#moon-public-dock-root.moon-mobile-dock:before{display:none!important}
+#moon-public-dock-root .moon-nav-indicator{will-change:transform,width}
+#moon-public-dock-root a{position:relative}
+#moon-public-dock-root a.active span{filter:drop-shadow(0 1px 5px color-mix(in srgb,var(--accent) 24%,transparent))}
+#app{padding-bottom:104px!important}
+body[data-moon-route^="/moon-control"] #app{padding-bottom:0!important}
+@media(max-width:760px){#app{padding-bottom:94px!important}}
+
+/* No full-page hiding in native fullscreen; only the detached iOS fallback hides #app. */
+body.moon-book-fullscreen-active>#moon-public-dock-root{visibility:hidden!important}
+body.moon-book-fullscreen-fallback-active>#app{visibility:hidden!important}
+body.moon-book-fullscreen-fallback-active>#moon-public-dock-root{visibility:hidden!important}
+body.moon-book-fullscreen-active>.moon-book-fullscreen-shell{visibility:visible!important}
+html.moon-glass-enabled .site-footer,
+html.moon-glass-enabled .moon-credit-owner,
+html.moon-glass-enabled .moon-credit-sponsored,
+html.moon-glass-enabled .moon-credit-developer{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html.moon-glass-enabled .site-footer{
+  background:color-mix(in srgb,var(--paper-2) 88%,var(--ink) 12%);
+  color:var(--ink);
+  border-top:1px solid var(--moon-glass-stroke);
+}
+html.moon-glass-enabled .site-footer :is(p,small,a,strong,span){color:inherit}
