@@ -5190,3 +5190,9 @@ body[data-moon-route="/"] .site-header{background:color-mix(in srgb,var(--paper)
   .moon-mobile-dock:before{top:6px;bottom:6px}
   .moon-credit-owner strong,.moon-credit-sponsored a{font-size:14px}
 }
+
+/* Keep the three MOON acknowledgements on one balanced baseline on desktop. */
+@media(min-width:761px){
+  .moon-credit-owner,.moon-credit-sponsored,.moon-credit-developer{grid-column:auto!important;margin-top:0!important}
+  .moon-credits{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
