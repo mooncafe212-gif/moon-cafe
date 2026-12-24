@@ -43,6 +43,22 @@
     languageTransitioning = false;
   });
   const PALETTE_KEY = "moon-palette";
+  const GLASS_KEY = "moon-glass-morphism";
+  let glassEnabled = true;
+  function applyGlass(enabled, persist) {
+    glassEnabled = Boolean(enabled);
+    root.classList.toggle("moon-glass-enabled", glassEnabled);
+    root.classList.toggle("moon-glass-disabled", !glassEnabled);
+    root.dataset.moonGlass = glassEnabled ? "on" : "off";
+    if (persist) safeStore.set(GLASS_KEY, glassEnabled ? "on" : "off");
+    const control = document.querySelector("[data-moon-glass-toggle]");
+    if (control) {
+      control.setAttribute("aria-pressed", String(glassEnabled));
+      control.classList.toggle("is-on", glassEnabled);
+      const label = control.querySelector("[data-moon-glass-state]");
+      if (label) label.textContent = glassEnabled ? "ON" : "OFF";
+    }
+  }
   const PALETTES = [
     { id: "moon", name: "Moonlight", note: "Linen · copper · warm ivory" },
     { id: "espresso", name: "Espresso", note: "Coffee · caramel · cocoa" },
@@ -233,7 +249,15 @@
     updateScrollUI();
   }
 
+  let lastScrollY = 0;
   function updateScrollUI() {
+    const currentScrollY = window.scrollY;
+    const scrollDelta = currentScrollY - lastScrollY;
+    if (window.innerWidth <= 760) {
+      if (currentScrollY > 120 && scrollDelta > 3) body.classList.add("moon-header-hidden");
+      else if (scrollDelta < -3 || currentScrollY < 70) body.classList.remove("moon-header-hidden");
+    } else body.classList.remove("moon-header-hidden");
+    lastScrollY = currentScrollY;
     const documentHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const progress = Math.min(1, Math.max(0, window.scrollY / documentHeight));
     const fill = document.querySelector(".moon-reading-progress-fill");
@@ -361,9 +385,11 @@
     const overlay = document.createElement("div");
     overlay.className = "moon-palette-overlay";
     overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML = '<section id="moon-palette-dialog" class="moon-palette-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-palette-title" tabindex="-1"><div class="moon-palette-topline"><span class="moon-palette-kicker">MOON / APPEARANCE STUDIO</span><button type="button" class="moon-palette-close" aria-label="Close theme studio">×</button></div><div class="moon-palette-title-row"><div><h2 id="moon-palette-title">Set the <em>mood.</em></h2><p>Choose a colour story, then switch between day and night. Your preference is saved on this device.</p></div><span class="moon-palette-moon" aria-hidden="true">◐</span></div><div class="moon-palette-presets" role="group" aria-label="Colour palette presets"></div><div class="moon-palette-mode-row"><span>LIGHTING</span><div class="moon-palette-mode" role="group" aria-label="Light or dark appearance"><button type="button" data-moon-mode="light">☼ <span>Day</span></button><button type="button" data-moon-mode="dark">☾ <span>Night</span></button></div></div><div class="moon-palette-foot"><span>PERSONALISE YOUR MOON</span><span>LOCAL PREFERENCE · NO ACCOUNT NEEDED</span></div></section>';
+    overlay.innerHTML = '<section id="moon-palette-dialog" class="moon-palette-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-palette-title" tabindex="-1"><div class="moon-palette-topline"><span class="moon-palette-kicker">MOON / APPEARANCE STUDIO</span><button type="button" class="moon-palette-close" aria-label="Close theme studio">×</button></div><div class="moon-palette-title-row"><div><h2 id="moon-palette-title">Set the <em>mood.</em></h2><p>Choose a colour story, then switch between day and night. Your preference is saved on this device.</p></div><span class="moon-palette-moon" aria-hidden="true">◐</span></div><div class="moon-palette-presets" role="group" aria-label="Colour palette presets"></div><div class="moon-palette-mode-row"><span>LIGHTING</span><div class="moon-palette-mode" role="group" aria-label="Light or dark appearance"><button type="button" data-moon-mode="light">☼ <span>Day</span></button><button type="button" data-moon-mode="dark">☾ <span>Night</span></button></div></div><div class="moon-palette-glass-row"><div><strong>GLASS MORPHISM</strong><small>Soft translucent surfaces, tuned to your theme.</small></div><button type="button" class="moon-glass-toggle" data-moon-glass-toggle aria-pressed="true"><i></i><span data-moon-glass-state>ON</span></button></div><div class="moon-palette-foot"><span>PERSONALISE YOUR MOON</span><span>LOCAL PREFERENCE · NO ACCOUNT NEEDED</span></div></section>';
     body.appendChild(overlay);
     overlay.addEventListener("click", (event) => {
+      const glassToggle = event.target.closest("[data-moon-glass-toggle]");
+      if (glassToggle) { applyGlass(!glassEnabled, true); return; }
       if (event.target === overlay || event.target.closest(".moon-palette-close")) closePaletteStudio();
     });
     overlay.querySelector(".moon-palette-presets").addEventListener("click", (event) => {
@@ -409,6 +435,13 @@
       button.append(preview, name, note, check);
       choices.appendChild(button);
     });
+    const glassToggle = overlay.querySelector("[data-moon-glass-toggle]");
+    if (glassToggle) {
+      glassToggle.setAttribute("aria-pressed", String(glassEnabled));
+      glassToggle.classList.toggle("is-on", glassEnabled);
+      const label = glassToggle.querySelector("[data-moon-glass-state]");
+      if (label) label.textContent = glassEnabled ? "ON" : "OFF";
+    }
     overlay.querySelectorAll("[data-moon-mode]").forEach((button) => {
       const selected = button.dataset.moonMode === (currentTheme() ? "dark" : "light");
       button.classList.toggle("is-selected", selected);
@@ -920,6 +953,7 @@
   applyTheme(savedTheme === "dark", false);
   activePalette = safeStore.get(PALETTE_KEY) || "moon";
   applyPalette(activePalette, false);
+  applyGlass(safeStore.get(GLASS_KEY) !== "off", false);
   createCommandPalette();
   createPaletteStudio();
   syncEnhancements();
