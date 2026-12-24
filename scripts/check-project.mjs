@@ -592,6 +592,8 @@ assert.match(app,/function header\(active=''\)[\s\S]*moonIcon\(item\.icon\)/,'De
 assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'Mobile navigation must be icon-only and accessible.');
 
 assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amount must not discount a product to zero.');
+assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
+assert.match(app,/toIndex<fromIndex\?'forward':'back'/,'Route slide direction must follow the navigation order.');
 assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
 assert.match(app,/function updateBookFullscreenToggle\(\)/,'The Booky full-screen control must only appear in Booky mode.');
 assert.match(serviceWorker,/refreshableAsset/,'The PWA must fetch fresh app scripts/styles with a cached offline fallback.');
