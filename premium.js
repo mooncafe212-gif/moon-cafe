@@ -45,8 +45,15 @@
   const PALETTE_KEY = "moon-palette";
   const GLASS_KEY = "moon-glass-morphism";
   let glassEnabled = true;
+  let glassTransitionTimer = 0;
   function applyGlass(enabled, persist) {
-    glassEnabled = Boolean(enabled);
+    const next = Boolean(enabled);
+    const animate = Boolean(persist && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (animate) {
+      root.classList.add("moon-glass-animating");
+      window.clearTimeout(glassTransitionTimer);
+    }
+    glassEnabled = next;
     root.classList.toggle("moon-glass-enabled", glassEnabled);
     root.classList.toggle("moon-glass-disabled", !glassEnabled);
     root.dataset.moonGlass = glassEnabled ? "on" : "off";
@@ -57,6 +64,12 @@
       control.classList.toggle("is-on", glassEnabled);
       const label = control.querySelector("[data-moon-glass-state]");
       if (label) label.textContent = glassEnabled ? "ON" : "OFF";
+    }
+    if (animate) {
+      // Two frames let the browser capture the previous surface before animating into the new material.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        glassTransitionTimer = window.setTimeout(() => root.classList.remove("moon-glass-animating"), 520);
+      }));
     }
   }
   const PALETTES = [
