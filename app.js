@@ -2095,22 +2095,31 @@ function eventStatusLabel(event) {
   if(event.status==='cancelled')return labels.cancelled;
   return labels.scheduled;
 }
+
 function eventsPage() {
   const ar=state.language==='ar';
   const events=(state.events||[]).filter(event=>event.is_published===true&&event.status!=='cancelled');
-  const upcoming=events.filter(event=>event.status==='scheduled'&&Date.parse(event.starts_at)>=Date.now());
   const live=events.filter(event=>event.status==='live');
+  const upcoming=events.filter(event=>event.status==='scheduled'&&Date.parse(event.starts_at)>=Date.now());
   const finished=events.filter(event=>event.status==='completed'||(event.status==='scheduled'&&Date.parse(event.starts_at)<Date.now()));
   const ordered=[...live,...upcoming,...finished];
-  return `${header('events')}${sampleNotice()}<main class="moon-events-page"><section class="moon-events-hero"><span class="eyebrow">${ar?'لحظات MOON القادمة':'MORE THAN A COFFEE BREAK'}</span><h1 class="serif">${ar?'ليلتك لها موعد.':'Make a night of it.'}</h1><p>${ar?'تابع المباريات والفعاليات الخاصة القادمة في MOON.':'Match nights, special screenings and little moments worth sharing — all happening at MOON.'}</p></section><section class="moon-events-list-section"><div class="moon-events-section-head"><div><span class="eyebrow">${ar?'على جدولنا':'ON THE CALENDAR'}</span><h2 class="serif">${ar?'الفعاليات والمباريات':'Events & match nights'}</h2></div><span>${new Intl.NumberFormat(ar?'ar-EG':'en-EG').format(ordered.length)} ${ar?'فعاليات':'EVENTS'}</span></div>${ordered.length?'<div class="moon-event-grid">'+ordered.map(event=>{
+  const cards=ordered.map(event=>{
     const title=localizedContent(event,'title','title_ar');
     const description=localizedContent(event,'description','description_ar');
-    const home=localizedContent(event,'home_team','home_team_ar'),away=localizedContent(event,'away_team','away_team_ar');
+    const home=localizedContent(event,'home_team','home_team_ar');
+    const away=localizedContent(event,'away_team','away_team_ar');
     const isMatch=event.event_type==='match';
     const homeLogo=event.home_logo_url?safeImage(event.home_logo_url):'';
     const awayLogo=event.away_logo_url?safeImage(event.away_logo_url):'';
-    return '<article class="moon-event-card '+(event.status==='live'?'is-live':'')+'"><div class="moon-event-card-top"><span class="moon-event-status">'+esc(eventStatusLabel(event))+'</span><span>'+esc(isMatch?(ar?'مباراة':'MATCH NIGHT'):(ar?'فعالية':'SPECIAL EVENT'))+'</span></div>'+(isMatch?'<div class="moon-event-matchup"><div class="moon-event-team">'+(homeLogo?'<img loading="lazy" src="'+esc(homeLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(home.slice(0,1))+'</span>')+'<strong>'+esc(home)+'</strong></div><span class="moon-event-vs">VS</span><div class="moon-event-team">'+(awayLogo?'<img loading="lazy" src="'+esc(awayLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(away.slice(0,1))+'</span>')+'<strong>'+esc(away)+'</strong></div></div>':'<div class="moon-event-art">'+(event.poster_url?'<img loading="lazy" src="'+esc(safeImage(event.poster_url))+'" alt="">':'<span>✳</span>')+'</div>')+'<div class="moon-event-copy"><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><div class="moon-event-meta"><span>◷ '+esc(eventStartLabel(event))+'</span>'+(event.location?'<span>⌖ '+esc(event.location)+'</span>':'')+'</div></div></article>';
-  }).join('')+'</div>':'<div class="moon-events-empty"><span>◷</span><h3>${ar?'لا توجد فعاليات معلنة حاليًا':'Nothing on the calendar just yet.'}</h3><p>${ar?'تابعنا قريبًا لمعرفة الفعاليات والمباريات القادمة.':'We’ll share upcoming match nights and special café events here.'}</p></div>'}</section></main>${footer()}`;
+    const top='<div class="moon-event-card-top"><span class="moon-event-status">'+esc(eventStatusLabel(event))+'</span><span>'+esc(isMatch?(ar?'مباراة':'MATCH NIGHT'):(ar?'فعالية':'SPECIAL EVENT'))+'</span></div>';
+    const matchup=isMatch
+      ? '<div class="moon-event-matchup"><div class="moon-event-team">'+(homeLogo?'<img loading="lazy" src="'+esc(homeLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(home.slice(0,1))+'</span>')+'<strong>'+esc(home)+'</strong></div><span class="moon-event-vs">VS</span><div class="moon-event-team">'+(awayLogo?'<img loading="lazy" src="'+esc(awayLogo)+'" alt="">':'<span class="moon-event-logo-fallback">'+esc(away.slice(0,1))+'</span>')+'<strong>'+esc(away)+'</strong></div></div>'
+      : '<div class="moon-event-art">'+(event.poster_url?'<img loading="lazy" src="'+esc(safeImage(event.poster_url))+'" alt="">':'<span>✳</span>')+'</div>';
+    const meta='<div class="moon-event-meta"><span>◷ '+esc(eventStartLabel(event))+'</span>'+(event.location?'<span>⌖ '+esc(event.location)+'</span>':'')+'</div>';
+    return '<article class="moon-event-card '+(event.status==='live'?'is-live':'')+'">'+top+matchup+'<div class="moon-event-copy"><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p>'+meta+'</div></article>';
+  }).join('');
+  const empty='<div class="moon-events-empty"><span>◷</span><h3>'+(ar?'لا توجد فعاليات معلنة حاليًا':'Nothing on the calendar just yet.')+'</h3><p>'+(ar?'تابعنا قريبًا لمعرفة الفعاليات والمباريات القادمة.':'We will share upcoming match nights and special café events here.')+'</p></div>';
+  return header('events')+sampleNotice()+'<main class="moon-events-page"><section class="moon-events-hero"><span class="eyebrow">'+(ar?'لحظات MOON القادمة':'MORE THAN A COFFEE BREAK')+'</span><h1 class="serif">'+(ar?'ليلتك لها موعد.':'Make a night of it.')+'</h1><p>'+(ar?'تابع المباريات والفعاليات الخاصة القادمة في MOON.':'Match nights, special screenings and little moments worth sharing — all happening at MOON.')+'</p></section><section class="moon-events-list-section"><div class="moon-events-section-head"><div><span class="eyebrow">'+(ar?'على جدولنا':'ON THE CALENDAR')+'</span><h2 class="serif">'+(ar?'الفعاليات والمباريات':'Events & match nights')+'</h2></div><span>'+new Intl.NumberFormat(ar?'ar-EG':'en-EG').format(ordered.length)+' '+(ar?'فعاليات':'EVENTS')+'</span></div>'+(cards?'<div class="moon-event-grid">'+cards+'</div>':empty)+'</section></main>'+footer();
 }
 function adminEvents() {
   const events=state.events||[];
