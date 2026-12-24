@@ -255,7 +255,8 @@ assert.match(app, /if\(!available\.length\)return ''/, 'Empty category filters m
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
 assert.match(app, /function closeActiveModal\(/, 'Product dialogs must return keyboard focus when closed.');
 assert.match(app, /event\.key==='Escape'/, 'Product dialogs must close on Escape.');
-assert.match(app, /options\.instant\|\|reduceMotion\?'auto':'smooth'/, 'Route scrolling must respect reduced-motion preferences.');
+assert.match(app,/window\.scrollTo\(\{top:0,left:0,behavior:'auto'\}\)/,'SPA route changes must jump to the next page without a second smooth-scroll loading effect.');
+assert.match(app,/const reduceMotion=window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/,'SPA page transitions must respect the reduced-motion preference.');
 assert.match(app, /moon-route-arrive/, 'In-site navigation must provide a restrained route transition.');
 assert.match(styles, /@keyframes moon-route-arrival/, 'Route transitions must be styled without adding a motion dependency.');
 assert.match(app, /function menuBookPages\(/, 'The customer menu must be generated from the saved categories and products as book pages.');
