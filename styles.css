@@ -6575,3 +6575,100 @@ body.moon-book-fullscreen-fallback-active>.moon-book-fullscreen-shell{
 @media(prefers-reduced-motion:reduce){
   ::view-transition-old(moon-app),::view-transition-new(moon-app){animation:none!important}
 }
+
+
+/* Correct dark/glass selector order and ensure native fullscreen never hides its ancestor. */
+html.moon-glass-enabled body.moon-dark :is(
+  .moon-quick-product,.product-grid .product-card,.moon-book-item,.moon-event-card,
+  .offer-card,.admin-card,.metric-card,.admin-list-row,.moon-review-card,
+  .moon-about-detail-card,.moon-menu-promo,.moon-events-empty
+){
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.012) 48%,rgba(255,255,255,.035)),
+    color-mix(in srgb,var(--paper) 76%,transparent)!important;
+  color:var(--ink)!important;
+  border-color:rgba(245,239,225,.15)!important;
+}
+html.moon-glass-enabled body.moon-dark :is(
+  .moon-quick-copy>strong,.moon-book-item-copy>strong,.moon-event-copy h3,
+  .moon-review-card strong,.admin-card h2,.metric-card strong
+){color:var(--ink)!important}
+html.moon-glass-enabled body.moon-dark :is(
+  .moon-quick-copy>small,.moon-book-item-copy small,.moon-event-copy p,
+  .moon-review-card p,.admin-card p
+){color:var(--muted)!important}
+html.moon-glass-disabled body.moon-dark :is(
+  .moon-menu-view-switch,.moon-book-fullscreen-toggle,.moon-book-exit,
+  .moon-book-page-controls button,.category-pills button,.search-wrap
+){
+  background:#252d26!important;
+  color:#f0ece2!important;
+  border-color:rgba(240,236,226,.16)!important;
+}
+html.moon-glass-disabled body.moon-dark :is(
+  .moon-quick-product,.product-grid .product-card,.moon-book-item,.moon-event-card,
+  .offer-card,.admin-card,.metric-card,.admin-list-row,.moon-review-card,.moon-menu-promo
+){
+  background:#222821!important;
+  color:#f2eee5!important;
+  border-color:rgba(237,232,219,.13)!important;
+}
+
+/* Native fullscreen renders the shell in the top layer but keeps #app visible as its ancestor.
+   Only the iOS/restricted-browser detached fallback hides the original app. */
+body.moon-book-fullscreen-active:not(.moon-book-fullscreen-fallback-active)>#app{
+  visibility:visible!important;
+  opacity:1!important;
+}
+body.moon-book-fullscreen-fallback-active>#app{
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+body.moon-book-fullscreen-fallback-active>.moon-book-fullscreen-shell{
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.moon-book-fullscreen-shell:fullscreen,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback{
+  overscroll-behavior:none!important;
+  touch-action:pan-y!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-controls,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-controls{
+  flex:0 0 42px;
+  min-height:42px;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-stage,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-stage{
+  min-height:0!important;
+  max-height:100%!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-spread,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-spread{
+  min-height:0!important;
+}
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-left,
+.moon-book-fullscreen-shell:fullscreen .moon-book-page-right,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-left,
+.moon-book-fullscreen-shell.moon-book-fullscreen-fallback .moon-book-page-right{
+  min-height:0!important;
+}
+
+/* Product summaries belong in the product detail sheet, never on browse cards. */
+.product-grid .product-description,
+.moon-quick-product .moon-quick-description,
+.moon-book-item .moon-book-description{display:none!important}
+.product-modal-copy #moon-product-description{display:block!important}
+
+/* Smaller phone footer keeps owner/sponsor aligned and gives developers a full-width credit. */
+@media(max-width:760px){
+  .moon-credits{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px!important;
+    align-items:stretch!important;
+  }
+  .moon-credit-owner,.moon-credit-sponsored{min-height:78px!important}
+  .moon-credit-developer{grid-column:1/-1!important}
+}
