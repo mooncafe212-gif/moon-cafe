@@ -817,7 +817,7 @@ function setRoute(route, options={}) {
   state.route=normalizePath(target);
   const routeOrder=['/events','/','/menu','/about'];
   const fromIndex=routeOrder.indexOf(fromRoute),toIndex=routeOrder.indexOf(state.route);
-  document.body.dataset.moonRouteDirection=fromIndex<0||toIndex<0||fromIndex===toIndex?'forward':toIndex>fromIndex?'forward':'back';
+  document.body.dataset.moonRouteDirection=fromIndex<0||toIndex<0||fromIndex===toIndex?'forward':toIndex<fromIndex?'forward':'back';
   state.modal=null;
   modalReturnFocus=null;
   state.tourVisible=false;
