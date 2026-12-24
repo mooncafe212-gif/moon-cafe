@@ -640,7 +640,7 @@ assert.match(styles,/html\.moon-glass-enabled body\.moon-dark/,'Glass dark appea
 assert.match(styles,/\.moon-quick-grid\{[\s\S]*grid-template-columns:repeat\(auto-fill/,'Quick product cards must reflow across desktop and phone sizes.');
 assert.match(styles,/\.moon-quick-copy>small,\.moon-book-item-copy>small\{display:none!important\}/,'Product listing descriptions must remain hidden in both browsing modes.');
 assert.match(styles,/\.product-modal-copy #moon-product-description\{display:block!important\}/,'Product descriptions must remain visible after opening a product.');
-assert.match(styles,/grid-template-columns:repeat\(2,minmax\(0,1fr\))!important/,'Phone footer must keep owner and sponsor side-by-side.');
+assert.match(styles,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/,'Phone footer must keep owner and sponsor side-by-side.');
 assert.match(styles,/::view-transition-new\(moon-app\)/,'SPA navigation must have a same-document view transition.');
 assert.match(app,/if\(!state\.route\.startsWith\('\/moon-control'\)\)renderPreservingViewport\(\)/,'Late initial data must update whichever public page the visitor is currently on.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, image previews and priority, verified admin deletions, card-free selectable menu modes, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);
