@@ -593,7 +593,8 @@ assert.match(app,/function header\(active=''\)[\s\S]*brandBlock\(\)[\s\S]*langua
 assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'The floating navigation must use icon-only accessible destinations.');
 
 assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amount must not discount a product to zero.');
-assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
+assert.match(app,/page\?\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the fallback slide animation in browsers without View Transitions.');
+assert.match(app,/document\.startViewTransition\(update\)/,'SPA route changes must use native View Transitions where supported.');
 assert.match(app,/toIndex<fromIndex\?'back':'forward'/,'Route slide direction must follow the five-item navigation order.');
 assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
 assert.match(app,/id="moon-book-fullscreen-shell"[^\n]*aria-label=[^\n]*Booky full-screen reader/,"Booky must have a dedicated fullscreen reader shell.");
