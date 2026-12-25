@@ -503,6 +503,7 @@ Object.assign(AR_UI,{
 });
 
 const DEFAULT_SETTINGS = {
+  christmas:'off',
   brandName: 'MOON', tagline: 'CAFÉ · COFFEE · SLOW MOMENTS', currency: 'EGP', locale: 'en-EG',
   accent: '#9b6a46', ink: '#20211f', paper: '#f6f3ed',
   heroTitle: 'Make time for something good.', heroDescription: 'Thoughtfully made coffee, fresh favourites, and a calm place to pause.',
@@ -582,6 +583,8 @@ function normalizePath(path) {
 function pathFor(route) { return route.startsWith('/') ? route : `/${route}`; }
 function configMissing() { return !hasSupabaseConfig; }
 function applyBranding() {
+  const xmas=state.settings?.christmas==='on'&&!state.route.startsWith('/moon-control')&&!document.querySelector('.xgift');
+  document.documentElement.dataset.christmas=xmas?'on':'off';
   const s = state.settings || DEFAULT_SETTINGS;
   document.documentElement.style.setProperty('--accent', validColor(s.accent, DEFAULT_SETTINGS.accent));
   document.documentElement.style.setProperty('--ink', validColor(s.ink, DEFAULT_SETTINGS.ink));
@@ -978,7 +981,7 @@ function footer() {
     <div class="moon-credits" aria-label="MOON credits">
       <span class="moon-credit-owner"><small>OWNER</small><strong>Abdulrahman Saeed</strong></span>
       <span class="moon-credit-sponsored"><small>SPONSORED BY</small><a href="https://web.facebook.com/profile.php?id=61595209296621" target="_blank" rel="noopener noreferrer">Infinity Studio <span aria-hidden="true">↗</span></a></span>
-      <span class="moon-credit-developer"><small>DEVELOPED BY</small><a class="moon-studio-link" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Nova Studioz developer team">Nova <i>Studioz</i> <b aria-hidden="true">↗</b></a><span class="moon-developer-team"><span class="moon-developer-person"><b aria-hidden="true">A</b><span><strong>Aly Aboelneel</strong><small>DEVELOPER</small></span></span><span class="moon-developer-divider" aria-hidden="true"></span><span class="moon-developer-person"><b aria-hidden="true">M</b><span><strong>Almuddaththir</strong><small>DEVELOPER</small></span></span></span><span class="moon-developer-role">ENGINEERING · DESIGN · DIGITAL EXPERIENCE</span></span>
+      <span class="moon-credit-developer"><small>DEVELOPED BY</small><a class="moon-studio-link" href="https://www.instagram.com/nova_studioz?xtok=cThva3h0Y2I0aHQ3" target="_blank" rel="noopener noreferrer" aria-label="Nova Studioz developer team">Nova <i>Studioz</i> <b aria-hidden="true">↗</b></a><span class="moon-developer-team"><a class="moon-developer-person" href="https://www.instagram.com/aly_aboelneeel" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">A</b><span><strong>Aly Aboelneel</strong><small>DEVELOPER</small></span></a><span class="moon-developer-divider" aria-hidden="true"></span><a class="moon-developer-person" href="https://www.instagram.com/al__muddaththir" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">M</b><span><strong>Almuddaththir</strong><small>DEVELOPER</small></span></a></span><span class="moon-developer-role">ENGINEERING · DESIGN · DIGITAL EXPERIENCE</span></span>
     </div>
   </footer>`;
 }
@@ -1548,7 +1551,7 @@ function reviewSummary() {
 }
 function reviewsPage() {
   const reviews=state.reviews||[];
-  return `${header()} ${sampleNotice()}<main class="moon-reviews-page">
+  return `${header()} ${sampleNotice()}<main class="moon-reviews-page" dir="${state.language==='ar'?'rtl':'ltr'}">
     <section class="page-hero"><div class="eyebrow">${state.language==='ar'?'آراؤكم تهمنا':'A NOTE FROM OUR GUESTS'}</div><h1 class="serif">${state.language==='ar'?'لحظتكم، رأيكم.':'Your moment. Your thoughts.'}</h1><p>${state.language==='ar'?'أخبرنا عن زيارتك إلى MOON. نراجع كل مشاركة قبل عرضها للعامة.':'Tell us about your MOON visit. Every review is checked by our team before it appears publicly.'}</p>${reviewSummary()}</section>
     <section class="section moon-review-layout"><div class="moon-review-form-wrap"><div class="eyebrow">${state.language==='ar'?'شاركنا رأيك':'LEAVE A REVIEW'}</div><h2 class="serif">${state.language==='ar'?'كيف كانت زيارتك؟':'How was your visit?'}</h2><p>${state.language==='ar'?'تقييمك يساعدنا على تقديم تجربة أفضل.':'Your feedback helps us make every visit better.'}</p>
       ${client&&!state.sampleMode?`<form id="customer-review-form" class="moon-review-form">
@@ -2106,7 +2109,7 @@ function settingsFields(settings, group) {
 
 function adminSettings(group='branding') {
   const settings=state.draftSettings||state.settings; const branding=group==='branding';
-  return `<div class="admin-welcome"><div><h1>${branding?'Brand & appearance':'Pages & content'}</h1><p>${branding?'Make your brand consistent across every public page.':'Edit the homepage, café story, and contact details in one place.'}</p></div><a class="button secondary" href="${branding?'/':'/about'}" data-link target="_blank" rel="noopener noreferrer">PREVIEW SITE ↗</a></div><section class="admin-card"><div class="admin-card-head"><div><h2>${branding?'Global brand settings':'Public content and café details'}</h2><p>Save a draft for review, then publish to update the public website globally.</p></div><span class="status draft">Draft editor</span></div><form id="settings-form">${settingsFields(settings,group)}<div class="form-actions"><button type="submit" class="button secondary" name="intent" value="draft">SAVE DRAFT</button><button type="submit" class="button" name="intent" value="publish">SAVE & PUBLISH <span>↗</span></button></div><p class="error-text" id="settings-feedback" role="status"></p></form></section><section class="admin-card"><h2>How publishing works</h2><p style="font-size:11px;color:#85847b;line-height:1.8">Draft values stay private in the admin. Publishing replaces the shared public settings record and refreshes the public pages. No redeployment is needed for content changes.</p></section>`;
+  return `<div class="admin-welcome"><div><h1>${branding?'Brand & appearance':'Pages & content'}</h1><p>${branding?'Make your brand consistent across every public page.':'Edit the homepage, café story, and contact details in one place.'}</p></div><a class="button secondary" href="${branding?'/':'/about'}" data-link target="_blank" rel="noopener noreferrer">PREVIEW SITE ↗</a></div><section class="admin-card"><div class="admin-card-head"><div><h2>${branding?'Global brand settings':'Public content and café details'}</h2><p>Save a draft for review, then publish to update the public website globally.</p></div><span class="status draft">Draft editor</span></div><form id="settings-form">${branding?`<div class="field full"><label>CHRISTMAS THEME · ثيم الكريسماس (press Publish)</label><select name="christmas"><option value="off">Off</option><option value="on" ${settings.christmas==='on'?'selected':''}>On</option></select></div>`:''}${settingsFields(settings,group)}<div class="form-actions"><button type="submit" class="button secondary" name="intent" value="draft">SAVE DRAFT</button><button type="submit" class="button" name="intent" value="publish">SAVE & PUBLISH <span>↗</span></button></div><p class="error-text" id="settings-feedback" role="status"></p></form></section><section class="admin-card"><h2>How publishing works</h2><p style="font-size:11px;color:#85847b;line-height:1.8">Draft values stay private in the admin. Publishing replaces the shared public settings record and refreshes the public pages. No redeployment is needed for content changes.</p></section>`;
 }
 function adminTour() {
   return `<div class="admin-welcome"><div><h1>First-visit tour</h1><p>Make the introduction helpful, short, and easy to skip.</p></div></div><section class="admin-card"><div class="admin-card-head"><div><h2>Tour settings</h2><p>The tour preference is stored in the global brand settings.</p></div></div><form id="tour-settings-form"><label class="toggle-field"><input type="checkbox" name="tourEnabled" ${state.draftSettings.tourEnabled!==false?'checked':''}><span><strong>Enable first-visit tour</strong><small>Visitors can skip it and replay it from the public help control.</small></span></label><div class="field" style="max-width:220px;margin-top:18px"><label for="tourVersionInput">TOUR VERSION</label><input id="tourVersionInput" type="number" min="1" name="tourVersion" value="${esc(state.draftSettings.tourVersion||1)}"><small>Increment for a substantially changed tour.</small></div><div class="form-actions"><button class="button" type="submit">SAVE TOUR SETTINGS</button></div></form></section><section class="admin-card"><div class="admin-card-head"><div><h2>Tour steps</h2><p>Each step has a short title and a single helpful explanation.</p></div></div><div class="admin-list">${state.tourSteps.map((step,index)=>`<form class="tour-step-form admin-list-row" data-step-id="${esc(step.id)}" style="display:block"><div class="form-grid"><div class="field"><label>STEP ${index+1} TITLE</label><input name="title" value="${esc(step.title)}" required></div><div class="field"><label>STEP TITLE · ARABIC</label><input name="title_ar" dir="rtl" lang="ar" value="${esc(step.title_ar||'')}"></div><div class="field"><label>ICON / SYMBOL</label><input name="icon" value="${esc(step.icon||'✦')}" maxlength="6"></div><div class="field full"><label>HIGHLIGHT TARGET (CSS SELECTOR)</label><input name="target_selector" value="${esc(step.target_selector||'')}" placeholder=".home-hero"><small>Examples: .home-hero, .moon-book-chapters, .offer-grid, .visit-band. Leave blank to use the suggested target.</small></div><div class="field full"><label>DESCRIPTION</label><textarea name="body" required>${esc(step.body)}</textarea></div><div class="field full"><label>STEP DESCRIPTION · ARABIC</label><textarea name="body_ar" dir="rtl" lang="ar">${esc(step.body_ar||'')}</textarea></div></div><div class="form-actions"><button class="button secondary small" type="submit">SAVE STEP</button></div></form>`).join('')}</div></section>`;
@@ -3203,7 +3206,7 @@ document.addEventListener('submit', async event => {
     const honeypot=fieldVal(form,'website');
     if(honeypot)return;
     const rating=Number(fieldVal(form,'rating'));
-    if(!Number.isInteger(rating)||rating<1||rating>5){if(feedback)feedback.textContent='Choose a star rating first.';return;}
+    if(!Number.isInteger(rating)||rating<1||rating>5){if(feedback)feedback.textContent=state.language==='ar'?'اختر عدد النجوم أولاً.':'Choose a star rating first.';return;}
     const submit=$('button[type="submit"]',form);if(submit)submit.disabled=true;
     try{
       const payload={display_name:fieldVal(form,'display_name')||'MOON Guest',rating,message:fieldVal(form,'message'),locale:state.language,status:'pending'};
@@ -3213,7 +3216,7 @@ document.addEventListener('submit', async event => {
       if(feedback)feedback.textContent=state.language==='ar'?'شكرًا لك. تم إرسال تقييمك للمراجعة قبل النشر.':'Thank you. Your review has been submitted for approval.';
       toast(state.language==='ar'?'شكرًا لمشاركة رأيك.':'Thanks for sharing your feedback.');
     }catch(error){
-      if(feedback)feedback.textContent=error.message||'Unable to submit your review right now.';
+      if(feedback)feedback.textContent=state.language==='ar'?'تعذر إرسال التقييم. حاول مرة أخرى.':error.message||'Unable to submit your review right now.';
     }finally{if(submit)submit.disabled=false;}
     return;
   }
@@ -3370,20 +3373,12 @@ window.addEventListener('click',event=>{
 // A short, soft tick for every clickable control, synthesised so there is no file to load.
 let moonAudio=null;
 function playMoonClick(){
-  const Context=window.AudioContext||window.webkitAudioContext;
-  if(!Context)return;
   try{
-    moonAudio=moonAudio||new Context();
-    if(moonAudio.state==='suspended')void moonAudio.resume();
-    const now=moonAudio.currentTime,tone=moonAudio.createOscillator(),gain=moonAudio.createGain();
-    tone.type='sine';
-    tone.frequency.setValueAtTime(880,now);
-    tone.frequency.exponentialRampToValueAtTime(520,now+.07);
-    gain.gain.setValueAtTime(.0001,now);
-    gain.gain.exponentialRampToValueAtTime(.07,now+.006);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+.09);
-    tone.connect(gain);gain.connect(moonAudio.destination);
-    tone.start(now);tone.stop(now+.1);
+    moonAudio=moonAudio||new (window.AudioContext||window.webkitAudioContext)();
+    void moonAudio.resume();
+    [1046,1568].forEach((pitch,i)=>{const t=moonAudio.currentTime+i*.045,o=moonAudio.createOscillator(),v=moonAudio.createGain();
+      o.frequency.value=pitch;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.045,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+.18);
+      o.connect(v).connect(moonAudio.destination);o.start(t);o.stop(t+.2);});
   }catch(error){console.debug('MOON click sound unavailable:',error);}
 }
 window.addEventListener('click',event=>{
