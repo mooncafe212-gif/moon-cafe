@@ -804,7 +804,7 @@ function toast(message, tone='success') {
 }
 function setRoute(route, options={}) {
   const target=pathFor(route);
-  if(target!==location.pathname)history.pushState({},'',target);
+  if(target!==location.pathname&&!options.popstate)history.pushState({},'',target);
   const fromRoute=state.route;
   state.route=normalizePath(target);
   const routeOrder=['/reviews','/events','/','/menu','/about'];
@@ -813,14 +813,20 @@ function setRoute(route, options={}) {
   state.modal=null;
   modalReturnFocus=null;
   state.tourVisible=false;
-  render();
-  if(!state.route.startsWith('/moon-control'))trackSiteEvent('page_view',state.route);
   const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!reduceMotion&&!options.instant) {
-    const arrivingPage=$('#app main:not(.moon-cup-loader)');
-    arrivingPage?.classList.add('moon-route-arrive');
-  }
-  window.scrollTo({top:0,behavior:options.instant||reduceMotion?'auto':'smooth'});
+  const update=()=>{
+    render();
+    window.scrollTo({top:0,left:0,behavior:'auto'});
+    if(!reduceMotion&&typeof document.startViewTransition!=='function'&&!options.instant){
+      const page=$('#app main:not(.moon-cup-loader)');
+      page?.classList.add('moon-route-arrive');
+    }
+  };
+  if(!options.instant&&!reduceMotion&&typeof document.startViewTransition==='function'){
+    try{document.startViewTransition(update);}
+    catch{update();}
+  }else update();
+  if(!state.route.startsWith('/moon-control'))trackSiteEvent('page_view',state.route);
 }
 
 function analyticsSessionId() {
@@ -1198,11 +1204,10 @@ function menuBookPrice(item) {
 }
 function menuBookProduct(item) {
   const name=localizedContent(item,'name','name_ar');
-  const description=localizedContent(item,'description','description_ar');
   const tags=(item.tags||[]).slice(0,2).map(tag=>translatedText(tag,state.language)).filter(Boolean);
   return `<button type="button" class="moon-book-item" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc(state.language==='ar'?'عرض تفاصيل '+name:'View '+name+' details')}">
     <span class="moon-book-item-image">${productVisual(item)}${itemSaleBadge(item)}</span>
-    <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
+    <span class="moon-book-item-copy"><strong>${esc(name)}</strong>${tags.length?`<span class="moon-book-item-tags">${tags.map(tag=>`<i>${esc(tag)}</i>`).join('')}</span>`:''}</span>
     <span class="moon-book-item-price">${menuPriceDisplay(item)}<small>${state.language==='ar'?'التفاصيل':'DETAILS'} ↗</small></span>
   </button>`;
 }
@@ -1255,10 +1260,10 @@ function menuQuickGrid(items=visibleMenuItems()){
   if(!groups.length&&items.length)groups.push({category:{name:state.language==='ar'?'القائمة':'Menu'},items});
   if(!items.length)return `<div class="moon-quick-empty"><span aria-hidden="true">◐</span><h2>${state.language==='ar'?'لا توجد أصناف متاحة الآن':'Nothing on the menu just yet.'}</h2><p>${state.language==='ar'?'جرّب قسمًا آخر أو عد لاحقًا.':'Try another category or check back soon.'}</p></div>`;
   return `<div class="moon-quick-menu">${groups.map(group=>`<section class="moon-quick-group"><header><div><span class="eyebrow">MOON SELECTION</span><h2>${esc(localizedContent(group.category,'name','name_ar')||group.category.name)}</h2></div><small>${new Intl.NumberFormat(state.language==='ar'?'ar-EG':'en').format(group.items.length)} ${state.language==='ar'?'أصناف':'ITEMS'}</small></header><div class="moon-quick-grid">${group.items.map(item=>{
-    const name=localizedContent(item,'name','name_ar'),description=localizedContent(item,'description','description_ar');
+    const name=localizedContent(item,'name','name_ar');
     return `<button type="button" class="moon-quick-product" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc('View '+name+' details')}">
       <span class="moon-quick-image">${productVisual(item,name)}${itemSaleBadge(item)}</span>
-      <span class="moon-quick-copy"><strong>${esc(name)}</strong>${description?`<small>${esc(description)}</small>`:''}<span class="moon-quick-price">${menuPriceDisplay(item)}<i>DETAILS ↗</i></span></span>
+      <span class="moon-quick-copy"><strong>${esc(name)}</strong><span class="moon-quick-price">${menuPriceDisplay(item)}<i>VIEW DETAILS ↗</i></span></span>
     </button>`;
   }).join('')}</div></section>`).join('')}</div>`;
 }
@@ -1631,11 +1636,6 @@ function render() {
   if (state.route.startsWith('/moon-control')) app.innerHTML=renderAdmin();
   else app.innerHTML=renderPublic();
   syncPublicNavigationDock();
-  if(!state.route.startsWith('/moon-control')&&previousRoute!==state.route&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    app.classList.remove('moon-route-arrive');
-    void app.offsetWidth;
-    app.classList.add('moon-route-arrive');
-  }
   state._lastRenderedRoute=state.route;
   updateBookFullscreenToggle();
   if (state.modal) renderModal();
@@ -3349,9 +3349,14 @@ document.addEventListener('pointerup',event=>{
   turnMenuBook(forward?'next':'prev');
 },{passive:true});
 window.addEventListener('popstate', async () => {
-  state.route=currentRoute();state.modal=null;state.tourVisible=false;
-  if(state.route.startsWith('/moon-control')){render();if(client)await ensureAdminSession();}
-  else{subscribeToLiveUpdates();await loadContent({silent:true});render();trackSiteEvent('page_view',state.route);}
+  const nextRoute=currentRoute();
+  if(nextRoute.startsWith('/moon-control')){
+    state.route=nextRoute;state.modal=null;state.tourVisible=false;render();
+    if(client)await ensureAdminSession();
+  }else{
+    if(client&&!state.realtimeChannel)subscribeToLiveUpdates();
+    setRoute(nextRoute,{popstate:true});
+  }
 });
 
 let moonLastScrollY=window.scrollY,moonScrollFrame=0;
@@ -3391,7 +3396,9 @@ async function boot() {
   await dismissMoonBootLoader();
   render();
   if(publicLoad)void publicLoad.then(()=>{
-    if(state.route===initialRoute&&!state.route.startsWith('/moon-control'))renderPreservingViewport();
+    // Live catalogue results may finish after a visitor has already changed routes.
+    // Refresh whichever public page is currently visible without showing a loader.
+    if(!state.route.startsWith('/moon-control'))renderPreservingViewport();
   });
   if(!adminRoute)trackSiteEvent('page_view',state.route);
   if(client) client.auth.onAuthStateChange((_event,session)=>{

@@ -255,7 +255,8 @@ assert.match(app, /if\(!available\.length\)return ''/, 'Empty category filters m
 assert.match(app, /aria-pressed=/, 'Category filters must expose their active state to assistive technology.');
 assert.match(app, /function closeActiveModal\(/, 'Product dialogs must return keyboard focus when closed.');
 assert.match(app, /event\.key==='Escape'/, 'Product dialogs must close on Escape.');
-assert.match(app, /options\.instant\|\|reduceMotion\?'auto':'smooth'/, 'Route scrolling must respect reduced-motion preferences.');
+assert.match(app,/window\.scrollTo\(\{top:0,left:0,behavior:'auto'\}\)/,'SPA route changes must jump to the next page without a second smooth-scroll loading effect.');
+assert.match(app,/const reduceMotion=window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/,'SPA page transitions must respect the reduced-motion preference.');
 assert.match(app, /moon-route-arrive/, 'In-site navigation must provide a restrained route transition.');
 assert.match(styles, /@keyframes moon-route-arrival/, 'Route transitions must be styled without adding a motion dependency.');
 assert.match(app, /function menuBookPages\(/, 'The customer menu must be generated from the saved categories and products as book pages.');
@@ -592,7 +593,8 @@ assert.match(app,/function header\(active=''\)[\s\S]*brandBlock\(\)[\s\S]*langua
 assert.match(app,/function mobileBottomNavigation\(\)[\s\S]*moonIcon\(link\.icon\)/,'The floating navigation must use icon-only accessible destinations.');
 
 assert.match(app,/offer\.offer_price==null/,'A fixed-price offer without an amount must not discount a product to zero.');
-assert.match(app,/app\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the directional slide animation.');
+assert.match(app,/page\?\.classList\.add\('moon-route-arrive'\)/,'SPA route changes must trigger the fallback slide animation in browsers without View Transitions.');
+assert.match(app,/document\.startViewTransition\(update\)/,'SPA route changes must use native View Transitions where supported.');
 assert.match(app,/toIndex<fromIndex\?'back':'forward'/,'Route slide direction must follow the five-item navigation order.');
 assert.match(app,/data-action="book-fullscreen"/,'Booky must offer a full-screen mode.');
 assert.match(app,/id="moon-book-fullscreen-shell"[^\n]*aria-label=[^\n]*Booky full-screen reader/,"Booky must have a dedicated fullscreen reader shell.");
@@ -616,4 +618,31 @@ assert.match(styles,/html\.moon-glass-enabled body/,'Glass Morphism must be the 
 assert.match(styles,/\.moon-glass-enabled :is\([\s\S]*\.admin-card[\s\S]*\.moon-event-card/,'Glass Morphism must also cover admin cards and public event cards.');
 assert.match(app,/moon-developer-team[\s\S]*Aly Aboelneel[\s\S]*Almuddaththir/,'Both developers must have separate, professionally arranged credit entries.');
 assert.doesNotMatch(app,/moon-pwa-install|install-pwa|beforeinstallprompt|updatePwaInstallButtons/,'Install controls must remain native browser UI with no custom download button.');
+
+const quickListingSource = app.slice(app.indexOf('function menuQuickGrid('), app.indexOf('function menuDisplayMarkup('));
+const bookListingSource = app.slice(app.indexOf('function menuBookProduct('), app.indexOf('function menuBookPageMarkup('));
+const routeSource = app.slice(app.indexOf('function setRoute('), app.indexOf('function analyticsSessionId'));
+const popstateSource = app.slice(app.indexOf("window.addEventListener('popstate'"), app.indexOf('let moonLastScrollY'));
+assert.ok(quickListingSource && !quickListingSource.includes('description?'), 'Quicky product cards must not show descriptions before opening a product.');
+assert.ok(bookListingSource && !bookListingSource.includes('description?'), 'Booky product rows must not show descriptions before opening a product.');
+assert.match(app,/id="moon-product-description"/,'The opened product detail must still display the product description.');
+assert.match(routeSource,/document\.startViewTransition\(update\)/,'SPA navigation must use same-document view transitions where supported.');
+assert.doesNotMatch(routeSource,/loadContent\(/,'SPA route changes must not refetch the public catalogue.');
+assert.doesNotMatch(popstateSource,/loadContent\(/,'Browser Back and Forward must not refetch the public catalogue.');
+assert.match(app,/id="moon-book-fullscreen-shell"/,'Booky must have a dedicated full-screen reader shell.');
+assert.match(app,/data-action="book-fullscreen-exit"/,'Booky fullscreen must contain a dedicated exit control.');
+assert.match(app,/shell\.requestFullscreen\(\{navigationUI:'hide'\}\)/,'Booky must request native fullscreen when available.');
+assert.match(app,/document\.body\.appendChild\(shell\)/,'Booky must have a detached viewport fallback.');
+assert.match(styles,/body\.moon-book-fullscreen-active:not\(\.moon-book-fullscreen-fallback-active\)>#app\{[\s\S]*visibility:visible!important/,'Native fullscreen must not hide the app ancestor containing the fullscreen shell.');
+assert.match(styles,/body\.moon-book-fullscreen-fallback-active>#app\{[\s\S]*visibility:hidden!important/,'Fallback fullscreen must hide the underlying page.');
+assert.match(premium,/moon-glass-animating/,'Glass ON/OFF changes must animate.');
+assert.match(styles,/html\.moon-glass-disabled/,'Normal appearance must have a dedicated no-glass style mode.');
+assert.match(styles,/html\.moon-glass-disabled body\.moon-dark/,'Normal dark appearance must use dark card/control surfaces.');
+assert.match(styles,/html\.moon-glass-enabled body\.moon-dark/,'Glass dark appearance must use theme-aware dark glass surfaces.');
+assert.match(styles,/\.moon-quick-grid\{[\s\S]*grid-template-columns:repeat\(auto-fill/,'Quick product cards must reflow across desktop and phone sizes.');
+assert.match(styles,/\.moon-quick-copy>small,\.moon-book-item-copy>small\{display:none!important\}/,'Product listing descriptions must remain hidden in both browsing modes.');
+assert.match(styles,/\.product-modal-copy #moon-product-description\{display:block!important\}/,'Product descriptions must remain visible after opening a product.');
+assert.match(styles,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/,'Phone footer must keep owner and sponsor side-by-side.');
+assert.match(styles,/::view-transition-new\(moon-app\)/,'SPA navigation must have a same-document view transition.');
+assert.match(app,/if\(!state\.route\.startsWith\('\/moon-control'\)\)renderPreservingViewport\(\)/,'Late initial data must update whichever public page the visitor is currently on.');
 console.log(`MOON checks passed: ${requiredFiles.length} required files, premium interactions/theme, image previews and priority, verified admin deletions, card-free selectable menu modes, responsive phone safe areas, bounded Supabase requests, RLS policies, route rewrite, CSP, and secret hygiene.`);
