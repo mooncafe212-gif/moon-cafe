@@ -43,6 +43,24 @@ const client = createClient ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseAn
   db: { retry:false },
   global: { fetch:moonSupabaseFetch }
 }) : null;
+// The public menu is read without any saved login, so an old or broken staff session in one browser cannot block it.
+const publicClient = createClient ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'moon-public-reader' },
+  db: { retry:false },
+  global: { fetch:moonSupabaseFetch }
+}) : null;
+const MOON_MENU_CACHE_KEY = 'moon-menu-snapshot-v1';
+const MOON_SNAPSHOT_FIELDS = ['settings','categories','items','offers','offerItems','events','tourSteps'];
+let moonMenuRetries = 0;
+// A failed request is tried once more before it counts as an error.
+async function moonRead(query) {
+  let result = await query();
+  if (result.error) {
+    await new Promise(resolve => window.setTimeout(resolve, 700));
+    result = await query();
+  }
+  return result;
+}
 
 
 const AR_UI = {
@@ -877,24 +895,28 @@ async function loadContent({silent=false}={}) {
   if(!client){state.publicLoadError='';applyBranding();return;}
   try{
     const [settingsRes,categoryRes,itemRes,offerRes,tourRes,offerItemRes,eventRes]=await Promise.all([
-      client.from('site_settings_public').select('config').eq('id','main').maybeSingle(),
-      client.from('menu_categories').select('*').eq('is_published',true).order('sort_order'),
-      client.from('menu_items').select('*').eq('is_published',true).order('sort_order'),
-      client.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order'),
-      client.from('tour_steps').select('*').eq('is_published',true).order('sort_order'),
-      client.from('offer_items').select('offer_id,menu_item_id'),
-      client.from('events').select('*').eq('is_published',true).order('starts_at').order('sort_order')
+      moonRead(()=>publicClient.from('site_settings_public').select('config').eq('id','main').maybeSingle()),
+      moonRead(()=>publicClient.from('menu_categories').select('*').eq('is_published',true).order('sort_order')),
+      moonRead(()=>publicClient.from('menu_items').select('*').eq('is_published',true).order('sort_order')),
+      moonRead(()=>publicClient.from('offers').select('*').eq('is_published',true).eq('status','active').order('sort_order')),
+      moonRead(()=>publicClient.from('tour_steps').select('*').eq('is_published',true).order('sort_order')),
+      moonRead(()=>publicClient.from('offer_items').select('offer_id,menu_item_id')),
+      moonRead(()=>publicClient.from('events').select('*').eq('is_published',true).order('starts_at').order('sort_order'))
     ]);
-    const firstError=[settingsRes,categoryRes,itemRes,offerRes,tourRes,offerItemRes,eventRes].find(result=>result.error)?.error;
+    // Only the menu itself is essential; offers, events or the tour must never hide it.
+    const firstError=[categoryRes,itemRes].find(result=>result.error)?.error;
     if(firstError)throw firstError;
+    for(const extra of [settingsRes,offerRes,tourRes,offerItemRes,eventRes])if(extra.error)console.warn('Optional MOON content could not be loaded:',extra.error.message);
     const dbItems=itemRes.data||[];
     const variantsRes=dbItems.length
-      ? await client.from('menu_variants').select('*').in('menu_item_id',dbItems.map(item=>item.id)).eq('is_available',true).order('sort_order')
+      ? await moonRead(()=>publicClient.from('menu_variants').select('*').in('menu_item_id',dbItems.map(item=>item.id)).eq('is_available',true).order('sort_order'))
       : {data:[],error:null};
     if(variantsRes.error)throw variantsRes.error;
     if(loadToken!==state.publicLoadToken)return;
-    state.settings={...DEFAULT_SETTINGS,...(settingsRes.data?.config||{})};
-    state.publicSettingsLoaded=Boolean(settingsRes.data?.config);
+    if(!settingsRes.error){
+      state.settings={...DEFAULT_SETTINGS,...(settingsRes.data?.config||{})};
+      state.publicSettingsLoaded=Boolean(settingsRes.data?.config);
+    }
     state.categories=categoryRes.data||[];
     const variantMap=new Map();
     (variantsRes.data||[]).forEach(variant=>{
@@ -902,18 +924,35 @@ async function loadContent({silent=false}={}) {
       variantMap.get(variant.menu_item_id).push(variant);
     });
     state.items=dbItems.map(item=>({...item,variants:variantMap.get(item.id)||[],category_slug:state.categories.find(category=>category.id===item.category_id)?.slug||''}));
-    state.offers=offerRes.data||[];
-    state.offerItems=offerItemRes.data||[];
-    state.events=eventRes.data||[];
-    state.tourSteps=tourRes.data||[];
+    if(!offerRes.error)state.offers=offerRes.data||[];
+    if(!offerItemRes.error)state.offerItems=offerItemRes.data||[];
+    if(!eventRes.error)state.events=eventRes.data||[];
+    if(!tourRes.error)state.tourSteps=tourRes.data||[];
     const reviewsResult=await client.from('customer_reviews').select('id,display_name,rating,message,locale,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(30);
     if(reviewsResult.error)console.warn('Approved MOON reviews could not be loaded:',reviewsResult.error.message);
     else state.reviews=reviewsResult.data||[];
     state.sampleMode=false;state.connected=true;state.hasLiveContent=true;state.publicLoadError='';
+    moonMenuRetries=0;
+    try{localStorage.setItem(MOON_MENU_CACHE_KEY,JSON.stringify(Object.fromEntries(MOON_SNAPSHOT_FIELDS.map(field=>[field,state[field]]))));}catch{}
   }catch(error){
     if(loadToken!==state.publicLoadToken)return;
     console.error('Could not refresh MOON content:',error);
     state.connected=false;state.sampleMode=false;
+    if(!state.hasLiveContent){
+      // Fall back to the last menu this browser loaded successfully.
+      try{
+        const saved=JSON.parse(localStorage.getItem(MOON_MENU_CACHE_KEY)||'null');
+        if(saved?.items?.length){MOON_SNAPSHOT_FIELDS.forEach(field=>{if(saved[field])state[field]=saved[field];});state.hasLiveContent=true;}
+      }catch{}
+    }
+    if(moonMenuRetries<3){
+      moonMenuRetries+=1;
+      window.setTimeout(async()=>{
+        if(state.connected||state.route.startsWith('/moon-control'))return;
+        await loadContent({silent:true});
+        if(!state.route.startsWith('/moon-control'))renderPreservingViewport();
+      },moonMenuRetries*4000);
+    }
     state.publicLoadError=state.hasLiveContent
       ? 'Live updates are temporarily unavailable. Showing the last saved café information.'
       : 'The live café menu could not be loaded. Please try again shortly.';
@@ -1583,12 +1622,12 @@ function notFoundPage() { return `${header()}<main><section class="page-hero not
 function cupLoadingScreen(label='A little moment at MOON…') {
   const arabic=state.language==='ar';
   const icons={
-    coffee:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M22 52h63v28a18 18 0 0 1-18 18H40a18 18 0 0 1-18-18Z" fill="#f2e7d7" stroke="#8b5e43" stroke-width="3"/><path d="M85 59h9a14 14 0 0 1 0 28h-9" fill="none" stroke="#8b5e43" stroke-width="7"/><path d="M31 57h45v11H31Z" fill="#9a6040"/><path d="M16 102h83" stroke="#c4a17f" stroke-width="5" stroke-linecap="round"/><path d="M42 36c-8-9 8-12 0-23M61 36c-8-9 8-12 0-23" fill="none" stroke="#c09c7b" stroke-width="3" stroke-linecap="round"/></svg>',
-    juice:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m35 39 50 0-8 63H43Z" fill="#f8e9cb" stroke="#aa7650" stroke-width="3" stroke-linejoin="round"/><path d="m38 61 44 0-5 39H43Z" fill="#e99537"/><path d="m62 40 22-28" stroke="#789b75" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="86" r="14" fill="#efb64c"/><circle cx="30" cy="86" r="8" fill="#ffe4a6"/><path d="M30 72v28M16 86h28" stroke="#fff4d2" stroke-width="2"/></svg>',
-    smoothie:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m34 38 54 0-8 65H42Z" fill="#f5e6df" stroke="#9e7668" stroke-width="3" stroke-linejoin="round"/><path d="m37 61 48 0-5 40H42Z" fill="#c97e91"/><path d="m69 38 17-28" stroke="#73957c" stroke-width="5" stroke-linecap="round"/><circle cx="31" cy="85" r="9" fill="#a4b98c"/><circle cx="92" cy="79" r="8" fill="#d88d9b"/><circle cx="61" cy="29" r="7" fill="#d98d9b"/></svg>',
-    tea:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M24 52h61v27a18 18 0 0 1-18 18H42a18 18 0 0 1-18-18Z" fill="#f4e6d2" stroke="#a37a54" stroke-width="3"/><path d="M85 59h7a14 14 0 0 1 0 27h-7" fill="none" stroke="#a37a54" stroke-width="6"/><path d="M30 58h49v11H30Z" fill="#b66a3d"/><path d="M16 101h84" stroke="#c9a984" stroke-width="5" stroke-linecap="round"/><path d="M52 42V17" stroke="#9b805d" stroke-width="2"/><path d="M52 19h15v17H52Z" fill="#e9d5a7" stroke="#ad9366" stroke-width="1.5"/><path d="M39 36c-6-7 6-9 0-16M71 36c-6-7 6-9 0-16" stroke="#c2a17d" stroke-width="3" fill="none"/></svg>',
-    iced:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m35 37 51 0-8 66H43Z" fill="#e5eff0" stroke="#79949a" stroke-width="3" stroke-linejoin="round"/><path d="m38 67 45 0-4 33H43Z" fill="#b57c55"/><path d="m68 38 16-29" stroke="#8b6044" stroke-width="5" stroke-linecap="round"/><path d="m45 58 10-13 12 13-10 11ZM65 80l10-12 8 13-10 9Z" fill="#fff" opacity=".9"/><circle cx="30" cy="88" r="5" fill="#c4a17f"/></svg>',
-    shake:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="m36 38 49 0-7 65H43Z" fill="#f1e4d8" stroke="#a7795b" stroke-width="3" stroke-linejoin="round"/><path d="m39 62 43 0-5 39H43Z" fill="#b87b59"/><path d="M36 40c0-13 12-14 19-7 4-14 21-12 23 1 12-2 15 9 8 13H37Z" fill="#f8f0e8" stroke="#c7ab93" stroke-width="2"/><path d="m64 32 8-24" stroke="#9a6547" stroke-width="5" stroke-linecap="round"/><circle cx="49" cy="83" r="3" fill="#ead0b4"/><circle cx="68" cy="92" r="3" fill="#ead0b4"/></svg>'
+    coffee:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M66 62 82 9" stroke="#c9404a" stroke-width="6" stroke-linecap="round"/><path d="M71 46l2-6M76 30l2-6" stroke="#fff" stroke-width="3"/><path d="M34 36H86L78 103H42Z" fill="#dff3ff" fill-opacity=".55" stroke="#6f9cb8" stroke-width="3" stroke-linejoin="round"/><path d="M38.500 52H81.500L76 99H44Z" fill="#8a5333"/><g transform="rotate(-14 51 58)"><rect x="43" y="50" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M46 61V55q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(17 70 63)"><rect x="62" y="55" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M65 66V60q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(9 58 80)"><rect x="50" y="72" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M53 83V77q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><path d="M41 46l5 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M34 36H86" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M40 38v7M47 38v4M77 38v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M74 68q-3 5 0 6.5q3 -1.5 0 -6.5Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M48 80q-2.4000000000000004 4.0 0 5.2q2.4000000000000004 -1.2000000000000002 0 -5.2Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M70 88q-2.7 4.5 0 5.8500000000000005q2.7 -1.35 0 -5.8500000000000005Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M41 66q12-9 22 0t17-3l-1 10q-9 6-18 0t-18 1Z" fill="#f1dcc2" opacity=".75"/><path d="M22 108q8-9 17-5 9-8 20-3 11-7 21 1 11-3 18 7Z" fill="#f4fbff" stroke="#b9d9ee" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 34h12M18 28v12M14 30l8 8M22 30l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/><path d="M96 62h12M102 56v12M98 58l8 8M106 58l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    juice:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M66 62 82 9" stroke="#5f8f5a" stroke-width="6" stroke-linecap="round"/><path d="M71 46l2-6M76 30l2-6" stroke="#fff" stroke-width="3"/><path d="M38 30H82L77 103H43Z" fill="#dff3ff" fill-opacity=".55" stroke="#6f9cb8" stroke-width="3" stroke-linejoin="round"/><path d="M40.500 48H79.500L75 99H45Z" fill="#f29a2e"/><g transform="rotate(-14 51 58)"><rect x="43" y="50" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M46 61V55q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(17 70 63)"><rect x="62" y="55" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M65 66V60q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(9 58 80)"><rect x="50" y="72" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M53 83V77q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><path d="M45 40l5 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M38 30H82" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M44 32v7M51 32v4M73 32v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M70 68q-3 5 0 6.5q3 -1.5 0 -6.5Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M52 80q-2.4000000000000004 4.0 0 5.2q2.4000000000000004 -1.2000000000000002 0 -5.2Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M66 88q-2.7 4.5 0 5.8500000000000005q2.7 -1.35 0 -5.8500000000000005Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><g transform="translate(36 30)"><circle r="14" fill="#f7a92f"/><circle r="10" fill="#ffe6a8"/><path d="M-10 0h20M0-10v20M-7-7 7 7M7-7-7 7" stroke="#f7a92f" stroke-width="1.6"/></g><path d="M22 108q8-9 17-5 9-8 20-3 11-7 21 1 11-3 18 7Z" fill="#f4fbff" stroke="#b9d9ee" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 34h12M18 28v12M14 30l8 8M22 30l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/><path d="M96 62h12M102 56v12M98 58l8 8M106 58l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    smoothie:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M66 62 82 9" stroke="#73957c" stroke-width="6" stroke-linecap="round"/><path d="M71 46l2-6M76 30l2-6" stroke="#fff" stroke-width="3"/><path d="M32 36H88C90 58 82 66 76 74L80 103H40L44 74C38 66 30 58 32 36Z" fill="#dff3ff" fill-opacity=".55" stroke="#6f9cb8" stroke-width="3" stroke-linejoin="round"/><path d="M35.500 50H84.500C83 62 74 68 72 76L75 99H45L48 76C46 68 37 62 35.500 50Z" fill="#cf6f8f"/><g transform="rotate(-14 51 58)"><rect x="43" y="50" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M46 61V55q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(17 70 63)"><rect x="62" y="55" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M65 66V60q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(9 58 80)"><rect x="50" y="72" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M53 83V77q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><path d="M39 46l5 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M32 36H88" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M38 38v7M45 38v4M79 38v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M76 68q-3 5 0 6.5q3 -1.5 0 -6.5Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M46 80q-2.4000000000000004 4.0 0 5.2q2.4000000000000004 -1.2000000000000002 0 -5.2Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M72 88q-2.7 4.5 0 5.8500000000000005q2.7 -1.35 0 -5.8500000000000005Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><circle cx="34" cy="31" r="9" fill="#d9465f"/><circle cx="43" cy="27" r="7" fill="#7a5a9e"/><path d="M33 22q4-7 10-4" stroke="#4f8a55" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M22 108q8-9 17-5 9-8 20-3 11-7 21 1 11-3 18 7Z" fill="#f4fbff" stroke="#b9d9ee" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 34h12M18 28v12M14 30l8 8M22 30l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/><path d="M96 62h12M102 56v12M98 58l8 8M106 58l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    tea:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M66 62 82 9" stroke="#d9a13b" stroke-width="6" stroke-linecap="round"/><path d="M71 46l2-6M76 30l2-6" stroke="#fff" stroke-width="3"/><path d="M83 52h6a14 15 0 0 1 0 30h-6" fill="none" stroke="#6f9cb8" stroke-width="6"/><path d="M33 38H83V95q0 8-8 8H41q-8 0-8-8Z" fill="#dff3ff" fill-opacity=".55" stroke="#6f9cb8" stroke-width="3" stroke-linejoin="round"/><path d="M36.500 52H79.500V94q0 5-5 5H41.500q-5 0-5-5Z" fill="#c97b34"/><g transform="rotate(-14 51 58)"><rect x="43" y="50" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M46 61V55q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(17 70 63)"><rect x="62" y="55" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M65 66V60q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(9 58 80)"><rect x="50" y="72" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M53 83V77q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><path d="M40 48l5 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M33 38H83" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M39 40v7M46 40v4M74 40v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M71 68q-3 5 0 6.5q3 -1.5 0 -6.5Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M47 80q-2.4000000000000004 4.0 0 5.2q2.4000000000000004 -1.2000000000000002 0 -5.2Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M67 88q-2.7 4.5 0 5.8500000000000005q2.7 -1.35 0 -5.8500000000000005Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><g transform="translate(36 38)"><circle r="13" fill="#f2d23c"/><circle r="9" fill="#fdf3b0"/><path d="M-9 0h18M0-9v18M-6-6 6 6M6-6-6 6" stroke="#f2d23c" stroke-width="1.5"/></g><path d="M55 37q2-14 14-15-1 13-14 15ZM54 37q-10-3-9-13 10 2 9 13Z" fill="#4f9a62"/><path d="M22 108q8-9 17-5 9-8 20-3 11-7 21 1 11-3 18 7Z" fill="#f4fbff" stroke="#b9d9ee" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 34h12M18 28v12M14 30l8 8M22 30l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/><path d="M96 62h12M102 56v12M98 58l8 8M106 58l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    iced:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M66 62 82 9" stroke="#2f6f9f" stroke-width="6" stroke-linecap="round"/><path d="M71 46l2-6M76 30l2-6" stroke="#fff" stroke-width="3"/><path d="M34 36H86L78 103H42Z" fill="#dff3ff" fill-opacity=".55" stroke="#6f9cb8" stroke-width="3" stroke-linejoin="round"/><path d="M38.500 52H81.500L76 99H44Z" fill="#62b8d8"/><g transform="rotate(-14 51 58)"><rect x="43" y="50" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M46 61V55q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(17 70 63)"><rect x="62" y="55" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M65 66V60q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(9 58 80)"><rect x="50" y="72" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M53 83V77q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><path d="M41 46l5 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M34 36H86" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M40 38v7M47 38v4M77 38v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M74 68q-3 5 0 6.5q3 -1.5 0 -6.5Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M48 80q-2.4000000000000004 4.0 0 5.2q2.4000000000000004 -1.2000000000000002 0 -5.2Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M70 88q-2.7 4.5 0 5.8500000000000005q2.7 -1.35 0 -5.8500000000000005Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M36 36q4-12 16-9 6-10 18-5 13-2 14 14Z" fill="#fff" stroke="#b9d9ee" stroke-width="1.5"/><path d="M22 108q8-9 17-5 9-8 20-3 11-7 21 1 11-3 18 7Z" fill="#f4fbff" stroke="#b9d9ee" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 34h12M18 28v12M14 30l8 8M22 30l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/><path d="M96 62h12M102 56v12M98 58l8 8M106 58l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    shake:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M66 62 82 9" stroke="#9a6547" stroke-width="6" stroke-linecap="round"/><path d="M71 46l2-6M76 30l2-6" stroke="#fff" stroke-width="3"/><path d="M60 90v11M46 103h28" stroke="#6f9cb8" stroke-width="5" stroke-linecap="round"/><path d="M34 40H86L74 88Q60 95 46 88Z" fill="#dff3ff" fill-opacity=".55" stroke="#6f9cb8" stroke-width="3" stroke-linejoin="round"/><path d="M37.500 52H82.500L73 85Q60 91 47 85Z" fill="#b87b59"/><g transform="rotate(-14 51 58)"><rect x="43" y="50" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M46 61V55q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(17 70 63)"><rect x="62" y="55" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M65 66V60q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g transform="rotate(9 58 80)"><rect x="50" y="72" width="16" height="16" rx="3.5" fill="#e8f7ff" fill-opacity=".72" stroke="#fff" stroke-width="1.5"/><path d="M53 83V77q0-2 2-2h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><path d="M41 50l5 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M34 40H86" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M40 42v7M47 42v4M77 42v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M74 68q-3 5 0 6.5q3 -1.5 0 -6.5Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M48 80q-2.4000000000000004 4.0 0 5.2q2.4000000000000004 -1.2000000000000002 0 -5.2Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M70 88q-2.7 4.5 0 5.8500000000000005q2.7 -1.35 0 -5.8500000000000005Z" fill="#fff" stroke="#8fc4e3" stroke-width=".8"/><path d="M34 40c0-13 14-14 20-8 3-15 24-14 25 1 11-1 12 10 7 7Z" fill="#fff8f0" stroke="#d6bfa6" stroke-width="2" stroke-linejoin="round"/><circle cx="59" cy="18" r="6" fill="#d9364c"/><path d="M22 108q8-9 17-5 9-8 20-3 11-7 21 1 11-3 18 7Z" fill="#f4fbff" stroke="#b9d9ee" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 34h12M18 28v12M14 30l8 8M22 30l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/><path d="M96 62h12M102 56v12M98 58l8 8M106 58l-8 8" stroke="#8fc4e3" stroke-width="1.6" stroke-linecap="round"/></svg>'
   };
   const drinkLabels=arabic
     ? {coffee:'قهوة',juice:'عصير طازج',smoothie:'سموذي',tea:'شاي',iced:'مشروبات مثلجة',shake:'ميلك شيك'}

@@ -1,114 +1,276 @@
 // MOON Christmas theme: active while <html data-christmas="on">.
+// Snow lives in page coordinates, so it keeps its place while the visitor scrolls.
 const root=document.documentElement, on=()=>root.dataset.christmas==='on';
+const HAT=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8404a"/><stop offset=".55" stop-color="#c41f30"/><stop offset="1" stop-color="#8d1020"/></linearGradient></defs><path d="M17 76C22 42 44 12 70 11c22-1 34 15 38 42l-13 4c-3-16-9-23-17-22 7 9 10 23 11 38Z" fill="url(#r)"/><path d="M71 36c9 4 15 17 18 39l-13 1c1-16-1-29-5-40Z" fill="#7d0c1b" opacity=".45"/><path d="M29 68c6-26 19-43 36-50" fill="none" stroke="#ff8a8f" stroke-width="3" stroke-linecap="round" opacity=".65"/><rect x="9" y="68" width="91" height="21" rx="10.5" fill="#fff"/><path d="M14 83c24 7 58 7 81 0" fill="none" stroke="#d5e2ee" stroke-width="5" stroke-linecap="round"/><circle cx="103" cy="59" r="13" fill="#fff"/><path d="M93 64c5 9 16 8 20 0" fill="none" stroke="#d5e2ee" stroke-width="4" stroke-linecap="round"/></svg>`;
+const hatUrl='data:image/svg+xml,'+encodeURIComponent(HAT);
+const hatImage=new Image();hatImage.src=hatUrl;
+
 const css=document.createElement('style');
-css.textContent=`#xmas{position:fixed;inset:0;z-index:90;pointer-events:none}
-[data-christmas=on] .moon-loader-frame svg{filter:saturate(.45) hue-rotate(165deg) brightness(1.08) drop-shadow(0 0 6px #bde6ff)}
-[data-christmas=on] .moon-loader-halo{box-shadow:0 0 40px 14px #cdeeff}
-.xgift{position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:#0b1420cc}
+css.textContent=`#xmas{position:fixed;left:0;top:0;z-index:1000;pointer-events:none}
+[data-christmas=on] .brand .moon-brand-logo{position:relative;overflow:visible!important}
+[data-christmas=on] .brand{overflow:visible!important}
+[data-christmas=on] .brand .moon-brand-logo::after{content:"";position:absolute;z-index:2;width:46%;aspect-ratio:6/5;left:14%;top:-13%;background:url("${hatUrl}") center/contain no-repeat;transform:rotate(-17deg);filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
+[data-christmas=on] :is(.product-card,.moon-quick-product,.moon-book-item){box-shadow:inset 0 0 0 1px #d9f0ffaa,inset 0 12px 18px -12px #e8f6ff,0 0 14px #bfe4ff33}
+[data-christmas=on] .moon-loader-halo{box-shadow:0 0 40px 14px #cdeeff55}
+.xgift{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;background:#0b1420cc}
 .xgift button{font-size:120px;background:none;border:0;animation:xw 1s infinite}
 .xgift button.open{animation:xo .7s forwards}
 @keyframes xw{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 @keyframes xo{60%{transform:scale(1.6) rotate(20deg)}to{transform:scale(3);opacity:0}}`;
 document.head.append(css);
 
-const c=document.createElement('canvas');c.id='xmas';document.body.append(c);
-const g=c.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),STEP=6;
-let W,H,flakes=[],balls=[],golems=[],piles=new Map(),surfaces=[],held=null,last=null,frame=0;
-function size(){const d=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';g.setTransform(d,0,0,d,0,0);}
+const canvas=document.createElement('canvas');canvas.id='xmas';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);
+const g=canvas.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=6;
+let W=0,H=0,DH=0,SY=0,lightPage=false,themeCheck=0,flakes=[],balls=[],golems=[],surfaces=[],dock=null,held=null,clock=0,then=0;
+const piles=new Map();
+const pointer={x:0,y:0,vx:0,vy:0,life:0};
+
+function size(){
+  const d=Math.min(devicePixelRatio||1,2);W=root.clientWidth;H=innerHeight;
+  canvas.width=W*d;canvas.height=H*d;canvas.style.width=W+'px';canvas.style.height=H+'px';g.setTransform(d,0,0,d,0,0);
+}
 addEventListener('resize',size);size();
 
 let audio;
 function sound(f,len=.12,type='sine',vol=.05){try{audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+len);}catch{}}
 
-// A surface is a ledge that collects snow. nav rolls into balls; the others wipe off.
+/* ---------- Ledges that collect snow: the nav bar and the product cards ---------- */
+const SPOTS=[['.moon-mobile-dock','dock',22],['.product-card,.moon-quick-product,.moon-book-item','card',13]];
 function scan(){
-  const list=[],add=(el,kind,max,y)=>{const r=el.getBoundingClientRect();if(!r.width||r.bottom<-50||r.top>H+80)return;
-    let h=piles.get(el);const n=Math.ceil(r.width/STEP)+1;if(!h||h.length!==n)piles.set(el,h=new Float32Array(n));
-    list.push({el,kind,max,x:r.left,w:r.width,y:y(r),h});};
-  document.querySelectorAll('.site-header').forEach(e=>add(e,'nav',18,r=>r.bottom));
-  document.querySelectorAll('.product-card').forEach(e=>add(e,'card',22,r=>r.top+4));
-  document.querySelectorAll('.site-footer').forEach(e=>add(e,'floor',110,r=>r.bottom));
+  const list=[];dock=null;
+  const header=document.querySelector('.site-header'),headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):0;
+  for(const [selector,kind,max] of SPOTS)document.querySelectorAll(selector).forEach((el,index)=>{
+    const r=el.getBoundingClientRect();
+    if(!r.width||!r.height||r.right<0||r.left>W||r.bottom<-60||r.top>H+60)return;
+    if(kind==='card'&&r.top<headerBottom)return;
+    const key=kind==='dock'?'dock':el.className.split(' ')[0]+':'+(el.dataset.id||index),n=Math.ceil(r.width/STEP)+1;
+    let h=piles.get(key);if(!h||h.length!==n)piles.set(key,h=new Float32Array(n));
+    const radius=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,r.height/2,r.width/2);
+    const s={kind,max,h,radius,x:r.left,w:r.width,y:r.top+SY};
+    list.push(s);if(kind==='dock')dock=s;
+  });
   surfaces=list;
 }
-function pileAt(s,x){return s.h[Math.round((x-s.x)/STEP)]||0;}
-function deposit(s,x,amount){const i=Math.round((x-s.x)/STEP);for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<s.h.length)s.h[j]=Math.min(s.max,s.h[j]+amount/(1+Math.abs(k)));}}
+// How far the ledge curves down near its rounded corners.
+function curve(s,x){const d=s.radius-Math.min(x-s.x,s.x+s.w-x);return d>0?s.radius-Math.sqrt(Math.max(0,s.radius*s.radius-d*d)):0;}
+const slot=(s,x)=>Math.round((x-s.x)/STEP);
+const pileAt=(s,x)=>s.h[slot(s,x)]||0;
+function deposit(s,x,amount){
+  const i=slot(s,x);
+  for(let k=-2;k<=2;k++){const j=i+k;if(j<0||j>=s.h.length)continue;
+    const edge=Math.min(j,s.h.length-1-j),limit=s.max*Math.min(1,.3+edge/6);
+    s.h[j]=Math.min(limit,s.h[j]+amount/(1+Math.abs(k)));}
+}
 function take(s,x,r){let got=0;for(let i=0;i<s.h.length;i++)if(Math.abs(s.x+i*STEP-x)<r){got+=s.h[i];s.h[i]=0;}return got;}
 
-const near=(list,x,y)=>list.find(b=>Math.hypot(b.x-x,b.y-y)<b.r+14);
-const newBall=(x,y,r)=>{const b={x,y,r,vx:0,vy:0,spin:0};balls.push(b);if(balls.length>12)balls.shift();return b;};
-function down(e){
-  if(!on())return;const {clientX:x,clientY:y}=e;
-  held=near(golems,x,y)||near(balls,x,y)||null;
-  if(!held){const s=surfaces.find(s=>s.kind==='nav'&&x>s.x&&x<s.x+s.w&&Math.abs(y-s.y+8)<26&&pileAt(s,x)>3);
-    if(s){held=newBall(x,s.y-7,7);held.rolling=s;sound(300,.15,'triangle');}}
-  if(held){held.vx=held.vy=0;held.on=null;last={x,y};e.preventDefault();sound(520);}
+/* ---------- Falling snow ---------- */
+function newFlake(y){
+  const r=Math.random()<.08?rnd(2.8,4):rnd(1,2.6);
+  return {x:rnd(0,W),y,r,vy:.35+r*.38+rnd(0,.25),vx:rnd(-.2,.2),wx:0,wy:0,phase:rnd(0,7),sticky:Math.random()<.35};
 }
-function move(e){
+function fill(){
+  const want=Math.round(clamp(W*DH/(W<700?9000:12000),60,1400));
+  while(flakes.length<want)flakes.push(newFlake(rnd(-20,DH)));
+  if(flakes.length>want)flakes.length=want;
+}
+function pushByPointer(o,strength){
+  if(pointer.life<=0)return;
+  const dx=o.x-pointer.x,dy=o.y-SY-pointer.y,d=Math.hypot(dx,dy)||1,R=95;
+  if(d>R)return;
+  const p=(1-d/R)*strength;
+  o.wx+=(dx/d*.8+pointer.vx*.09)*p;o.wy+=(dy/d*.8+pointer.vy*.09)*p;
+}
+function updateFlakes(dt){
+  const damp=Math.pow(.93,dt);
+  // Pale pages need bluer flakes to stay visible.
+  g.fillStyle=lightPage?'#b3d0ec':'#eef6ff';g.shadowColor=lightPage?'#3f6691':'#6f93b8aa';g.shadowBlur=3;g.beginPath();
+  for(const f of flakes){
+    const before=f.y;
+    pushByPointer(f,dt);f.wx*=damp;f.wy*=damp;
+    f.x+=(f.vx+f.wx+Math.sin(clock/45+f.phase)*.28)*dt;f.y+=(f.vy+f.wy)*dt;
+    if(f.x<-6)f.x+=W+12;else if(f.x>W+6)f.x-=W+12;
+    if(f.y>DH+8||f.y<-60){Object.assign(f,newFlake(-10));continue;}
+    const screen=f.y-SY;
+    if(screen<-8||screen>H+8)continue;
+    if(f.sticky&&f.y>before){
+      const s=surfaces.find(s=>f.x>s.x&&f.x<s.x+s.w&&(top=>before<=top&&f.y>top)(s.y+curve(s,f.x)-pileAt(s,f.x)));
+      if(s){deposit(s,f.x,f.r*.55);Object.assign(f,newFlake(-10));continue;}
+    }
+    g.moveTo(f.x+f.r,screen);g.arc(f.x,screen,f.r,0,7);
+  }
+  g.fill();g.shadowBlur=0;
+}
+function burst(x,y,count,spread){
+  for(let i=0;i<count;i++){const f=newFlake(y+rnd(-6,6));f.x=x+rnd(-spread,spread);f.wx=rnd(-3,3);f.wy=rnd(-4,1);f.sticky=false;flakes.push(f);}
+}
+
+function drawPiles(){
+  for(const s of surfaces){
+    if(!s.h.some(h=>h>.6))continue;
+    const base=s.y-SY,last=s.h.length-1,at=i=>Math.min(s.x+i*STEP,s.x+s.w);
+    const smooth=i=>(s.h[Math.max(0,i-1)]+s.h[i]*2+s.h[Math.min(last,i+1)])/4;
+    g.beginPath();g.moveTo(s.x,base+curve(s,s.x)+1);
+    for(let i=0;i<=last;i++)g.lineTo(at(i),base+curve(s,at(i))-smooth(i));
+    for(let i=last;i>=0;i--)g.lineTo(at(i),base+curve(s,at(i))+Math.min(3,smooth(i)*.35));
+    g.closePath();
+    const shade=g.createLinearGradient(0,base-s.max,0,base+4);shade.addColorStop(0,'#ffffff');shade.addColorStop(1,'#cfe3f6');
+    g.fillStyle=shade;g.shadowColor='#2c486855';g.shadowBlur=5;g.fill();g.shadowBlur=0;
+  }
+}
+
+/* ---------- Snowballs and snow golems ---------- */
+const hit=(list,x,y)=>list.find(b=>Math.hypot(b.x-x,b.y-y)<b.r+14);
+const newBall=(x,y,r)=>{const b={x,y,r,vx:0,vy:0,wx:0,wy:0,spin:0,onDock:false};balls.push(b);if(balls.length>12)balls.shift();return b;};
+const onDockPile=(x,y)=>dock&&x>dock.x&&x<dock.x+dock.w&&y-(dock.y-SY)<3&&y-(dock.y-SY)>-34&&pileAt(dock,x)>3;
+const grabbable=(x,y)=>hit(golems,x,y+SY)||hit(balls,x,y+SY)||onDockPile(x,y);
+
+function down(e){
   if(!on())return;const x=e.clientX,y=e.clientY;
+  Object.assign(pointer,{x,y,vx:0,vy:0,life:40});
+  held=hit(golems,x,y+SY)||hit(balls,x,y+SY)||null;
+  if(!held&&onDockPile(x,y)){held=newBall(x,dock.y-7,7);held.rolling=true;sound(300,.15,'triangle');}
+  if(held){held.vx=held.vy=0;held.onDock=false;e.preventDefault();sound(520);}
+}
+function move(x,y){
+  if(!on())return;
+  pointer.vx=clamp(x-pointer.x,-30,30);pointer.vy=clamp(y-pointer.y,-30,30);
+  if(!pointer.life)pointer.vx=pointer.vy=0;
+  pointer.x=x;pointer.y=y;pointer.life=40;
   if(held){
-    const s=held.rolling;
-    if(s&&Math.abs(y-s.y)<45){held.spin+=(x-held.x)/held.r;held.x=x;const got=take(s,x,held.r*.7);held.r=Math.min(34,held.r+got*.025);held.y=s.y-held.r;if(got>8)sound(180,.05,'triangle',.02);}
-    else{held.rolling=null;held.vx=x-held.x;held.vy=y-held.y;held.x=x;held.y=y;}
+    if(held.rolling&&dock&&Math.abs(y-(dock.y-SY))<45&&x>dock.x&&x<dock.x+dock.w){
+      held.spin+=(x-held.x)/held.r;held.x=x;
+      const got=take(dock,x,held.r*.7);held.r=Math.min(34,held.r+got*.025);held.y=dock.y-held.r;
+      if(got>8)sound(180,.05,'triangle',.02);
+    }else{held.rolling=false;held.vx=x-held.x;held.vy=y+SY-held.y;held.x=x;held.y=y+SY;}
     return;
   }
-  for(const s of surfaces){if(s.kind==='nav'||x<s.x||x>s.x+s.w)continue;const h=pileAt(s,x);
-    if(h>2&&y<s.y+12&&y>s.y-h-18){const got=take(s,x,20);for(let i=0;i<Math.min(14,got/6);i++)flakes.push({x:x+rnd(-18,18),y:y+rnd(0,8),r:rnd(1.5,4),vy:rnd(2,4),vx:rnd(-1,1),loose:true});if(got>20)sound(240,.07,'triangle',.02);}}
+  // Brushing a card shakes its snow loose.
+  for(const s of surfaces){
+    if(s.kind!=='card'||x<s.x||x>s.x+s.w)continue;
+    const top=s.y-SY,h=pileAt(s,x);
+    if(h>2&&y<top+14&&y>top-h-18){const got=take(s,x,22);burst(x,s.y-4,Math.min(12,got/5),16);if(got>20)sound(240,.07,'triangle',.02);}
+  }
 }
-function up(){
-  if(held&&!held.rolling){held.vx=Math.max(-18,Math.min(18,held.vx));held.vy=Math.max(-18,Math.min(18,held.vy));sound(400);}
-  if(held)held.rolling=null;held=null;
+function up(e){
+  if(e?.pointerType!=='mouse')pointer.life=Math.min(pointer.life,8);
+  if(!held)return;
+  if(held.rolling)held.onDock=true;
+  else{
+    held.vx=clamp(held.vx,-14,14);held.vy=clamp(held.vy,-14,14);
+    // Only a ball placed just above the nav bar stays on it; the rest fall to the bottom of the page.
+    const gap=dock?dock.y-(held.y+held.r):-1;
+    held.onDock=Boolean(dock&&held.x>dock.x&&held.x<dock.x+dock.w&&gap>-held.r&&gap<50&&held.vy<6);
+    sound(400);
+  }
+  held.rolling=false;held=null;
 }
-addEventListener('pointerdown',down,{passive:false});addEventListener('pointermove',move);
-addEventListener('pointerup',up);addEventListener('pointercancel',up);
-addEventListener('touchstart',e=>{const t=e.touches[0];if(on()&&(near(balls,t.clientX,t.clientY)||near(golems,t.clientX,t.clientY)||surfaces.some(s=>t.clientX>s.x&&t.clientX<s.x+s.w&&Math.abs(t.clientY-s.y+8)<28&&pileAt(s,t.clientX)>3)))e.preventDefault();},{passive:false});
+addEventListener('pointerdown',down,{passive:false});
+addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||held)move(e.clientX,e.clientY);});
+addEventListener('pointerup',up);addEventListener('pointercancel',e=>{if(held)up(e);});
+// Touch events keep arriving while the page scrolls, so a thumb swipe still stirs the snow.
+addEventListener('touchstart',e=>{const t=e.touches[0];if(!on())return;Object.assign(pointer,{x:t.clientX,y:t.clientY,vx:0,vy:0,life:40});if(grabbable(t.clientX,t.clientY))e.preventDefault();},{passive:false});
+addEventListener('touchmove',e=>{const t=e.touches[0];if(!held)move(t.clientX,t.clientY);},{passive:true});
+addEventListener('touchend',()=>{pointer.life=Math.min(pointer.life,8);},{passive:true});
+document.addEventListener('pointerleave',()=>{pointer.life=0;});
 
-// Things resting on buttons and cards land on their top edge.
-function ground(x,y,r){
-  let best=H;const els=document.querySelectorAll('.site-header,.product-card,.button,.moon-review-card,.site-footer');
-  for(const el of els){const b=el.getBoundingClientRect(),top=el.matches('.site-header,.site-footer')?b.bottom:b.top;
-    if(x>b.left&&x<b.right&&top>=y+r-14&&top<best&&top>r)best=top;}
-  return best;
-}
-function physics(o){
+function physics(o,dt){
   if(o===held)return;
-  o.vy+=.55;o.x+=o.vx;o.y+=o.vy;
-  if(o.x<o.r||o.x>W-o.r){o.vx*=-.7;o.x=Math.max(o.r,Math.min(W-o.r,o.x));}
-  const floor=ground(o.x,o.y-Math.max(o.vy,0),o.r);
-  if(o.y+o.r>=floor&&o.vy>=0){if(o.vy>5)sound(150,.1,'triangle',.04);o.y=floor-o.r;o.vy=o.vy>4?-o.vy*.3:0;o.vx*=.93;}
-  o.spin+=o.vx/o.r;
+  if(o.onDock&&dock){
+    o.x+=o.vx*dt;o.vx*=Math.pow(.9,dt);o.y=dock.y-o.r+curve(dock,o.x);o.vy=0;
+    if(o.x<dock.x||o.x>dock.x+dock.w)o.onDock=false;
+    return;
+  }
+  o.onDock=false;
+  o.vy=Math.min(16,o.vy+.45*dt);o.x+=o.vx*dt;o.y+=o.vy*dt;
+  if(o.x<o.r||o.x>W-o.r){o.vx*=-.7;o.x=clamp(o.x,o.r,W-o.r);}
+  if(o.y+o.r>=DH){o.y=DH-o.r;o.vy=o.vy>5?-o.vy*.3:0;o.vx*=.9;}
+  o.spin+=o.vx*dt/o.r;
 }
-const circle=(x,y,r,f='#fff')=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=f;g.fill();};
-function ball(x,y,r,spin){g.shadowColor='#5b7fa866';g.shadowBlur=8;circle(x,y,r);g.shadowBlur=0;circle(x+Math.cos(spin)*r*.5,y+Math.sin(spin)*r*.5,r*.14,'#d5e6f7');}
-function golem(m){
-  const {x,y,r,type,dir}=m,hop=m===held?0:Math.abs(Math.sin(frame/8))*3,b=y-hop;
-  circle(x-r*.5,y+r*.85,r*.25,'#cfe0f2');circle(x+r*.5,y+r*.85,r*.25,'#cfe0f2');
-  ball(x,b+r*.25,r*.75,0);ball(x,b-r*.65,r*.5,0);
-  circle(x-r*.18,b-r*.75,2,'#222');circle(x+r*.18,b-r*.75,2,'#222');
-  g.fillStyle='#e8772e';g.beginPath();g.moveTo(x,b-r*.66);g.lineTo(x+dir*r*.5,b-r*.56);g.lineTo(x,b-r*.5);g.fill();
-  if(type===0){g.fillStyle='#c33';g.fillRect(x-r*.45,b-r*.28,r*.9,r*.18);}
-  if(type===1){g.fillStyle='#222';g.fillRect(x-r*.5,b-r*1.12,r,r*.12);g.fillRect(x-r*.3,b-r*1.55,r*.6,r*.5);}
-  if(type===2){g.fillStyle='#2a7d4f';g.beginPath();g.moveTo(x-r*.5,b-r);g.lineTo(x,b-r*1.7);g.lineTo(x+r*.5,b-r);g.fill();circle(x,b-r*1.7,r*.12);}
+const circle=(x,y,r,fill)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();};
+function snow(x,y,r){
+  const f=g.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
+  f.addColorStop(0,'#ffffff');f.addColorStop(.62,'#eef6fd');f.addColorStop(1,'#b7d0e8');
+  g.shadowColor='#1f3b5c55';g.shadowBlur=7;circle(x,y,r,f);g.shadowBlur=0;
 }
-function tick(){
-  requestAnimationFrame(tick);g.clearRect(0,0,W,H);
-  if(!on()){flakes=[];balls=[];golems=[];piles.clear();surfaces=[];return;}
-  if(frame++%2===0)scan();
-  if(flakes.length<(W<700?70:140))flakes.push({x:rnd(0,W),y:-5,r:rnd(1,2.8),vy:rnd(.6,1.6),vx:rnd(-.3,.3)});
-  if(frame%5===0)for(const s of surfaces)deposit(s,s.x+rnd(0,s.w),s.kind==='floor'?3:1.1);
-  flakes=flakes.filter(f=>{f.y+=f.vy;f.x+=f.vx+Math.sin((frame+f.y)/40)*.25;
-    if(!f.loose)for(const s of surfaces)if(f.x>s.x&&f.x<s.x+s.w&&f.y<=s.y&&f.y+f.vy>s.y-pileAt(s,f.x)){deposit(s,f.x,f.r*.5);return false;}
-    circle(f.x,f.y,f.r,'#eef6ffdd');return f.y<H+8;});
-  for(const s of surfaces){g.beginPath();g.moveTo(s.x,s.y);s.h.forEach((h,i)=>g.lineTo(Math.min(s.x+i*STEP,s.x+s.w),s.y-h));g.lineTo(s.x+s.w,s.y);g.fillStyle='#f8fbff';g.shadowColor='#5b7fa855';g.shadowBlur=5;g.fill();g.shadowBlur=0;}
-  for(const b of balls){if(!b.rolling)physics(b);ball(b.x,b.y,b.r,b.spin);}
-  // Two touching balls become a golem.
-  outer:for(const a of balls)for(const b of balls)if(a!==b&&a!==held&&b!==held&&Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r){
-    balls=balls.filter(o=>o!==a&&o!==b);golems.push({x:a.x,y:a.y-10,r:Math.max(18,Math.min(32,a.r+b.r)),vx:0,vy:-4,spin:0,dir:1,type:golems.length%3});if(golems.length>5)golems.shift();[660,880,1320].forEach((f,i)=>setTimeout(()=>sound(f,.2),i*90));break outer;}
-  for(const m of golems){
-    if(m!==held&&Math.abs(m.vy)<.6){m.vx=m.dir*.7;if(ground(m.x+m.dir*(m.r+4),m.y,m.r)>m.y+m.r+12||m.x<=m.r+1||m.x>=W-m.r-1){m.dir*=-1;m.vx=m.dir*.7;}
-      for(const s of surfaces)if(Math.abs(s.y-m.y-m.r)<4&&m.x>s.x&&m.x<s.x+s.w)deposit(s,m.x,.25);}
-    physics(m);golem(m);}
+function ball(x,y,r,spin){
+  snow(x,y,r);
+  for(let i=0;i<3;i++){const a=spin+i*2.1;circle(x+Math.cos(a)*r*.52,y+Math.sin(a)*r*.52,r*.09,'#c9def2');}
 }
-tick();
+function line(points,color,width){g.beginPath();g.moveTo(...points[0]);points.slice(1).forEach(p=>g.lineTo(...p));g.strokeStyle=color;g.lineWidth=width;g.lineCap=g.lineJoin='round';g.stroke();}
+function golem(m,screen){
+  const {x,r,type,dir}=m,walking=m!==held&&Math.abs(m.vx)>.1,step=clock/7+m.seed;
+  const y=screen-(walking?Math.abs(Math.sin(step))*r*.09:0),sway=walking?Math.sin(step)*r*.05:0;
+  g.save();g.translate(x,y);g.scale(1,1);
+  // Soft ground shadow and two snow feet.
+  g.fillStyle='#0b1a2a33';g.beginPath();g.ellipse(0,r*1.02+(screen-y),r*.95,r*.14,0,0,7);g.fill();
+  snow(-r*.36,r*.84+(walking?Math.min(0,Math.sin(step))*r*.1:0),r*.22);
+  snow(r*.36,r*.84+(walking?Math.min(0,-Math.sin(step))*r*.1:0),r*.22);
+  // Twig arms with little fingers.
+  for(const side of [-1,1]){
+    const lift=Math.sin(step+side)*r*(walking?.18:.05),elbow=[side*r*.92,-r*.3],hand=[side*r*1.3,-r*.55+side*lift];
+    line([[side*r*.45,-r*.18],elbow,hand],'#6b4a30',r*.1);
+    line([hand,[side*r*1.46,-r*.76+side*lift]],'#6b4a30',r*.065);line([hand,[side*r*1.54,-r*.5+side*lift]],'#6b4a30',r*.065);
+  }
+  snow(0,r*.3,r*.66);snow(sway*.5,-r*.33,r*.49);snow(sway,-r*.98,r*.39);
+  const hx=sway,hy=-r*.98;
+  for(const by of [-.42,-.18,.18])circle(sway*.4,r*by,r*.075,'#25303a');
+  for(const side of [-1,1]){circle(hx+side*r*.14,hy-r*.09,r*.065,'#1c242c');circle(hx+side*r*.14-r*.02,hy-r*.11,r*.022,'#fff');circle(hx+side*r*.23,hy+r*.08,r*.07,'#f29aa055');}
+  for(let i=-2;i<=2;i++)circle(hx+i*r*.075,hy+r*(.21-i*i*.014),r*.028,'#1c242c');
+  const nose=g.createLinearGradient(hx,hy,hx+dir*r*.55,hy);nose.addColorStop(0,'#ff9b3d');nose.addColorStop(1,'#d65a12');
+  g.fillStyle=nose;g.beginPath();g.moveTo(hx,hy-r*.05);g.quadraticCurveTo(hx+dir*r*.3,hy-r*.03,hx+dir*r*.56,hy+r*.07);g.quadraticCurveTo(hx+dir*r*.25,hy+r*.1,hx,hy+r*.09);g.fill();
+  // Striped scarf with a tail that flaps behind.
+  const scarf=['#c62b3a','#2f7d55','#d9a13b'][type],flap=Math.sin(clock/9+m.seed)*r*.1;
+  line([[hx-r*.34,hy+r*.32],[hx,hy+r*.42],[hx+r*.34,hy+r*.32]],scarf,r*.19);
+  line([[hx-dir*r*.2,hy+r*.4],[hx-dir*r*.55,hy+r*.56+flap],[hx-dir*r*.66,hy+r*.86+flap]],scarf,r*.17);
+  line([[hx-dir*r*.6,hy+r*.69+flap],[hx-dir*r*.48,hy+r*.66+flap]],'#fff6',r*.05);
+  if(type===0&&hatImage.complete){g.translate(hx,hy-r*.34);g.rotate(dir*.14);g.drawImage(hatImage,-r*.5,-r*.6,r*1.05,r*.875);}
+  if(type===1){
+    g.fillStyle='#1e2329';g.beginPath();g.roundRect(hx-r*.48,hy-r*.38,r*.96,r*.11,r*.05);g.fill();
+    g.beginPath();g.roundRect(hx-r*.29,hy-r*.86,r*.58,r*.5,r*.07);g.fill();
+    g.fillStyle='#b92636';g.fillRect(hx-r*.29,hy-r*.52,r*.58,r*.11);
+    circle(hx+r*.16,hy-r*.47,r*.06,'#e8424d');circle(hx+r*.08,hy-r*.49,r*.055,'#3d9a63');
+  }
+  if(type===2){
+    g.fillStyle='#2f6f9f';g.beginPath();g.moveTo(hx-r*.38,hy-r*.24);g.quadraticCurveTo(hx-r*.36,hy-r*.76,hx,hy-r*.76);g.quadraticCurveTo(hx+r*.36,hy-r*.76,hx+r*.38,hy-r*.24);g.fill();
+    line([[hx-r*.37,hy-r*.27],[hx,hy-r*.34],[hx+r*.37,hy-r*.27]],'#e9f3ff',r*.14);snow(hx,hy-r*.82,r*.15);
+  }
+  g.restore();
+}
+function formGolems(){
+  for(const a of balls)for(const b of balls){
+    if(a===b||a===held||b===held||Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r)continue;
+    balls=balls.filter(o=>o!==a&&o!==b);
+    golems.push({x:a.x,y:a.y-10,r:clamp(a.r+b.r,20,32),vx:0,vy:-3,wx:0,wy:0,spin:0,dir:1,onDock:a.onDock||b.onDock,type:golems.length%3,seed:rnd(0,7)});
+    if(golems.length>5)golems.shift();
+    [660,880,1320].forEach((f,i)=>setTimeout(()=>sound(f,.2),i*90));return;
+  }
+}
+function walk(m){
+  if(m===held||Math.abs(m.vy)>1)return;
+  const left=m.onDock&&dock?dock.x+m.r*.5:m.r*1.6,right=m.onDock&&dock?dock.x+dock.w-m.r*.5:W-m.r*1.6;
+  if(m.x<=left)m.dir=1;else if(m.x>=right)m.dir=-1;
+  m.vx=m.dir*.6;
+}
+
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=clamp((now-then)/16.67||1,0,3);then=now;
+  g.clearRect(0,0,W,H);
+  if(!on()){flakes=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
+  clock+=dt;SY=scrollY;DH=Math.max(root.scrollHeight,H);
+  if(root.clientWidth!==W)size();
+  if((themeCheck-=dt)<=0){themeCheck=30;const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);lightPage=Boolean(c&&(c.length<4||+c[3]>0)&&+c[0]+ +c[1]+ +c[2]>500);}
+  scan();fill();
+  if(pointer.life>0)pointer.life=Math.max(0,pointer.life-dt);
+  pointer.vx*=.85;pointer.vy*=.85;
+  // A gentle steady build-up so the ledges do not stay bare.
+  for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.12)*dt)deposit(s,s.x+rnd(0,s.w),.9);
+  updateFlakes(dt);drawPiles();
+  for(const b of balls){if(!b.rolling)physics(b,dt);ball(b.x,b.y-SY,b.r,b.spin);}
+  formGolems();
+  for(const m of golems){walk(m);physics(m,dt);golem(m,m.y-SY);}
+}
+requestAnimationFrame(tick);
 
 // One-time gift box the first time a visitor meets the theme.
 function gift(){
@@ -118,7 +280,7 @@ function gift(){
   const d=document.createElement('div');d.className='xgift';d.innerHTML='<button aria-label="Open your gift · افتح هديتك">🎁</button>';
   d.firstChild.onclick=()=>{d.firstChild.className='open';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sound(f,.3),i*110));
     setTimeout(()=>{d.remove();try{localStorage.setItem('moon-xmas-gift','1');}catch{}root.dataset.christmas='on';
-      for(let i=0;i<260;i++)flakes.push({x:W/2,y:H/2,r:rnd(2,5),vx:rnd(-9,9),vy:rnd(-9,6),loose:true});},650);};
+      SY=scrollY;burst(W/2,SY+H/2,200,60);},650);};
   document.body.append(d);
 }
 new MutationObserver(gift).observe(root,{attributes:true,attributeFilter:['data-christmas']});gift();
