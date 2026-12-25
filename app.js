@@ -804,6 +804,7 @@ function toast(message, tone='success') {
 }
 function setRoute(route, options={}) {
   const target=pathFor(route);
+  if(bookFullscreenIsActive())void exitBookFullscreen();
   if(target!==location.pathname&&!options.popstate)history.pushState({},'',target);
   const fromRoute=state.route;
   state.route=normalizePath(target);
@@ -993,7 +994,7 @@ function mobileBottomNavigation(){
     {href:'/menu',id:'menu',label:labels.menu,icon:'menu'},
     {href:'/about',id:'info',label:labels.info,icon:'info'}
   ];
-  return '<nav id="moon-public-dock-root" class="moon-mobile-dock" dir="ltr" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'"><span class="moon-nav-indicator" aria-hidden="true"></span>'+links.map(link=>'<a href="'+link.href+'" data-link data-destination="'+link.id+'" data-label="'+link.id+'" aria-label="'+link.label+'" title="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
+  return '<nav id="moon-public-dock-root" class="moon-mobile-dock" dir="ltr" aria-label="'+(state.language==='ar'?'التنقل الرئيسي':'Main navigation')+'"><span class="moon-nav-indicator" aria-hidden="true"></span>'+links.map(link=>'<a href="'+link.href+'" data-link data-destination="'+link.id+'" data-label="'+link.id+'" aria-label="'+link.label+'"><span aria-hidden="true">'+moonIcon(link.icon)+'</span></a>').join('')+'</nav>';
 }
 function activePublicDestination(){
   if(state.route==='/reviews')return 'rate-us';
@@ -1313,7 +1314,16 @@ function menuBookMarkup(items=visibleMenuItems()) {
 }
 function updateMenuBook() {
   const current=$('#moon-menu-book');
-  if(current)current.outerHTML=menuBookMarkup(visibleMenuItems());
+  const stage=$('#moon-book-stage');
+  if(!current&&!stage)return;
+  const template=document.createElement('template');
+  template.innerHTML=menuBookMarkup(visibleMenuItems()).trim();
+  // Swap the parts inside the reader, never the reader itself: replacing it would drop full screen.
+  const swap=(live,selector)=>{const fresh=template.content.querySelector(selector);if(live&&fresh)live.replaceWith(fresh);};
+  swap(stage,'#moon-book-stage');
+  swap($('#moon-book-fullscreen-shell .moon-book-page-controls'),'.moon-book-page-controls');
+  swap(current?.querySelector('.moon-book-chapters'),'.moon-book-chapters');
+  swap(current?.querySelector('.moon-book-print-layout'),'.moon-book-print-layout');
 }
 let menuBookTurning=false;
 function turnMenuBook(direction) {
@@ -1644,6 +1654,7 @@ function render() {
   applyLanguageToDOM(document.body);
 }
 function renderPreservingViewport() {
+  if(bookFullscreenIsActive()){updateMenuBook();return;}
   const scrollTop=window.scrollY;
   const active=document.activeElement;
   const activeId=active?.id||'';
@@ -3334,20 +3345,69 @@ document.addEventListener('change', async event => {
   if(target.matches('form input,form textarea,form select')){const form=target.closest('form');if(form&&form.id!=='menu-search')form.dataset.moonDirty='true';}
 });
 
-let moonBookSwipeStart=null;
+let moonBookSwipeStart=null,moonBookSwipedAt=0;
 document.addEventListener('pointerdown',event=>{
-  if(!event.target.closest('#moon-book-stage'))return;
-  moonBookSwipeStart={x:event.clientX,y:event.clientY,pointerType:event.pointerType};
+  if(!event.isPrimary||event.button>0)return;
+  if(!event.target.closest('#moon-book-fullscreen-shell')||event.target.closest('.moon-book-page-controls,.moon-book-fullscreen-bar'))return;
+  moonBookSwipeStart={x:event.clientX,y:event.clientY};
 },{passive:true});
 document.addEventListener('pointerup',event=>{
   if(!moonBookSwipeStart)return;
   const start=moonBookSwipeStart;moonBookSwipeStart=null;
-  if(start.pointerType!=='touch'||!event.target.closest('#moon-book-stage'))return;
   const dx=event.clientX-start.x,dy=event.clientY-start.y;
-  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.2)return;
+  moonBookSwipedAt=Date.now();
   const forward=state.language==='ar'?dx>0:dx<0;
   turnMenuBook(forward?'next':'prev');
 },{passive:true});
+document.addEventListener('pointercancel',()=>{moonBookSwipeStart=null;},{passive:true});
+document.addEventListener('dragstart',event=>{if(event.target.closest?.('#moon-book-fullscreen-shell'))event.preventDefault();});
+// A swipe that ends on a product must not also open it.
+window.addEventListener('click',event=>{
+  if(Date.now()-moonBookSwipedAt<350&&event.target.closest('#moon-book-stage')){event.preventDefault();event.stopPropagation();}
+},true);
+
+// A short, soft tick for every clickable control, synthesised so there is no file to load.
+let moonAudio=null;
+function playMoonClick(){
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context)return;
+  try{
+    moonAudio=moonAudio||new Context();
+    if(moonAudio.state==='suspended')void moonAudio.resume();
+    const now=moonAudio.currentTime,tone=moonAudio.createOscillator(),gain=moonAudio.createGain();
+    tone.type='sine';
+    tone.frequency.setValueAtTime(880,now);
+    tone.frequency.exponentialRampToValueAtTime(520,now+.07);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.07,now+.006);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.09);
+    tone.connect(gain);gain.connect(moonAudio.destination);
+    tone.start(now);tone.stop(now+.1);
+  }catch(error){console.debug('MOON click sound unavailable:',error);}
+}
+window.addEventListener('click',event=>{
+  const control=event.target.closest?.('button,a[href],[role="button"],summary,.moon-rating-input label,input[type="checkbox"],input[type="submit"]');
+  if(event.isTrusted&&control&&!control.disabled)playMoonClick();
+},true);
+
+// Fetch every product and event picture once, so later page changes paint from cache.
+const moonWarmImages=new Map();
+function warmPublicImages(){
+  if(navigator.connection?.saveData)return;
+  const template=document.createElement('template');
+  template.innerHTML=state.items.map(productCard).join('')+state.offers.map(offer=>`<img src="${esc(safeImage(offer.image_url))}">`).join('');
+  const queue=[...template.content.querySelectorAll('img')].filter(image=>!moonWarmImages.has(image.getAttribute('src')));
+  const next=()=>{
+    const source=queue.shift();
+    if(!source)return;
+    const image=new Image();
+    moonWarmImages.set(source.getAttribute('src'),image);
+    image.onload=image.onerror=next;
+    for(const name of ['sizes','srcset','src']){const value=source.getAttribute(name);if(value)image.setAttribute(name,value);}
+  };
+  for(let i=0;i<4;i++)next();
+}
 window.addEventListener('popstate', async () => {
   const nextRoute=currentRoute();
   if(nextRoute.startsWith('/moon-control')){
@@ -3398,7 +3458,7 @@ async function boot() {
   if(publicLoad)void publicLoad.then(()=>{
     // Live catalogue results may finish after a visitor has already changed routes.
     // Refresh whichever public page is currently visible without showing a loader.
-    if(!state.route.startsWith('/moon-control'))renderPreservingViewport();
+    if(!state.route.startsWith('/moon-control')){renderPreservingViewport();warmPublicImages();}
   });
   if(!adminRoute)trackSiteEvent('page_view',state.route);
   if(client) client.auth.onAuthStateChange((_event,session)=>{
