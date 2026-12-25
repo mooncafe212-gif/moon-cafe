@@ -586,7 +586,7 @@ assert.match(app,/moon-developer-person[\s\S]*Aly Aboelneel[\s\S]*moon-developer
 assert.match(styles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/,'Footer credits must be aligned in three equal desktop columns.');
 assert.match(premium,/function applyGlass\(enabled, persist\)/,'Appearance Studio must expose the Glass Morphism setting.');
 assert.match(premium,/safeStore\.get\(GLASS_KEY\) !== "off"/,'Glass Morphism must be on by default.');
-assert.match(styles,/\.moon-glass-enabled \.site-header/,'Glass Morphism must style the navigation with the active palette.');
+assert.match(styles,/\.moon-glass-enabled :is\(\.site-header/,'Glass Morphism must style the navigation with the active palette.');
 assert.match(app,/\.moon-menu-view-switch \[data-view\]/,'The menu view selector must remain wired.');
 assert.doesNotMatch(app,/(?<!\$)\$\([^)]*\)\.forEach\(/,'Do not call forEach on a single querySelector result.');
 assert.match(app,/function header\(active=''\)[\s\S]*brandBlock\(\)[\s\S]*languageToggle\(\)/,'The top header must remain branded and no longer duplicate the floating navigation.');
@@ -614,8 +614,8 @@ assert.match(styles,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important
 assert.match(styles,/#moon-public-dock-root\.moon-mobile-dock\{[\s\S]*position:fixed!important[\s\S]*z-index:1200!important/,'The body-level five-icon dock must float above all normal page content.');
 assert.match(styles,/\.moon-book-fullscreen-shell:fullscreen[\s\S]*height:100dvh!important[\s\S]*overflow:hidden!important/,'Booky fullscreen must fit a fixed viewport without page scrolling.');
 assert.match(styles,/\.moon-book-fullscreen-fallback-active>#app\{visibility:hidden!important\}/,'The fallback fullscreen reader must hide the underlying page.');
-assert.match(styles,/html\.moon-glass-enabled body/,'Glass Morphism must be the page-wide visual surface system.');
-assert.match(styles,/\.moon-glass-enabled :is\([\s\S]*\.admin-card[\s\S]*\.moon-event-card/,'Glass Morphism must also cover admin cards and public event cards.');
+assert.match(styles,/html\.moon-glass-enabled :is\(\s*\.button/,'Glass must style the dock and buttons.');
+assert.doesNotMatch(styles,/html\.moon-glass-enabled[^{]*(product-card|admin-card|moon-event-card|site-footer)/,'Glass is for navigation and controls; content surfaces stay solid.');
 assert.match(app,/moon-developer-team[\s\S]*Aly Aboelneel[\s\S]*Almuddaththir/,'Both developers must have separate, professionally arranged credit entries.');
 assert.doesNotMatch(app,/moon-pwa-install|install-pwa|beforeinstallprompt|updatePwaInstallButtons/,'Install controls must remain native browser UI with no custom download button.');
 

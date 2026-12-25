@@ -1263,7 +1263,7 @@ function menuQuickGrid(items=visibleMenuItems()){
     const name=localizedContent(item,'name','name_ar');
     return `<button type="button" class="moon-quick-product" data-action="product-detail" data-id="${esc(item.id)}" aria-haspopup="dialog" aria-label="${esc('View '+name+' details')}">
       <span class="moon-quick-image">${productVisual(item,name)}${itemSaleBadge(item)}</span>
-      <span class="moon-quick-copy"><strong>${esc(name)}</strong><span class="moon-quick-price">${menuPriceDisplay(item)}<i>VIEW DETAILS ↗</i></span></span>
+      <span class="moon-quick-copy"><strong>${esc(name)}</strong><span class="moon-quick-price">${menuPriceDisplay(item)}<i>VIEW DETAILS</i></span></span>
     </button>`;
   }).join('')}</div></section>`).join('')}</div>`;
 }
