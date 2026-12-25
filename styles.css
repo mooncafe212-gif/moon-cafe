@@ -6379,3 +6379,17 @@ body.moon-dark :is(.product-grid .product-price,.moon-quick-price){color:#dda982
 .site-footer{padding-top:28px;padding-bottom:14px}.site-footer .footer-main{padding-bottom:18px;gap:18px}.site-footer .footer-col a,.site-footer .footer-col p{margin:4px 0}
 .site-footer:before{display:none}a.moon-developer-person{cursor:pointer}
 .admin-card{border-radius:24px;padding:clamp(20px,3vw,34px)}.admin-nav button,.admin-tab,.mobile-admin-head button{border-radius:14px;padding:13px 18px}.admin-shell .toggle-field{padding:18px 20px;border-radius:18px}
+
+/* review page: rounded cards */
+.moon-review-layout .moon-review-form-wrap,.moon-review-layout .moon-approved-reviews{background:var(--white);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,4vw,40px);box-shadow:var(--shadow);min-width:0}
+.moon-reviews-page .field input,.moon-reviews-page .field textarea{border-radius:16px;padding:14px 16px}
+.moon-reviews-page .button{border-radius:999px;width:100%}
+.moon-reviews-page .moon-review-card,.moon-reviews-page .empty-state,.moon-reviews-page .notice{border-radius:20px}
+.moon-reviews-page .moon-rating-input label span{font-size:38px}
+.moon-dark .moon-review-layout .moon-review-form-wrap,.moon-dark .moon-review-layout .moon-approved-reviews{background:#ffffff0a}
+html[dir=rtl] .moon-reviews-page .eyebrow,html[dir=rtl] .moon-reviews-page h1,html[dir=rtl] .moon-reviews-page h2{letter-spacing:0}
+/* A far off-screen honeypot widens right-to-left pages by thousands of pixels. */
+.moon-review-honeypot{position:absolute!important;left:auto!important;right:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important}
+html,body{overflow-x:clip}
+.moon-reviews-page .moon-review-form{border-radius:22px}.moon-reviews-page .moon-approved-reviews .empty-state,.moon-reviews-page .moon-review-summary+*,.moon-reviews-page .moon-approved-reviews>div:not(.eyebrow){border-radius:22px}
+#app{overflow-x:clip}

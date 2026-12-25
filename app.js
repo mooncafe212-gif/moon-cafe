@@ -477,7 +477,18 @@ function setMoonLanguage(next) {
     const existing = (state.draftSettings && state.draftSettings[key] !== undefined) ? state.draftSettings[key] : state.settings[key];
     return String(existing ?? '') !== String(value ?? '');
   }));
-  if (!activeForm && !settingsFormDirty) render();
+  const reviewForm=document.querySelector('#customer-review-form');
+  if (reviewForm) {
+    // Re-render in the new language and keep what the guest already typed.
+    const draft=[...new FormData(reviewForm).entries()];
+    render();
+    const fresh=document.querySelector('#customer-review-form');
+    if (fresh) for (const [name,value] of draft) {
+      const field=fresh.elements.namedItem(name);
+      if (field) field.value=value;
+    }
+  }
+  else if (!activeForm && !settingsFormDirty) render();
   else applyLanguageToDOM(document.body);
 }
 window.MOON_SET_LANGUAGE = setMoonLanguage;
@@ -974,7 +985,7 @@ function footer() {
   return `<footer class="site-footer">
     <div class="footer-main">
       <div class="footer-brand">${brandBlock('footer-brand')}<p>${esc(s.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>${socials?`<nav class="moon-footer-socials" aria-label="MOON social channels">${socials}</nav>`:''}</div>
-      <div class="footer-col"><h4>EXPLORE</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>Guest reviews</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
+      <div class="footer-col"><h4>${state.language==='ar'?'استكشف':'EXPLORE'}</h4><a href="/menu" data-link>Menu</a><a href="/offers" data-link>Current offers</a><a href="/visit" data-link>Visit MOON</a><a href="/reviews" data-link>${state.language==='ar'?'آراء الضيوف':'Guest reviews'}</a><button type="button" class="footer-tour-link" data-action="tour-replay">${state.language==='ar'?'جولة تعريفية سريعة':'Take a quick tour'} ↗</button></div>
       <div class="footer-col"><h4>FIND US</h4>${address?`<p>${esc(address)}</p>`:'<p>Visit details coming soon.</p>'}${s.openingHours?`<p>${esc(formatOpeningHours(s.openingHours)).replace(/\n/g,'<br>')}</p>`:''}${contacts}</div>
     </div>
     <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.brandName)} Café. Made for the moments in between.</span><span>${esc(s.footerKicker||DEFAULT_SETTINGS.footerKicker)}</span></div>
