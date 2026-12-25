@@ -6393,3 +6393,11 @@ html[dir=rtl] .moon-reviews-page .eyebrow,html[dir=rtl] .moon-reviews-page h1,ht
 html,body{overflow-x:clip}
 .moon-reviews-page .moon-review-form{border-radius:22px}.moon-reviews-page .moon-approved-reviews .empty-state,.moon-reviews-page .moon-review-summary+*,.moon-reviews-page .moon-approved-reviews>div:not(.eyebrow){border-radius:22px}
 #app{overflow-x:clip}
+/* The invisible star radios inherited .field input's full width and shifted the Arabic page. */
+.moon-rating-input label{position:relative}
+.moon-review-form .moon-rating-input input{width:1px;height:1px;min-height:0;padding:0;margin:0;border:0;top:0;left:0}
+/* One card only, evenly spaced, readable labels */
+.moon-reviews-page .moon-review-form{background:none;border:0;box-shadow:none;padding:0;margin-top:18px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.moon-reviews-page .field label{color:var(--ink)}
+.moon-reviews-page #review-feedback:empty{display:none}
+@media(max-width:760px){.moon-reviews-page .moon-review-layout{padding-left:20px;padding-right:20px;gap:20px}.moon-review-layout .moon-review-form-wrap,.moon-review-layout .moon-approved-reviews{padding:24px 18px}}
