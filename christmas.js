@@ -35,7 +35,7 @@ const deckG=deck.getContext('2d'),screenG=g;
 function placeDeck(){
   const bar=document.querySelector('.moon-mobile-dock');if(!bar)return;
   if(deck.parentNode!==bar)bar.append(deck);
-  const tall=Math.min(innerHeight*.75,Math.ceil(((dock?Math.max(...dock.h):0)+130)/40)*40)+'px';if(deck.style.height!==tall)deck.style.height=tall;
+  const tall=Math.min(innerHeight*.75,Math.ceil(((dock?Math.max(...dock.h):0)+190)/40)*40)+'px';if(deck.style.height!==tall)deck.style.height=tall;
   const r=deck.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);
   if(deck.width!==w||deck.height!==h){deck.width=w;deck.height=h;}
   deckG.setTransform(1,0,0,1,0,0);deckG.clearRect(0,0,w,h);deckG.setTransform(d,0,0,d,-r.left*d,-r.top*d);
@@ -45,7 +45,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),
 let W=0,H=0,DH=0,SY=0,lightPage=false,themeCheck=0,flakes=[],balls=[],golems=[],surfaces=[],dock=null,held=null,clock=0,then=0;
 const piles=new Map();
 let powder=[],covered=false,coverCheck=0;
-const prefs={on:true,level:'medium',golems:true,play:true,frost:true,intro:true};
+const prefs={on:true,level:'medium',golems:true,play:true,frost:true,intro:true,calm:false};
 let greeted=false;
 const SCARVES=['#a8283a','#2f6b50','#c99335','#35587a','#7a4a63'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('moon-xmas-prefs')));}catch{}
@@ -57,7 +57,11 @@ function applyPrefs(){
   if(!prefs.golems){golems=[];greeted=false;}
   if(!prefs.play){balls=[];held=null;}
 }
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const calm={get matches(){return prefs.calm;}};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+// Older Safari, Firefox and Android browsers lack these two.
+if(!Element.prototype.checkVisibility)Element.prototype.checkVisibility=function(){const c=getComputedStyle(this);return this.getClientRects().length>0&&c.visibility!=='hidden'&&c.opacity!=='0';};
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this;};
 const pointer={x:0,y:0,vx:0,vy:0,life:0};
 
 function size(){
@@ -67,7 +71,7 @@ function size(){
 addEventListener('resize',size);size();
 
 let audio;
-function sound(f,len=.12,type='sine',vol=.05){try{audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+len);}catch{}}
+function sound(f,len=.12,type='sine',vol=.05){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+len);}catch{}}
 
 /* ---------- Ledges that collect snow: the nav bar and the product cards ---------- */
 const SPOTS=[['.moon-mobile-dock','dock',22]];
@@ -315,7 +319,7 @@ function lob(m,x,y,el){
 }
 function splat(el,x,y){
   burst(x,y,22,12);sound(220,.08,'triangle',.03);
-  if(!calm.matches)el.animate({translate:['0px','-7px 2px','6px -2px','-3px','0px'],scale:['1','.95','1.03','1'],filter:['none','brightness(1.3) saturate(.7)','none']},{duration:450});
+  if(!reduced.matches&&el.animate)el.animate({translate:['0px','-7px 2px','6px -2px','-3px','0px'],scale:['1','.95','1.03','1'],filter:['none','brightness(1.3) saturate(.7)','none']},{duration:450});
 }
 let quiet=0;
 function think(m,dt){
@@ -350,11 +354,13 @@ function updateShots(dt){
   shots=shots.filter(s=>s.life>0);
   // A hard throw hurts a golem; a gently added ball makes it bigger.
   for(const b of [...balls]){
-    if(b===held||b.rolling)continue;
-    const t=golems.find(o=>o!==held&&Math.hypot(o.x-b.x,o.y-b.y)<o.r+b.r);
+    if(b===held&&!b.rolling)continue;
+    const t=golems.find(o=>o!==held&&Math.abs(o.x-b.x)<o.r+b.r&&b.y<o.y+o.r+b.r&&b.y>o.y-o.r*(o.tiers===3?4:2.6)-b.r);
     if(!t)continue;
     balls=balls.filter(o=>o!==b);
-    if(Math.hypot(b.vx,b.vy)>9){hurt(t);continue;}
+    if(held===b)held=null;
+    if(!b.rolling&&Math.hypot(b.vx,b.vy)>12){hurt(t);continue;}
+    t.tiers=3;
     t.r=Math.min(26,t.r+b.r*.4);t.hp++;burst(t.x,t.y-t.r,12,t.r);sound(700,.15);act(t,'dance',80);
   }
 }
@@ -367,6 +373,7 @@ function golem(m,screen){
   g.save();g.translate(m.x,screen+r);g.scale(out,out*(1+Math.sin(time*.6)*.025));
   g.fillStyle='#0b1a2a2e';g.beginPath();g.ellipse(0,0,r*1.05,r*.16,0,0,7);g.fill();
   g.translate(0,hop);g.rotate(lean);g.translate(0,-r);
+  if(m.tiers===3){snow(0,0,r*1.08);circle(0,r*.2,r*.09,'#3b4a5a');circle(0,r*.6,r*.09,'#3b4a5a');g.translate(0,-r*1.45);g.scale(.82,.82);}
   const hy=-r*1.3,hr=r*.72;
   for(const side of [-1,1]){
     let hx=side*r*1.45,hv=r*.05+Math.sin(time+side)*r*.08;
@@ -399,7 +406,7 @@ function golem(m,screen){
   g.restore();
   if(m.sayT>0&&dock){
     g.save();g.font=`600 11px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
-    const w=g.measureText(m.say).width+16,x=clamp(m.x,dock.x+w/2,dock.x+dock.w-w/2),y=screen-r*3.5;
+    const w=g.measureText(m.say).width+16,x=clamp(m.x,dock.x+w/2,dock.x+dock.w-w/2),y=screen-r*(m.tiers===3?5.3:3.5);
     g.fillStyle='#fffffff2';g.shadowColor='#1f3b5c44';g.shadowBlur=6;g.beginPath();g.roundRect(x-w/2,y-10,w,20,10);g.moveTo(m.x-4,y+9);g.lineTo(m.x,y+15);g.lineTo(m.x+4,y+9);g.fill();
     g.shadowBlur=0;g.fillStyle='#1c2c3c';g.fillText(m.say,x,y+.5);g.restore();
   }
