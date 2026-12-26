@@ -12,7 +12,7 @@ css.textContent=`#xmas{position:fixed;left:0;top:0;z-index:1000;pointer-events:n
 [data-christmas=on] .brand .moon-brand-logo::after{content:"";position:absolute;z-index:2;width:46%;aspect-ratio:6/5;left:14%;top:-13%;background:url("${hatUrl}") center/contain no-repeat;transform:rotate(-17deg);filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
 [data-christmas=on][data-frost=on] .moon-mobile-dock{border-color:#e4f4ffcc!important;box-shadow:inset 0 14px 18px -14px #eaf7ff,0 0 16px #bfe4ff44!important}
 [data-christmas=on][data-frost=on] :is(.product-card,.moon-quick-product,.moon-book-item){box-shadow:inset 0 0 0 1px #d9f0ffaa,inset 0 12px 18px -12px #e8f6ff,0 0 14px #bfe4ff33}
-[data-christmas=on] .moon-loader-halo{box-shadow:0 0 40px 14px #cdeeff55}
+[data-christmas=on]:not([data-xintro=off]) .moon-loader-halo{box-shadow:0 0 40px 14px #cdeeff55}
 .xgift{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;background:#0b1420cc}
 .xgift button{font-size:120px;background:none;border:0;animation:xw 1s infinite}
 .xgift button.open{animation:xo .7s forwards}
@@ -25,13 +25,16 @@ const g=canvas.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>
 let W=0,H=0,DH=0,SY=0,lightPage=false,themeCheck=0,flakes=[],balls=[],golems=[],surfaces=[],dock=null,held=null,clock=0,then=0;
 const piles=new Map();
 let powder=[],covered=false,coverCheck=0;
-const prefs={on:true,level:'medium',golems:true,play:true,frost:true};
+const prefs={on:true,level:'medium',golems:true,play:true,frost:true,intro:true};
+let greeted=false;
+const SCARVES=['#a8283a','#2f6b50','#c99335','#35587a','#7a4a63'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('moon-xmas-prefs')));}catch{}
 const LEVEL={low:.4,medium:1,high:1.8};
 function applyPrefs(){
+  root.dataset.xintro=prefs.intro?'on':'off';
   root.dataset.frost=prefs.frost?'on':'off';
   if(root.dataset.christmasAllowed==='yes')root.dataset.christmas=prefs.on?'on':'off';
-  if(!prefs.golems)golems=[];
+  if(!prefs.golems){golems=[];greeted=false;}
   if(!prefs.play){balls=[];held=null;}
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -229,9 +232,9 @@ function ball(x,y,r,spin){
 }
 function line(points,color,width){g.beginPath();g.moveTo(...points[0]);points.slice(1).forEach(p=>g.lineTo(...p));g.strokeStyle=color;g.lineWidth=width;g.lineCap=g.lineJoin='round';g.stroke();}
 function golem(m,screen){
-  const {x,r,type,dir}=m,walking=m!==held&&Math.abs(m.vx)>.1,step=clock/7+m.seed;
+  const {x,r,look,dir}=m,walking=m!==held&&Math.abs(m.vx)>.1,step=clock/7+m.seed;
   const y=screen-(walking?Math.abs(Math.sin(step))*r*.09:0),sway=walking?Math.sin(step)*r*.05:0;
-  g.save();g.translate(x,y);g.scale(m.wide,1);
+  g.save();g.translate(x,y);g.scale(m.wide,1);const headScale=m.head;
   // Soft ground shadow and two snow feet.
   g.fillStyle='#0b1a2a33';g.beginPath();g.ellipse(0,r*1.02+(screen-y),r*.95,r*.14,0,0,7);g.fill();
   snow(-r*.36,r*.84+(walking?Math.min(0,Math.sin(step))*r*.1:0),r*.22);
@@ -242,26 +245,32 @@ function golem(m,screen){
     line([[side*r*.45,-r*.18],elbow,hand],'#6b4a30',r*.1);
     line([hand,[side*r*1.46,-r*.76+side*lift]],'#6b4a30',r*.065);line([hand,[side*r*1.54,-r*.5+side*lift]],'#6b4a30',r*.065);
   }
-  snow(0,r*.3,r*.66);snow(sway*.5,-r*.33,r*.49);snow(sway,-r*.98,r*.39);
-  const hx=sway,hy=-r*.98;
+  snow(0,r*.3,r*.66);snow(sway*.5,-r*.33,r*.49);snow(sway,-r*.98,r*.39*headScale);
+  const hx=sway,hy=-r*.98,blink=(clock+m.seed*60)%260<7;
+  if(m.rare){const a=clock/40;g.shadowColor='#bfe6ff';g.shadowBlur=10;circle(Math.cos(a)*r*1.5,-r*1.3+Math.sin(a)*r*.3,r*.1,'#fff');g.shadowBlur=0;}
   for(const by of [-.42,-.18,.18])circle(sway*.4,r*by,r*.075,'#25303a');
-  for(const side of [-1,1]){circle(hx+side*r*.14,hy-r*.09,r*.065,'#1c242c');circle(hx+side*r*.14-r*.02,hy-r*.11,r*.022,'#fff');circle(hx+side*r*.23,hy+r*.08,r*.07,'#f29aa055');}
+  for(const side of [-1,1]){if(blink)line([[hx+side*r*.08,hy-r*.09],[hx+side*r*.2,hy-r*.09]],'#1c242c',r*.035);else{circle(hx+side*r*.14,hy-r*.09,r*.065,'#1c242c');circle(hx+side*r*.14-r*.02,hy-r*.11,r*.022,'#fff');}circle(hx+side*r*.23,hy+r*.08,r*.07,'#f29aa055');}
   for(let i=-2;i<=2;i++)circle(hx+i*r*.075,hy+r*(.21-i*i*.014),r*.028,'#1c242c');
   const nose=g.createLinearGradient(hx,hy,hx+dir*r*.55,hy);nose.addColorStop(0,'#ff9b3d');nose.addColorStop(1,'#d65a12');
   g.fillStyle=nose;g.beginPath();g.moveTo(hx,hy-r*.05);g.quadraticCurveTo(hx+dir*r*.3,hy-r*.03,hx+dir*r*.56,hy+r*.07);g.quadraticCurveTo(hx+dir*r*.25,hy+r*.1,hx,hy+r*.09);g.fill();
   // Striped scarf with a tail that flaps behind.
-  const scarf=['#c62b3a','#2f7d55','#d9a13b'][type],flap=Math.sin(clock/9+m.seed)*r*.1;
+  const scarf=m.scarf,flap=Math.sin(clock/9+m.seed)*r*.1;
   line([[hx-r*.34,hy+r*.32],[hx,hy+r*.42],[hx+r*.34,hy+r*.32]],scarf,r*.19);
   line([[hx-dir*r*.2,hy+r*.4],[hx-dir*r*.55,hy+r*.56+flap],[hx-dir*r*.66,hy+r*.86+flap]],scarf,r*.17);
   line([[hx-dir*r*.6,hy+r*.69+flap],[hx-dir*r*.48,hy+r*.66+flap]],'#fff6',r*.05);
-  if(type===0&&hatImage.complete){g.translate(hx,hy-r*.34);g.rotate(dir*.14);g.drawImage(hatImage,-r*.5,-r*.6,r*1.05,r*.875);}
-  if(type===1){
+  if(look===0&&hatImage.complete){g.translate(hx,hy-r*.34);g.rotate(dir*.14);g.drawImage(hatImage,-r*.5,-r*.6,r*1.05,r*.875);}
+  if(look===1){
     g.fillStyle='#1e2329';g.beginPath();g.roundRect(hx-r*.48,hy-r*.38,r*.96,r*.11,r*.05);g.fill();
     g.beginPath();g.roundRect(hx-r*.29,hy-r*.86,r*.58,r*.5,r*.07);g.fill();
     g.fillStyle='#b92636';g.fillRect(hx-r*.29,hy-r*.52,r*.58,r*.11);
     circle(hx+r*.16,hy-r*.47,r*.06,'#e8424d');circle(hx+r*.08,hy-r*.49,r*.055,'#3d9a63');
   }
-  if(type===2){
+  if(look===3){
+    line([[hx-r*.38,hy-r*.05],[hx-r*.28,hy-r*.42],[hx,hy-r*.5],[hx+r*.28,hy-r*.42],[hx+r*.38,hy-r*.05]],'#5a3b2c',r*.07);
+    for(const side of [-1,1])circle(hx+side*r*.39,hy,r*.14,m.scarf);
+  }
+  if(look===4){line([[hx,hy-r*.36],[hx+r*.05,hy-r*.62]],'#4f6b3a',r*.06);circle(hx+r*.14,hy-r*.64,r*.09,'#5f8a48');circle(hx-r*.06,hy-r*.58,r*.07,'#c6303c');}
+  if(look===2){
     g.fillStyle='#2f6f9f';g.beginPath();g.moveTo(hx-r*.38,hy-r*.24);g.quadraticCurveTo(hx-r*.36,hy-r*.76,hx,hy-r*.76);g.quadraticCurveTo(hx+r*.36,hy-r*.76,hx+r*.38,hy-r*.24);g.fill();
     line([[hx-r*.37,hy-r*.27],[hx,hy-r*.34],[hx+r*.37,hy-r*.27]],'#e9f3ff',r*.14);snow(hx,hy-r*.82,r*.15);
   }
@@ -272,13 +281,17 @@ function formGolems(){
   for(const a of balls)for(const b of balls){
     if(a===b||a===held||b===held||Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r)continue;
     balls=balls.filter(o=>o!==a&&o!==b);
-    golems.push({x:a.x,y:a.y-10,r:clamp((a.r+b.r)*rnd(.75,1.15),15,34),wide:rnd(.86,1.14),vx:0,vy:-3,wx:0,wy:0,spin:0,dir:1,onDock:a.onDock||b.onDock,type:golems.length%3,seed:rnd(0,7)});
+    golems.push({look:Math.floor(rnd(0,5)),scarf:SCARVES[Math.floor(rnd(0,5))],head:rnd(.88,1.12),rare:Math.random()<.08,x:a.x,y:a.y-10,r:clamp((a.r+b.r)*rnd(.75,1.15),15,34),wide:rnd(.86,1.14),vx:0,vy:-3,wx:0,wy:0,spin:0,dir:1,onDock:a.onDock||b.onDock,seed:rnd(0,7)});
     if(golems.length>5)golems.shift();
     [660,880,1320].forEach((f,i)=>setTimeout(()=>sound(f,.2),i*90));return;
   }
 }
+function greet(){
+  if(greeted||!dock||!prefs.golems)return;greeted=true;
+  golems.push({still:true,look:Math.floor(rnd(0,5)),scarf:SCARVES[0],head:1.12,rare:false,x:dock.x+16,y:dock.y-10,r:10,wide:1,vx:0,vy:0,wx:0,wy:0,spin:0,dir:1,onDock:true,seed:rnd(0,7)});
+}
 function walk(m){
-  if(m===held||Math.abs(m.vy)>1)return;
+  if(m.still||m===held||Math.abs(m.vy)>1)return;
   const left=m.onDock&&dock?dock.x+m.r*.5:m.r*1.6,right=m.onDock&&dock?dock.x+dock.w-m.r*.5:W-m.r*1.6;
   if(m.x<=left)m.dir=1;else if(m.x>=right)m.dir=-1;
   m.vx=m.dir*.6;
@@ -288,7 +301,7 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=clamp((now-then)/16.67||1,0,3);then=now;
   g.clearRect(0,0,W,H);
-  if(!on()){flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
+  if(!on()){greeted=false;flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
   // Pop-ups stay clear: hide the snow while any dialog is open.
   if((coverCheck-=dt)<=0){coverCheck=8;covered=[...document.querySelectorAll('[role=dialog],[aria-modal=true]')].some(d=>d.checkVisibility({visibilityProperty:true,opacityProperty:true}));}
   canvas.style.visibility=covered?'hidden':'';
@@ -305,6 +318,7 @@ function tick(now){
   updateFlakes(dt);drawPiles();updatePowder(dt);
   for(const b of [...balls]){if(!b.rolling)physics(b,dt);ball(b.x,b.y-SY,b.r,b.spin);}
   formGolems();
+  greet();
   for(const m of golems){walk(m);physics(m,dt);golem(m,m.y-SY);}
 }
 applyPrefs();

@@ -6417,3 +6417,4 @@ html[data-christmas-allowed=yes] .moon-xmas-settings{display:grid}
 .moon-palette-dialog .moon-palette-preview{height:30px;min-height:0}
 .moon-palette-dialog :is(.moon-palette-mode-row,.moon-palette-glass-row){padding-block:8px;margin-block:0}
 }
+html:not([lang=ar]) .moon-xmas-settings [lang=ar],html[lang=ar] .moon-xmas-settings [lang=en]{display:none}
