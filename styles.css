@@ -6444,3 +6444,17 @@ html.moon-glass-disabled :is(.moon-mobile-dock,.moon-palette-dialog){background:
 .moon-palette-dialog .moon-xmas-settings{gap:6px;margin-top:6px}
 .moon-palette-dialog .moon-xmas-settings button{min-height:34px}
 }
+
+/* ---------- Finish: calm details that make the site feel cared for ---------- */
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:var(--accent-soft)}
+:is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:is(.product-card,.moon-quick-product) img{transition:transform .5s cubic-bezier(.2,.7,.2,1),filter .5s}
+@media (hover:hover){:is(.product-card,.moon-quick-product):hover img{transform:scale(1.045);filter:saturate(1.08)}}
+:is(.product-card,.moon-quick-product,.offer-band){font-variant-numeric:tabular-nums}
+button:active:not(:disabled){scale:.97}
+.moon-update{position:fixed;z-index:1400;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));margin:auto;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-radius:99px;background:#20251f;color:#f7f1e7;box-shadow:0 10px 30px #0005;font-size:14px}
+.moon-update button{min-height:36px;padding:0 16px;border:0;border-radius:99px;background:#e9c995;color:#20251f;font:inherit;font-weight:700;cursor:pointer}
+[dir=rtl] .moon-update{padding:8px 18px 8px 8px}
+@media (prefers-reduced-motion:reduce){:is(.product-card,.moon-quick-product) img{transition:none}}

@@ -588,7 +588,33 @@ const state = {
 };
 
 if('serviceWorker' in navigator && location.protocol!=='file:'){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(error=>console.warn('MOON offline support could not register:',error)));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).catch(error=>console.warn('MOON offline support could not register:',error)));
+}
+// Notice new releases in every browser, with or without a service worker.
+if(location.protocol!=='file:'){
+  const files=['/index.html','/app.js','/premium.js','/christmas.js','/styles.css','/sw.js'];
+  const stamp=async()=>(await Promise.all(files.map(async file=>{const r=await fetch(file,{method:'HEAD',cache:'no-store'});if(!r.ok)throw new Error('offline');return r.headers.get('etag')||r.headers.get('last-modified')||'';}))).join('|');
+  let running='',checked=0;
+  const offerUpdate=()=>{
+    if(document.querySelector('.moon-update'))return;
+    const ar=document.documentElement.lang==='ar',box=document.createElement('div');
+    box.className='moon-update';box.setAttribute('role','status');
+    box.innerHTML=`<span>${ar?'في نسخة جديدة من مون':'A new version of MOON is ready'}</span><button type="button">${ar?'حدّث':'Update'}</button>`;
+    box.querySelector('button').onclick=()=>location.reload();
+    document.body.append(box);
+  };
+  const check=async()=>{
+    if(document.hidden||Date.now()-checked<60000)return;checked=Date.now();
+    try{
+      navigator.serviceWorker?.getRegistration().then(reg=>reg?.update()).catch(()=>{});
+      const next=await stamp();
+      if(!running)running=next;else if(next!==running)offerUpdate();
+    }catch{}
+  };
+  check();
+  setInterval(check,5*60000);
+  for(const type of ['focus','online','pageshow'])window.addEventListener(type,check);
+  document.addEventListener('visibilitychange',check);
 }
 let modalReturnFocus = null;
 const $ = (selector, root=document) => root.querySelector(selector);

@@ -1,4 +1,4 @@
-const CACHE_NAME = "moon-cafe-shell-v16";
+const CACHE_NAME = "moon-cafe-shell-v17";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -10,13 +10,14 @@ const APP_SHELL = [
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icon-192.svg",
-  "/icon-512.svg"
+  "/icon-512.svg",
+  "/icon-fallback.png"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(cache => cache.addAll(APP_SHELL.map(path => new Request(path, { cache: "reload" }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -36,11 +37,11 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   // Never cache Supabase API, authentication, storage or function traffic.
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/") || url.pathname.startsWith("/functions/")) return;
+  if (url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/storage/") || url.pathname.startsWith("/functions/") || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
@@ -56,7 +57,7 @@ self.addEventListener("fetch", event => {
   const refreshableAsset = request.destination === "script" || request.destination === "style" || /\\.(?:js|css)$/.test(url.pathname);
   if (refreshableAsset) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then(response => {
           if (response.ok && response.type === "basic") {
             const copy = response.clone();

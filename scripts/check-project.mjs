@@ -23,7 +23,7 @@ const requiredFiles = [
   'supabase/migrations/20261031192000_mark_source_menu_for_guarded_publish.sql',
   'supabase/migrations/20261101180800_custom_staff_ranks_and_permissions.sql',
   'supabase/migrations/20261101180900_enforce_custom_staff_permissions.sql',
-  'manifest.webmanifest', 'sw.js', 'icon-192.svg', 'icon-512.svg',
+  'manifest.webmanifest', 'sw.js', 'icon-192.svg', 'icon-512.svg', 'icon-fallback.png', 'api/icon.js',
   'supabase/migrations/20261224222510_create_bilingual_events_and_staff_permission.sql',
   'supabase/migrations/20261224222511_populate_bilingual_menu_descriptions.sql',
   '.github/workflows/supabase-keepalive.yml'
@@ -567,7 +567,7 @@ assert.match(styles,/\.moon-menu-page \.moon-menu-paper \.moon-book-stage\{[\s\S
 assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/,'The app shell must link its PWA manifest.');
 assert.match(app,/navigator\.serviceWorker\.register\('\/sw\.js'/,'The app must register its service worker.');
 assert.match(manifest,/"display"\s*:\s*"standalone"/,'The PWA must support standalone installation.');
-assert.match(manifest,/"src"\s*:\s*"\/icon-192\.svg"/,'The PWA must declare a small install icon.');
+assert.match(manifest,/"src"\s*:\s*"\/api\/icon\?size=192"/,'The PWA must declare a small install icon.');
 assert.match(serviceWorker,/startsWith\("\/rest\/"\)[\s\S]*startsWith\("\/auth\/"\)/,'The service worker must bypass live data and auth requests.');
 assert.match(keepAlive,/schedule:[\s\S]*cron:[\s\S]*rest\/v1\/\$table\?select=\*&limit=1/,'The scheduled Supabase check must use the read-only REST Data API.');
 assert.match(keepAlive,/menu_items/,'The scheduled Supabase check must include menu data.');

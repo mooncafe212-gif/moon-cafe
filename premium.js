@@ -427,7 +427,7 @@
     const box = document.createElement("div");
     box.className = "moon-xmas-settings";
     const chip = (key, value, en, arabic) => `<button type="button" data-k="${key}" data-v="${value}"><span lang="en">${en}</span><span lang="ar">${arabic}</span></button>`;
-    box.innerHTML = `<strong><span lang="en">CHRISTMAS</span><span lang="ar">الكريسماس</span></strong><div>${chip("on", "", "Christmas mode", "وضع الكريسماس")}</div><div data-sub>${chip("level", "low", "Low snow", "ثلج خفيف")}${chip("level", "medium", "Medium", "متوسط")}${chip("level", "high", "High", "كثيف")}</div><div data-sub>${chip("golems", "", "Snowmen", "رجل الثلج")}${chip("play", "", "Snowball play", "كرات الثلج")}${chip("frost", "", "Frost", "الصقيع")}${chip("intro", "", "Icy intro", "مقدمة مثلجة")}${chip("calm", "", "Calm motion", "حركة هادئة")}<button type="button" data-tour><span lang="en">How to play</span><span lang="ar">إزاي تلعب</span></button></div>`;
+    box.innerHTML = `<strong><span lang="en">CHRISTMAS</span><span lang="ar">الكريسماس</span></strong><div>${chip("on", "", "Christmas mode", "وضع الكريسماس")}</div><div data-sub>${chip("level", "low", "Low snow", "ثلج خفيف")}${chip("level", "medium", "Medium", "متوسط")}${chip("level", "high", "High", "كثيف")}</div><div data-sub>${chip("golems", "", "Snowmen", "رجل الثلج")}${chip("play", "", "Snowball play", "كرات الثلج")}${chip("frost", "", "Frost", "الصقيع")}${chip("intro", "", "Icy intro", "مقدمة مثلجة")}${chip("calm", "", "Calm motion", "حركة هادئة")}</div>`;
     const paint = () => {
       box.querySelectorAll("button[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v ? prefs[b.dataset.k] === b.dataset.v : prefs[b.dataset.k])));
       box.querySelectorAll("[data-sub]").forEach((row) => { row.hidden = !prefs.on; });
@@ -435,7 +435,7 @@
     box.addEventListener("click", (event) => {
       const b = event.target.closest("button");
       if (!b) return;
-      if (b.hasAttribute("data-tour")) { overlay.querySelector(".moon-palette-close").click(); window.dispatchEvent(new Event("moon-xmas-tour")); return; }
+      
       prefs[b.dataset.k] = b.dataset.v || !prefs[b.dataset.k];
       window.dispatchEvent(new CustomEvent("moon-xmas-prefs", { detail: prefs }));
       paint();
