@@ -57,7 +57,9 @@ function scan(){
   for(const [selector,kind,max] of SPOTS)document.querySelectorAll(selector).forEach((el,index)=>{
     const r=el.getBoundingClientRect();
     if(!r.width||!r.height||r.right<0||r.left>W||r.bottom<-60||r.top>H+60)return;
-    if(kind==='card'&&r.top<headerBottom)return;
+    // No snow under the header, behind the nav bar, or on cards that have not faded in yet.
+    if(kind==='card'&&(r.top<headerBottom||(dock&&r.top>dock.y-16)||!el.checkVisibility({opacityProperty:true,visibilityProperty:true})))return;
+    if(kind==='card')for(let n=el;n&&n!==document.body;n=n.parentElement)if(+getComputedStyle(n).opacity<.9)return;
     const key=kind==='dock'?'dock':el.className.split(' ')[0]+':'+(el.dataset.id||index),n=Math.ceil(r.width/STEP)+1;
     let h=piles.get(key);if(!h||h.length!==n)piles.set(key,h=new Float32Array(n));
     const radius=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,r.height/2,r.width/2);
@@ -288,7 +290,7 @@ function formGolems(){
 }
 function greet(){
   if(greeted||!dock||!prefs.golems)return;greeted=true;
-  golems.push({still:true,look:Math.floor(rnd(0,5)),scarf:SCARVES[0],head:1.12,rare:false,x:dock.x+16,y:dock.y-10,r:10,wide:1,vx:0,vy:0,wx:0,wy:0,spin:0,dir:1,onDock:true,seed:rnd(0,7)});
+  golems.push({still:true,look:Math.floor(rnd(0,5)),scarf:SCARVES[0],head:1.12,rare:false,x:dock.x+34,y:dock.y-10,r:10,wide:1,vx:0,vy:0,wx:0,wy:0,spin:0,dir:1,onDock:true,seed:rnd(0,7)});
 }
 function walk(m){
   if(m.still||m===held||Math.abs(m.vy)>1)return;
