@@ -6401,3 +6401,19 @@ html,body{overflow-x:clip}
 .moon-reviews-page .field label{color:var(--ink)}
 .moon-reviews-page #review-feedback:empty{display:none}
 @media(max-width:760px){.moon-reviews-page .moon-review-layout{padding-left:20px;padding-right:20px;gap:20px}.moon-review-layout .moon-review-form-wrap,.moon-review-layout .moon-approved-reviews{padding:24px 18px}}
+
+.moon-palette-dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
+.moon-xmas-settings{display:none;gap:8px;margin-top:12px;font-size:12px}
+.moon-xmas-settings div{display:flex;flex-wrap:wrap;gap:6px}
+.moon-xmas-settings [hidden]{display:none}
+.moon-xmas-settings button{flex:1;min-height:40px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
+.moon-xmas-settings button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+html[data-christmas-allowed=yes] .moon-xmas-settings{display:grid}
+@media (max-width:600px){
+.moon-palette-dialog .moon-palette-title-row p,.moon-palette-dialog .moon-palette-option small,.moon-palette-dialog .moon-palette-glass-row small{display:none}
+.moon-palette-dialog .moon-palette-title-row h2{font-size:30px;margin:0}
+.moon-palette-dialog .moon-palette-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.moon-palette-dialog .moon-palette-option{min-height:0;padding:6px}
+.moon-palette-dialog .moon-palette-preview{height:30px;min-height:0}
+.moon-palette-dialog :is(.moon-palette-mode-row,.moon-palette-glass-row){padding-block:8px;margin-block:0}
+}

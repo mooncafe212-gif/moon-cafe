@@ -399,6 +399,7 @@
     overlay.setAttribute("aria-hidden", "true");
     overlay.innerHTML = '<section id="moon-palette-dialog" class="moon-palette-dialog" role="dialog" aria-modal="true" aria-labelledby="moon-palette-title" tabindex="-1"><div class="moon-palette-topline"><span class="moon-palette-kicker">MOON / APPEARANCE STUDIO</span><button type="button" class="moon-palette-close" aria-label="Close theme studio">×</button></div><div class="moon-palette-title-row"><div><h2 id="moon-palette-title">Set the <em>mood.</em></h2><p>Choose a colour story, then switch between day and night. Your preference is saved on this device.</p></div><span class="moon-palette-moon" aria-hidden="true">◐</span></div><div class="moon-palette-presets" role="group" aria-label="Colour palette presets"></div><div class="moon-palette-mode-row"><span>LIGHTING</span><div class="moon-palette-mode" role="group" aria-label="Light or dark appearance"><button type="button" data-moon-mode="light">☼ <span>Day</span></button><button type="button" data-moon-mode="dark">☾ <span>Night</span></button></div></div><div class="moon-palette-glass-row"><div><strong>GLASS MORPHISM</strong><small>Soft translucent surfaces, tuned to your theme.</small></div><button type="button" class="moon-glass-toggle" data-moon-glass-toggle aria-pressed="true"><i></i><span data-moon-glass-state>ON</span></button></div><div class="moon-palette-foot"><span>PERSONALISE YOUR MOON</span><span>LOCAL PREFERENCE · NO ACCOUNT NEEDED</span></div></section>';
     body.appendChild(overlay);
+    addChristmasControls(overlay);
     overlay.addEventListener("click", (event) => {
       const glassToggle = event.target.closest("[data-moon-glass-toggle]");
       if (glassToggle) { applyGlass(!glassEnabled, true); return; }
@@ -418,6 +419,30 @@
       closePaletteStudio();
       if (targetDark !== currentTheme()) spillThemeTransition(button, window.innerWidth * 0.5, window.innerHeight * 0.35);
     });
+  }
+
+  function addChristmasControls(overlay) {
+    const ar = document.documentElement.lang === "ar";
+    let prefs = { on: true, level: "medium", golems: true, play: true, frost: true };
+    try { Object.assign(prefs, JSON.parse(localStorage.getItem("moon-xmas-prefs"))); } catch {}
+    const box = document.createElement("div");
+    box.className = "moon-xmas-settings";
+    const chip = (key, value, en, arabic) => `<button type="button" data-k="${key}" data-v="${value}">${ar ? arabic : en}</button>`;
+    box.innerHTML = `<strong>${ar ? "الكريسماس" : "CHRISTMAS"}</strong><div>${chip("on", "", "Christmas mode", "وضع الكريسماس")}</div><div data-sub>${chip("level", "low", "Low snow", "ثلج خفيف")}${chip("level", "medium", "Medium", "متوسط")}${chip("level", "high", "High", "كثيف")}</div><div data-sub>${chip("golems", "", "Snowmen", "رجل الثلج")}${chip("play", "", "Snowball play", "كرات الثلج")}${chip("frost", "", "Frost", "الصقيع")}</div>`;
+    const paint = () => {
+      box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v ? prefs[b.dataset.k] === b.dataset.v : prefs[b.dataset.k])));
+      box.querySelectorAll("[data-sub]").forEach((row) => { row.hidden = !prefs.on; });
+    };
+    box.addEventListener("click", (event) => {
+      const b = event.target.closest("button");
+      if (!b) return;
+      prefs[b.dataset.k] = b.dataset.v || !prefs[b.dataset.k];
+      window.dispatchEvent(new CustomEvent("moon-xmas-prefs", { detail: prefs }));
+      paint();
+    });
+    paint();
+    const dialog = overlay.querySelector(".moon-palette-dialog");
+    dialog.insertBefore(box, dialog.lastElementChild);
   }
 
   function renderPaletteStudio() {

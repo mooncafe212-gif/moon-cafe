@@ -1,7 +1,7 @@
 // MOON Christmas theme: active while <html data-christmas="on">.
 // Everything uses viewport coordinates; ledges are re-measured every frame.
 const root=document.documentElement, on=()=>root.dataset.christmas==='on';
-const HAT=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8404a"/><stop offset=".55" stop-color="#c41f30"/><stop offset="1" stop-color="#8d1020"/></linearGradient></defs><path d="M17 76C22 42 44 12 70 11c22-1 34 15 38 42l-13 4c-3-16-9-23-17-22 7 9 10 23 11 38Z" fill="url(#r)"/><path d="M71 36c9 4 15 17 18 39l-13 1c1-16-1-29-5-40Z" fill="#7d0c1b" opacity=".45"/><path d="M29 68c6-26 19-43 36-50" fill="none" stroke="#ff8a8f" stroke-width="3" stroke-linecap="round" opacity=".65"/><rect x="9" y="68" width="91" height="21" rx="10.5" fill="#fff"/><path d="M14 83c24 7 58 7 81 0" fill="none" stroke="#d5e2ee" stroke-width="5" stroke-linecap="round"/><circle cx="103" cy="59" r="13" fill="#fff"/><path d="M93 64c5 9 16 8 20 0" fill="none" stroke="#d5e2ee" stroke-width="4" stroke-linecap="round"/></svg>`;
+const HAT=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8434b"/><stop offset=".6" stop-color="#ad1f30"/><stop offset="1" stop-color="#76121f"/></linearGradient></defs><path d="M20 76C24 42 44 14 68 13c22-1 36 17 39 40-10-12-20-17-28-15 10 10 16 23 17 38z" fill="url(#r)"/><path d="M79 38c-9-3-18 0-25 8" fill="none" stroke="#6d0f1c" stroke-width="2.5" stroke-linecap="round" opacity=".6"/><path d="M14 75c24-9 66-9 90 0 5 2 5 14-1 15-28-7-60-7-88 0-7 0-7-13-1-15z" fill="#f7f4ee"/><path d="M16 86c28-6 58-6 86 0" fill="none" stroke="#d9d2c6" stroke-width="3" stroke-linecap="round"/><circle cx="106" cy="57" r="10" fill="#f7f4ee"/></svg>`;
 const hatUrl='data:image/svg+xml,'+encodeURIComponent(HAT);
 const hatImage=new Image();hatImage.src=hatUrl;
 
@@ -10,7 +10,8 @@ css.textContent=`#xmas{position:fixed;left:0;top:0;z-index:1000;pointer-events:n
 [data-christmas=on] .brand .moon-brand-logo{position:relative;overflow:visible!important}
 [data-christmas=on] .brand{overflow:visible!important}
 [data-christmas=on] .brand .moon-brand-logo::after{content:"";position:absolute;z-index:2;width:46%;aspect-ratio:6/5;left:14%;top:-13%;background:url("${hatUrl}") center/contain no-repeat;transform:rotate(-17deg);filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
-[data-christmas=on] :is(.product-card,.moon-quick-product,.moon-book-item){box-shadow:inset 0 0 0 1px #d9f0ffaa,inset 0 12px 18px -12px #e8f6ff,0 0 14px #bfe4ff33}
+[data-christmas=on][data-frost=on] .moon-mobile-dock{border-color:#e4f4ffcc!important;box-shadow:inset 0 14px 18px -14px #eaf7ff,0 0 16px #bfe4ff44!important}
+[data-christmas=on][data-frost=on] :is(.product-card,.moon-quick-product,.moon-book-item){box-shadow:inset 0 0 0 1px #d9f0ffaa,inset 0 12px 18px -12px #e8f6ff,0 0 14px #bfe4ff33}
 [data-christmas=on] .moon-loader-halo{box-shadow:0 0 40px 14px #cdeeff55}
 .xgift{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;background:#0b1420cc}
 .xgift button{font-size:120px;background:none;border:0;animation:xw 1s infinite}
@@ -23,7 +24,16 @@ const canvas=document.createElement('canvas');canvas.id='xmas';canvas.setAttribu
 const g=canvas.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=6;
 let W=0,H=0,DH=0,SY=0,lightPage=false,themeCheck=0,flakes=[],balls=[],golems=[],surfaces=[],dock=null,held=null,clock=0,then=0;
 const piles=new Map();
-let powder=[];
+let powder=[],covered=false,coverCheck=0;
+const prefs={on:true,level:'medium',golems:true,play:true,frost:true};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('moon-xmas-prefs')));}catch{}
+const LEVEL={low:.4,medium:1,high:1.8};
+function applyPrefs(){
+  root.dataset.frost=prefs.frost?'on':'off';
+  if(root.dataset.christmasAllowed==='yes')root.dataset.christmas=prefs.on?'on':'off';
+  if(!prefs.golems)golems=[];
+  if(!prefs.play){balls=[];held=null;}
+}
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const pointer={x:0,y:0,vx:0,vy:0,life:0};
 
@@ -71,7 +81,7 @@ function newFlake(y){
   return {x:rnd(0,W),y,r,vy:.35+r*.38+rnd(0,.25),vx:rnd(-.2,.2),wx:0,wy:0,phase:rnd(0,7),sticky:Math.random()<.35};
 }
 function fill(){
-  const want=calm.matches?0:Math.round(clamp(W*H/(W<700?9000:12000),35,140));
+  const want=calm.matches?0:Math.round(clamp(W*H/(W<700?9000:12000),35,140)*LEVEL[prefs.level]);
   while(flakes.length<want)flakes.push(newFlake(rnd(-20,DH)));
   if(flakes.length>want)flakes.length=want;
 }
@@ -134,7 +144,7 @@ const onDockPile=(x,y)=>dock&&x>dock.x&&x<dock.x+dock.w&&y-(dock.y-SY)<3&&y-(doc
 const grabbable=(x,y)=>hit(golems,x,y+SY)||hit(balls,x,y+SY)||onDockPile(x,y);
 
 function down(e){
-  if(!on())return;const x=e.clientX,y=e.clientY;
+  if(!on()||!prefs.play||covered)return;const x=e.clientX,y=e.clientY;
   Object.assign(pointer,{x,y,vx:0,vy:0,life:40});
   held=hit(golems,x,y+SY)||hit(balls,x,y+SY)||null;
   if(!held&&onDockPile(x,y)){held=newBall(x,dock.y-7,7);held.rolling=true;sound(300,.15,'triangle');}
@@ -177,7 +187,7 @@ addEventListener('pointerdown',down,{passive:false});
 addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||held)move(e.clientX,e.clientY);});
 addEventListener('pointerup',up);addEventListener('pointercancel',e=>{if(held)up(e);});
 // Touch events keep arriving while the page scrolls, so a thumb swipe still stirs the snow.
-addEventListener('touchstart',e=>{const t=e.touches[0];if(!on())return;Object.assign(pointer,{x:t.clientX,y:t.clientY,vx:0,vy:0,life:40});if(grabbable(t.clientX,t.clientY))e.preventDefault();},{passive:false});
+addEventListener('touchstart',e=>{const t=e.touches[0];if(!on())return;Object.assign(pointer,{x:t.clientX,y:t.clientY,vx:0,vy:0,life:40});if(prefs.play&&!covered&&grabbable(t.clientX,t.clientY))e.preventDefault();},{passive:false});
 addEventListener('touchmove',e=>{const t=e.touches[0];if(!held)move(t.clientX,t.clientY);},{passive:true});
 addEventListener('touchend',()=>{pointer.life=Math.min(pointer.life,8);},{passive:true});
 document.addEventListener('pointerleave',()=>{pointer.life=0;});
@@ -258,6 +268,7 @@ function golem(m,screen){
   g.restore();
 }
 function formGolems(){
+  if(!prefs.golems)return;
   for(const a of balls)for(const b of balls){
     if(a===b||a===held||b===held||Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r)continue;
     balls=balls.filter(o=>o!==a&&o!==b);
@@ -278,6 +289,10 @@ function tick(now){
   const dt=clamp((now-then)/16.67||1,0,3);then=now;
   g.clearRect(0,0,W,H);
   if(!on()){flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
+  // Pop-ups stay clear: hide the snow while any dialog is open.
+  if((coverCheck-=dt)<=0){coverCheck=8;covered=[...document.querySelectorAll('[role=dialog],[aria-modal=true]')].some(d=>d.checkVisibility({visibilityProperty:true,opacityProperty:true}));}
+  canvas.style.visibility=covered?'hidden':'';
+  if(covered)return;
   clock+=dt;SY=0;DH=H;
   if(root.clientWidth!==W)size();
   if((themeCheck-=dt)<=0){themeCheck=30;const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);lightPage=Boolean(c&&(c.length<4||+c[3]>0)&&+c[0]+ +c[1]+ +c[2]>500);}
@@ -286,12 +301,14 @@ function tick(now){
   pointer.vx*=.85;pointer.vy*=.85;
   // A gentle steady build-up so the ledges do not stay bare.
   const cards=Math.max(1,surfaces.length-(dock?1:0));
-  for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.27/cards)*dt)deposit(s,s.x+rnd(0,s.w),.9);
+  for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.27/cards)*dt*LEVEL[prefs.level])deposit(s,s.x+rnd(0,s.w),.9);
   updateFlakes(dt);drawPiles();updatePowder(dt);
   for(const b of [...balls]){if(!b.rolling)physics(b,dt);ball(b.x,b.y-SY,b.r,b.spin);}
   formGolems();
   for(const m of golems){walk(m);physics(m,dt);golem(m,m.y-SY);}
 }
+applyPrefs();
+addEventListener('moon-xmas-prefs',e=>{Object.assign(prefs,e.detail);try{localStorage.setItem('moon-xmas-prefs',JSON.stringify(prefs));}catch{}applyPrefs();});
 requestAnimationFrame(tick);
 
 // One-time gift box the first time a visitor meets the theme.

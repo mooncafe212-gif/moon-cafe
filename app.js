@@ -613,7 +613,9 @@ function pathFor(route) { return route.startsWith('/') ? route : `/${route}`; }
 function configMissing() { return !hasSupabaseConfig; }
 function applyBranding() {
   const xmas=state.settings?.christmas==='on'&&!state.route.startsWith('/moon-control')&&!document.querySelector('.xgift');
-  document.documentElement.dataset.christmas=xmas?'on':'off';
+  let mine={};try{mine=JSON.parse(localStorage.getItem('moon-xmas-prefs'))||{}}catch{}
+  document.documentElement.dataset.christmasAllowed=xmas?'yes':'no';
+  document.documentElement.dataset.christmas=xmas&&mine.on!==false?'on':'off';
   const s = state.settings || DEFAULT_SETTINGS;
   document.documentElement.style.setProperty('--accent', validColor(s.accent, DEFAULT_SETTINGS.accent));
   document.documentElement.style.setProperty('--ink', validColor(s.ink, DEFAULT_SETTINGS.ink));
