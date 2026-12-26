@@ -615,7 +615,7 @@ assert.match(styles,/#moon-public-dock-root\.moon-mobile-dock\{[\s\S]*position:f
 assert.match(styles,/\.moon-book-fullscreen-shell:fullscreen[\s\S]*height:100dvh!important[\s\S]*overflow:hidden!important/,'Booky fullscreen must fit a fixed viewport without page scrolling.');
 assert.match(styles,/\.moon-book-fullscreen-fallback-active>#app\{visibility:hidden!important\}/,'The fallback fullscreen reader must hide the underlying page.');
 assert.match(styles,/html\.moon-glass-enabled :is\(\s*\.button/,'Glass must style the dock and buttons.');
-assert.doesNotMatch(styles,/html\.moon-glass-enabled[^{]*(product-card|admin-card|moon-event-card|site-footer)/,'Glass is for navigation and controls; content surfaces stay solid.');
+assert.doesNotMatch(styles,/html\.moon-glass-enabled[^{]*(admin-card|moon-event-card|site-footer)/,'Glass is for navigation, controls and product cards; admin, event and footer surfaces stay solid.');
 assert.match(app,/moon-developer-team[\s\S]*Aly Aboelneel[\s\S]*Almuddaththir/,'Both developers must have separate, professionally arranged credit entries.');
 assert.doesNotMatch(app,/moon-pwa-install|install-pwa|beforeinstallprompt|updatePwaInstallButtons/,'Install controls must remain native browser UI with no custom download button.');
 

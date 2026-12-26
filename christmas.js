@@ -204,7 +204,7 @@ function down(e){
   Object.assign(pointer,{x,y,vx:0,vy:0,life:40});
   held=hit(golems,x,y+SY)||hit(balls,x,y+SY)||null;
   if(!held&&onDockPile(x,y)){pending={x,y,t:performance.now()};e.preventDefault();}
-  if(held){held.perch=null;held.vx=held.vy=0;held.onDock=false;e.preventDefault();sound(520);}
+  if(held){held.perch=held.slide=held.flight=held.duo=held.follow=null;held.turnOver=held.skates=0;held.trail=[];held.vx=held.vy=0;held.onDock=false;e.preventDefault();sound(520);}
 }
 function move(x,y){
   if(!on())return;
@@ -254,7 +254,7 @@ function seat(m){
   const card=onCards().find(el=>{const r=el.getBoundingClientRect();return m.x>r.left&&m.x<r.right&&m.y>r.top-m.r*3&&m.y<r.bottom;});
   if(!card)return;
   const r=card.getBoundingClientRect();
-  m.perch=card;m.px=clamp((m.x-r.left)/r.width,.12,.88);m.vx=m.vy=0;m.y=r.top-m.r;
+  m.perch=card;m.seen=new Set([card]);m.rest=rnd(200,380);m.px=clamp((m.x-r.left)/r.width,.12,.88);m.vx=m.vy=0;m.y=r.top-m.r;
   burst(m.x,r.top,14,m.r);act(m,'wave',100);speak(m,pick(words().perch),90);
 }
 const onCards=()=>[...document.querySelectorAll('.product-card,.moon-quick-product,.moon-book-item')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.bottom>0&&r.top<H&&shown(el);});
@@ -307,9 +307,9 @@ function line(points,color,width){g.beginPath();g.moveTo(...points[0]);points.sl
 /* ---------- The golem crew: they stay put, chat, make snowballs and throw them ---------- */
 let shots=[],nextSpawn=0,pending=null;
 const HOME=[.11,.64,.89],pick=a=>a[Math.floor(Math.random()*a.length)];
-const WORDS={en:{hi:'Hey Moony! 👋',talk:['Coffee time?','So cold… lovely!','Nice scarf!','Play with me!','Smells like latte ☕'],reply:['Yes please!','Hehe!','You too!','Brr… sure!'],ready:'Catch this!',ouch:['Hey!!','Ouch ❄','Not the nose!'],win:'Oops… sorry!',back:'I’m back!',dig:['Digging for beans ⛏','Ice, ice… found one!'],yawn:'Zzz…',sip:'Mmm, hot!',perch:['Nice view up here!','I like this one!'],
+const WORDS={en:{hi:'Hey Moony! 👋',talk:['Coffee time?','So cold… lovely!','Nice scarf!','Play with me!','Smells like latte ☕'],reply:['Yes please!','Hehe!','You too!','Brr… sure!'],ready:'Catch this!',ouch:['Hey!!','Ouch ❄','Not the nose!'],win:'Oops… sorry!',back:'I’m back!',dig:['Digging for beans ⛏','Ice, ice… found one!'],skates:['Skates on! ⛸','Watch this!'],tada:['Ta-da! ✨','Nailed it!'],go:'Wheee!',duo:{five:'High five! ✋',hug:'Warm hug ❤',dance:'Dance with me! ♪',pass:'Catch!',chase:'Tag, you’re it!',pair:'Skate with me! ⛸'},yawn:'Zzz…',sip:'Mmm, hot!',perch:['Nice view up here!','I like this one!'],
     guide:['Hi, I’m Moony! 👋 Can you help me make a friend?','Press the snow on the bar and drag SLOWLY to roll a snowball ⚪','Great! Roll one more and push the two together ⚪⚪','A friend! Thank you 💙 Drag us onto any card to sit there.']},
-  ar:{hi:'أهلاً يا موني! 👋',talk:['وقت القهوة؟','الجو تلج… حلو!','كوفيتك جامدة!','تعالى نلعب!','ريحة اللاتيه ☕'],reply:['أكيد!','هههه','وإنت كمان!','يلا بينا'],ready:'امسك دي!',ouch:['إيه ده!','آي ❄','مناخيري!'],win:'معلش… آسف!',back:'أنا رجعت!',dig:['بحفر على بن ⛏','تلج… لقيت واحدة!'],yawn:'خخخ…',sip:'الله، سخنة!',perch:['المنظر حلو من هنا!','عاجبني ده!'],
+  ar:{hi:'أهلاً يا موني! 👋',talk:['وقت القهوة؟','الجو تلج… حلو!','كوفيتك جامدة!','تعالى نلعب!','ريحة اللاتيه ☕'],reply:['أكيد!','هههه','وإنت كمان!','يلا بينا'],ready:'امسك دي!',ouch:['إيه ده!','آي ❄','مناخيري!'],win:'معلش… آسف!',back:'أنا رجعت!',dig:['بحفر على بن ⛏','تلج… لقيت واحدة!'],skates:['لبست الزلاجة! ⛸','اتفرج بقى!'],tada:['تادا! ✨','معلّم!'],go:'وييي!',duo:{five:'كفك! ✋',hug:'حضن دافي ❤',dance:'ارقص معايا! ♪',pass:'امسك!',chase:'مسكتك، دورك!',pair:'اتزحلق معايا! ⛸'},yawn:'خخخ…',sip:'الله، سخنة!',perch:['المنظر حلو من هنا!','عاجبني ده!'],
     guide:['أهلاً، أنا موني! 👋 تساعدني أعمل صاحب؟','دوس على تلج الشريط واسحب بالراحة عشان تعمل كرة ⚪','برافو! اعمل كرة تانية وزقّهم على بعض ⚪⚪','بقى عندي صاحب! شكراً 💙 اسحبنا على أي كارت نقعد عليه.']}};
 const words=()=>WORDS[root.lang==='ar'?'ar':'en'];
 const make=(x,y,extra)=>({x,y,r:rnd(13,15),vx:0,vy:0,wx:0,wy:0,spin:0,onDock:true,look:Math.floor(rnd(0,4)),scarf:pick(SCARVES),seed:rnd(0,7),state:'idle',t:rnd(60,200),say:'',sayT:0,born:0,hp:3,aim:null,...extra});
@@ -352,6 +352,133 @@ function carve(x,width,keep){
   return got;
 }
 function chip(x,y,dir){if(!calm.matches&&powder.length<160)powder.push({x,y,r:rnd(1,2.6),vx:dir*rnd(.4,2.2),vy:rnd(-3,-1),life:rnd(20,36)});}
+/* ---------- Ice skating ---------- */
+const free=m=>m!==held&&m.onDock&&!m.perch&&!m.flight&&!m.duo&&!(guide&&guide.m===m);
+function skateOn(m,time=rnd(520,900)){
+  m.duo=null;m.skates=time;m.lace=55;m.sv=0;m.trick=null;m.trail=[];m.state='lace';m.t=60;
+  m.go=dock.x+(m.x<dock.x+dock.w/2?.9:.1)*dock.w;
+}
+function skateOff(m){m.skates=0;m.trick=null;m.trail=[];m.sv=0;act(m,'jump',50);}
+function skating(m,dt){
+  if(m.lace>0){m.lace-=dt;if(m.lace<=0){burst(m.x,m.y+m.r,12,m.r);sound(900,.1);speak(m,pick(words().skates),80);}return;}
+  m.state='skate';m.t=30;
+  const lo=dock.x+m.r*1.3,hi=dock.x+dock.w-m.r*1.3,mid=(lo+hi)/2;
+  if(m.follow&&golems.includes(m.follow)&&m.follow.skates>0)m.go=m.follow.x-Math.sign(m.follow.sv||1)*m.r*3;
+  else if(Math.abs(m.go-m.x)<m.r*2.5)m.go=m.x<mid?rnd(mid,hi):rnd(lo,mid);
+  const want=clamp((m.go-m.x)/34,-3.4,3.4),before=Math.sign(m.sv);
+  // Momentum: he pushes off, glides and carves a wide turn.
+  m.sv+=(want-m.sv)*Math.min(1,.055*dt);m.x=clamp(m.x+m.sv*dt,lo,hi);m.aim={x:m.x+(m.sv||1)*40};
+  if(before&&Math.sign(m.sv)!==before)for(let i=0;i<9;i++)chip(m.x,m.y+m.r-2,before);
+  carve(m.x,m.r*.6,Math.pow(.9,dt));
+  m.trail.push({x:m.x,life:70});m.trail=m.trail.filter(p=>(p.life-=dt)>0).slice(-60);
+  if(m.trick){m.trick.t+=dt;if(m.trick.t>=m.trick.dur){if(m.trick.k==='axel'){burst(m.x,m.y+m.r,14,m.r);sound(620,.1,'triangle',.03);}m.trick=null;}}
+  else if(Math.abs(m.sv)>1.4&&Math.random()<.014*dt){const k=pick(['spin','axel','glide','glide']);m.trick={k,t:0,dur:k==='glide'?90:k==='spin'?56:48};}
+  if((m.skates-=dt)<=0&&!m.follow)skateOff(m);
+}
+function drawTrail(m){
+  if(!m.trail?.length||!dock)return;
+  g.save();g.lineWidth=1.3;g.lineCap='round';
+  for(let i=1;i<m.trail.length;i++){const a=m.trail[i-1],b=m.trail[i];g.strokeStyle=`rgba(96,150,200,${(b.life/110).toFixed(2)})`;g.beginPath();g.moveTo(a.x,m.y+m.r-1);g.lineTo(b.x,m.y+m.r-1);g.moveTo(a.x-6,m.y+m.r+2);g.lineTo(b.x-6,m.y+m.r+2);g.stroke();}
+  g.restore();
+}
+
+/* ---------- The way down: slide to the edge, leap card to card, land on the bar ---------- */
+function nextLedge(m){
+  const from=m.perch.getBoundingClientRect(),header=document.querySelector('.site-header'),ceiling=Math.max(40,header?header.getBoundingClientRect().bottom:0)+m.r*2;
+  let best=null,score=Infinity;
+  for(const el of onCards()){
+    if(m.seen.has(el))continue;
+    const r=el.getBoundingClientRect(),dy=r.top-from.top,dx=r.left+r.width/2-m.x;
+    if(dy<-12||r.top<ceiling||r.top>(dock?dock.y:H)-m.r*3||Math.hypot(dx,dy)>430)continue;
+    const d=Math.hypot(dx,dy*1.4)+(dy<12?60:0);
+    if(d<score){score=d;best=el;}
+  }
+  return best;
+}
+function leave(m){
+  const el=nextLedge(m),r=m.perch.getBoundingClientRect();
+  const toward=el?el.getBoundingClientRect().left+el.offsetWidth/2:dock.x+dock.w/2;
+  m.slide={from:m.px,to:toward>=r.left+r.width/2?.9:.1,t:0,dur:40,next:el};act(m,'slide',99);
+}
+function slideStep(m,dt){
+  const sl=m.slide,r=m.perch.getBoundingClientRect();sl.t+=dt;
+  const k=clamp(sl.t/sl.dur,0,1);m.px=sl.from+(sl.to-sl.from)*k*k;m.x=r.left+r.width*m.px;m.y=r.top-m.r;m.aim={x:m.x+(sl.to>sl.from?40:-40)};
+  if(Math.random()<.7*dt)chip(m.x,r.top-2,sl.to>sl.from?-1:1);
+  if(k<1)return;
+  const next=sl.next&&sl.next.isConnected&&shown(sl.next)?sl.next:null;
+  leap(m,next);
+}
+function leap(m,el){
+  let px=.5;
+  if(el){const r=el.getBoundingClientRect();px=clamp((m.x-r.left)/r.width,.22,.78);}
+  const landing=el?null:clamp(m.x+rnd(-70,70),dock.x+m.r*2,dock.x+dock.w-m.r*2);
+  const x0=m.x,y0=m.y+scrollY,end=el?{x:el.getBoundingClientRect().left+el.offsetWidth*px,y:el.getBoundingClientRect().top-m.r}:{x:landing,y:dock.y-m.r};
+  const far=Math.hypot(end.x-x0,end.y-m.y);
+  m.flight={el,px,landing,x0,y0,t:0,dur:clamp(34+far/9,40,75),lift:clamp(46+far*.12,50,120),flip:far>150?(end.x>=x0?1:-1):0};
+  if(el)m.seen.add(el);
+  m.perch=null;m.slide=null;m.onDock=false;act(m,'fly',99);sound(560,.14,'triangle',.03);
+  if(Math.random()<.4)speak(m,words().go,50);
+}
+function fly(m,dt){
+  const f=m.flight;
+  if(f.el&&(!f.el.isConnected||!shown(f.el))){f.el=null;f.landing=clamp(m.x,dock.x+m.r*2,dock.x+dock.w-m.r*2);}
+  f.t+=dt;const k=clamp(f.t/f.dur,0,1);
+  const r=f.el?.getBoundingClientRect(),x1=r?r.left+r.width*f.px:f.landing,y1=r?r.top-m.r:dock.y-m.r;
+  const y0=f.y0-scrollY;
+  m.x=f.x0+(x1-f.x0)*k;m.y=y0+(y1-y0)*k-Math.sin(Math.PI*k)*f.lift;m.aim={x:x1};
+  m.turnOver=f.flip*Math.PI*2*clamp((k-.12)/.76,0,1);
+  if(k<1)return;
+  m.flight=null;m.turnOver=0;m.x=x1;m.y=y1;m.vx=m.vy=0;burst(x1,y1+m.r,16,m.r);sound(300,.1,'triangle',.04);
+  if(f.el){m.perch=f.el;m.px=f.px;m.rest=rnd(34,70);act(m,'land',24);}
+  else{m.onDock=true;m.safe=false;m.seen=null;act(m,'land',40);speak(m,pick(words().tada),90);}
+}
+
+/* ---------- Things golems do together ---------- */
+let shared=0;
+function invite(m){
+  if(clock<shared||calm.matches||!free(m)||m.skates>0)return false;
+  const o=pick(golems.filter(g=>g!==m&&free(g)&&!(g.skates>0)));if(!o)return false;
+  const kind=pick(['five','hug','dance','pass','chase','pair']);shared=clock+rnd(500,800);
+  speak(m,words().duo[kind],100);
+  if(kind==='pair'){skateOn(m,720);skateOn(o,720);o.follow=m;m.partner=o;return true;}
+  const duo={kind,a:m,b:o,t:0,phase:'meet'};m.duo=o.duo=duo;act(m,'walk',999);act(o,'walk',999);return true;
+}
+function endDuo(d){for(const g of [d.a,d.b]){if(g.duo===d){g.duo=null;g.turnOver=0;act(g,'idle',rnd(20,60));}}}
+function duoStep(m,dt){
+  const d=m.duo,{a,b}=d;
+  if(!golems.includes(a)||!golems.includes(b)||[a,b].some(g=>g===held||g.perch||!g.onDock||g.duo!==d))return endDuo(d);
+  if(m!==a)return;
+  d.t+=dt;const gap=(a.r+b.r)*(d.kind==='pass'?3.2:d.kind==='hug'?.95:1.6),side=Math.sign(b.x-a.x)||1;
+  a.aim=b;b.aim=a;
+  if(d.phase==='meet'){
+    const mid=clamp((a.x+b.x)/2,dock.x+gap,dock.x+dock.w-gap);
+    let apart=0;
+    for(const [g,to] of [[a,mid-side*gap/2],[b,mid+side*gap/2]]){const step=to-g.x;apart+=Math.abs(step);g.x+=Math.sign(step)*Math.min(Math.abs(step),1.6*dt);g.state='walk';carve(g.x,g.r*.7,Math.pow(.86,dt));}
+    if(apart<3||d.t>260){d.phase='do';d.t=0;if(d.kind==='chase')d.run=dock.x+(side>0?.9:.1)*dock.w;}
+    return;
+  }
+  if(d.kind==='chase'){
+    a.state=b.state='walk';
+    const run=d.it?a:b,hunt=d.it?b:a,lo=dock.x+run.r,hi=dock.x+dock.w-run.r;
+    if(Math.abs(run.x-d.run)<6)d.run=run.x<(lo+hi)/2?hi:lo;
+    run.x+=clamp(d.run-run.x,-2.2*dt,2.2*dt);hunt.x+=clamp(run.x-hunt.x,-2.5*dt,2.5*dt);run.aim={x:d.run};hunt.aim=run;
+    for(const g of [a,b]){carve(g.x,g.r*.7,Math.pow(.84,dt));if(Math.random()<.3*dt)chip(g.x,g.y+g.r-2,-Math.sign(g.aim.x-g.x));}
+    if(d.t>40&&Math.abs(run.x-hunt.x)<run.r+2){d.it=!d.it;d.t=0;d.n=(d.n||0)+1;d.run=hunt.x<(lo+hi)/2?lo:hi;speak(run,words().duo.chase,60);if(d.n>2)endDuo(d);}
+    if(d.t>300)endDuo(d);
+    return;
+  }
+  a.state=b.state=d.kind;
+  if(d.kind==='five'&&!d.hit&&d.t>34){d.hit=true;burst((a.x+b.x)/2,a.y-a.r*1.6,18,5);sound(820,.09,'square',.025);}
+  if(d.kind==='pass'){const n=Math.floor(d.t/44);if(n!==d.n){d.n=n;sound(480,.06,'sine',.02);}}
+  if(d.t>({five:80,hug:150,dance:240,pass:300}[d.kind]))endDuo(d);
+}
+function drawShared(m){
+  const d=m.duo;if(!d||d.phase!=='do'||d.a!==m)return;
+  const x=(d.a.x+d.b.x)/2,y=d.a.y-d.a.r*2.6;
+  if(d.kind==='pass'){const k=(d.t%44)/44,back=Math.floor(d.t/44)%2,from=back?d.b:d.a,to=back?d.a:d.b;snow(from.x+(to.x-from.x)*k,from.y-from.r*.9-Math.sin(Math.PI*k)*from.r*2.6,from.r*.3);}
+  if(d.kind==='hug'||d.kind==='dance'){g.save();g.font='700 13px system-ui,sans-serif';g.textAlign='center';for(let i=0;i<3;i++){const k=(d.t/70+i/3)%1;g.globalAlpha=1-k;g.fillStyle=d.kind==='hug'?'#e0526a':lightPage?'#35587a':'#d6ecff';g.fillText(d.kind==='hug'?'❤':'♪',x+Math.sin(k*7+i*2)*14,y-k*30);}g.restore();}
+}
+
 function hurt(m){
   burst(m.x,m.y-m.r,14,m.r*.6);sound(240,.08,'triangle',.03);
   if(--m.hp<=0){shatter(m);return true;}
@@ -378,19 +505,24 @@ let quiet=0;
 function think(m,dt){
   m.born=Math.min(1,m.born+dt/35);m.sayT-=dt;
   if(m===held)return;
+  if(m.flight){fly(m,dt);return;}
+  if(m.duo){duoStep(m,dt);return;}
+  if(m.skates>0){if(m.onDock&&dock){skating(m,dt);return;}m.skates=0;m.trail=[];}
   if(m.perch){
     const r=m.perch.getBoundingClientRect();
     // Only a removed or hidden card makes him hop off, and then he falls normally.
-    if(!m.perch.isConnected||!shown(m.perch)){m.perch=null;m.onDock=false;m.safe=true;m.vx=m.vy=0;m.y=clamp(m.y,-m.r,dock?dock.y-m.r:H);return;}
+    if(!m.perch.isConnected||!shown(m.perch)){m.perch=null;m.slide=null;m.onDock=false;m.safe=true;m.vx=m.vy=0;m.y=clamp(m.y,-m.r,dock?dock.y-m.r:H);return;}
+    if(m.slide){slideStep(m,dt);return;}
     m.x=r.left+r.width*m.px;m.y=r.top-m.r;
+    // After a short rest he starts for home, one card at a time.
+    if(dock&&!calm.matches&&(m.rest-=dt)<=0){leave(m);return;}
   }else if(!m.onDock)return;
   const floor=m.y+m.r;
-  if((m.state==='walk'||m.state==='skate')&&dock&&!m.perch){
+  if(m.state==='walk'&&dock&&!m.perch){
     const d=clamp(m.go,dock.x+m.r,dock.x+dock.w-m.r)-m.x,dir=Math.sign(d);
     if(Math.abs(d)<2)m.t=0;else{
-      m.x+=dir*Math.min(Math.abs(d),(m.state==='skate'?2.6:1.1)*dt);m.aim={x:m.go};
+      m.x+=dir*Math.min(Math.abs(d),1.1*dt);m.aim={x:m.go};
       if(carve(m.x,m.r*.8,Math.pow(.82,dt))>1&&Math.random()<.5*dt)chip(m.x-dir*m.r*.6,floor-3,-dir);
-      if(m.state==='skate'&&Math.random()<.6*dt)chip(m.x-dir*m.r,floor-1,-dir);
     }
   }
   if(m.state==='dig'&&!m.perch){
@@ -406,8 +538,10 @@ function think(m,dt){
   }
   if(calm.matches){act(m,'idle',200);return;}
   if(guide&&guide.m===m){act(m,pick(['wave','idle','jump']),rnd(60,120));return;}
-  let c=pick(['idle','walk','walk','dig','dig','skate','make','make','juggle','dance','wave','talk','suggest','sleep','spin','sip','jump','catch','build']);
+  let c=pick(['idle','walk','walk','dig','dig','skate','skate','duo','duo','duo','make','juggle','dance','wave','talk','suggest','sleep','spin','sip','jump','catch','build']);
   if(m.perch&&['walk','skate','dig','build'].includes(c))c=pick(['dance','sip','wave','jump','catch','juggle']);
+  if(c==='duo'){if(invite(m))return;c='jump';}
+  if(c==='skate'){if(dock&&!m.perch&&golems.filter(g=>g.skates>0).length<2){skateOn(m);return;}c='dance';}
   if(c==='talk'||c==='suggest'){
     if(clock<quiet)c='walk';
     else{quiet=clock+rnd(420,760);if(c==='suggest'||!o)suggest(m);else{m.aim=o;speak(m,pick(words().talk),110);act(m,'talk',110);act(o,'dance',100);}return;}
@@ -415,14 +549,14 @@ function think(m,dt){
   const long={sleep:rnd(220,360),dig:rnd(150,260),build:240,sip:rnd(130,200),juggle:rnd(130,220),catch:rnd(100,170),make:70,jump:50,spin:50};
   act(m,c,long[c]||rnd(50,130));
   m.face=Math.random()<.5?-1:1;
-  if(dock&&(c==='walk'||c==='skate'))m.go=o&&c==='walk'&&Math.random()<.4?o.x-Math.sign(o.x-m.x)*30:dock.x+rnd(.08,.92)*dock.w;
+  if(dock&&c==='walk')m.go=o&&c==='walk'&&Math.random()<.4?o.x-Math.sign(o.x-m.x)*30:dock.x+rnd(.08,.92)*dock.w;
   if(c==='dig'){if(dock&&m.x+m.face*m.r*2.4>dock.x+dock.w||dock&&m.x+m.face*m.r*2.4<dock.x)m.face*=-1;if(Math.random()<.35)speak(m,pick(words().dig),100);}
   if(c==='sip'&&Math.random()<.4)speak(m,words().sip,90);
 }
 function updateShots(dt){
   for(const s of shots){
     s.vy+=.22*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
-    const t=golems.find(o=>o!==s.from&&Math.hypot(o.x-s.x,o.y-o.r*.8-s.y)<o.r+3);
+    const t=golems.find(o=>o!==s.from&&!o.perch&&!o.flight&&!(o.skates>0)&&!o.duo&&Math.hypot(o.x-s.x,o.y-o.r*.8-s.y)<o.r+3);
     if(s.el){if(s.life<=0)splat(s.el,s.x,s.y);else snow(s.x,s.y,4.5);continue;}
     if(t){s.life=0;if(hurt(t)&&golems.includes(s.from))speak(s.from,words().win,100);else if(golems.includes(t))t.aim=s.from;}
     else snow(s.x,s.y,3.6);
@@ -431,7 +565,7 @@ function updateShots(dt){
   // A hard throw hurts a golem; a gently added ball makes it bigger.
   for(const b of [...balls]){
     if(b===held||guide)continue;
-    const t=golems.find(o=>o!==held&&Math.abs(o.x-b.x)<o.r+b.r&&b.y<o.y+o.r+b.r&&b.y>o.y-o.r*(o.tiers===3?4:2.6)-b.r);
+    const t=golems.find(o=>o!==held&&!o.flight&&Math.abs(o.x-b.x)<o.r+b.r&&b.y<o.y+o.r+b.r&&b.y>o.y-o.r*(o.tiers===3?4:2.6)-b.r);
     if(!t)continue;
     balls=balls.filter(o=>o!==b);
     if(held===b)held=null;
@@ -455,15 +589,24 @@ function golem(m,screen){
   else if(m!==held&&m.poked){m.poked=false;if(!m.perch&&Math.hypot(m.x-m.from[0],m.y-m.from[1])<8)suggest(m);}
   const r=m.r,s=m===held?'held':m.state,time=clock/9+m.seed,out=m.born<1?1-Math.pow(1-m.born,3):1;
   const moving=s==='walk'||s==='skate';
-  const hop=s==='walk'?-Math.abs(Math.sin(time*2.4))*r*.22:s==='dance'?-Math.abs(Math.sin(time*1.6))*r*.45:s==='jump'?-Math.abs(Math.sin(Math.PI*clamp(m.t/50,0,1)))*r*1.5:s==='ouch'?Math.sin(time*9)*r*.1:0;
+  const trick=s==='skate'?m.trick:null,tk=trick?trick.t/trick.dur:0,laced=m.skates>0&&m.lace<=0;
+  const hop=trick?.k==='axel'?-Math.sin(Math.PI*tk)*r*2:s==='lace'?r*.14:s==='land'?0:s==='walk'?-Math.abs(Math.sin(time*2.4))*r*.22:s==='dance'?-Math.abs(Math.sin(time*1.6))*r*.45:s==='jump'?-Math.abs(Math.sin(Math.PI*clamp(m.t/50,0,1)))*r*1.5:s==='ouch'?Math.sin(time*9)*r*.1:0;
   const face=s==='dig'?m.face||1:m.aim?Math.sign(m.aim.x-m.x)||1:1;
-  const lean=s==='walk'?Math.sin(time*2.4)*.13:s==='skate'?face*.28:s==='dig'?face*(.14+Math.sin(clock/7+m.seed)*.14):s==='make'?face*.2:s==='dance'?Math.sin(time*1.6)*.16:s==='throw'?face*.25:s==='sleep'?.12:s==='held'?Math.sin(time*2)*.18:0;
-  const turn=s==='spin'?Math.cos(m.t/50*Math.PI*4):1,breathe=1+Math.sin(time*(s==='sleep'?.3:.6))*(s==='sleep'?.045:.025);
+  const lean=s==='walk'?Math.sin(time*2.4)*.13:s==='skate'?(trick?.k==='spin'||trick?.k==='axel'?0:clamp((m.sv||0)*.11,-.36,.36)):s==='slide'?-face*.22:s==='hug'?face*.3:s==='dig'?face*(.14+Math.sin(clock/7+m.seed)*.14):s==='make'?face*.2:s==='dance'?Math.sin(time*1.6)*.16:s==='throw'?face*.25:s==='sleep'?.12:s==='held'?Math.sin(time*2)*.18:0;
+  const turn=s==='spin'?Math.cos(m.t/50*Math.PI*4):trick?.k==='spin'?Math.cos(tk*Math.PI*6):trick?.k==='axel'?Math.cos(tk*Math.PI*4):1,breathe=1+Math.sin(time*(s==='sleep'?.3:.6))*(s==='sleep'?.045:.025);
   g.save();g.translate(m.x,screen+r);g.scale(out,out);
   g.fillStyle='#0b1a2a30';g.beginPath();g.ellipse(0,0,r*(1.1+hop/r*.25),r*.17,0,0,7);g.fill();
-  g.translate(0,hop);g.rotate(lean);g.scale((turn<0?-1:1)*Math.max(.18,Math.abs(turn)),breathe);
+  g.translate(0,hop);
+  if(m.turnOver){g.translate(0,-r*1.2);g.rotate(m.turnOver);g.translate(0,r*1.2);}
+  if(s==='land'){const k=Math.min(1,m.t/30);g.scale(1+.16*k,1-.18*k);}
+  g.rotate(lean);g.scale((turn<0?-1:1)*Math.max(.18,Math.abs(turn)),breathe);
   // Boots step while he walks.
-  for(const side of [-1,1]){const step=moving?Math.max(0,Math.sin(time*2.4+side*1.57))*r*.2:s==='held'?-r*.15+Math.sin(time*5+side)*r*.12:0;g.fillStyle='#4a3428';g.beginPath();g.ellipse(side*r*.48,-r*.08-step,r*.36,r*.18,0,0,7);g.fill();}
+  for(const side of [-1,1]){
+    let step=s==='walk'?Math.max(0,Math.sin(time*2.4+side*1.57))*r*.2:s==='held'||s==='fly'?-r*.15+Math.sin(time*5+side)*r*.12:0,bx=side*r*.48;
+    if(s==='skate'){const stroke=Math.max(0,Math.sin(clock/11+side*1.57));bx+=side*stroke*r*.34;step=stroke*r*.1;if(trick?.k==='glide'&&side===-face){bx=-face*r*1.25;step=r*.75;}}
+    g.fillStyle=laced?m.scarf:'#4a3428';g.beginPath();g.ellipse(bx,-r*.08-step-(laced?r*.08:0),r*.36,r*.19,0,0,7);g.fill();
+    if(laced){line([[bx-r*.4,-step+r*.17],[bx+r*.36,-step+r*.17],[bx+r*.46,-step+r*.05]],'#8fa6bd',r*.1);line([[bx-r*.18,-step+r*.05],[bx-r*.18,-step+r*.17]],'#8fa6bd',r*.07);line([[bx+r*.18,-step+r*.05],[bx+r*.18,-step+r*.17]],'#8fa6bd',r*.07);}
+  }
   g.translate(0,-r);
   if(m.tiers===3){body(0,0,r*1.08);for(const y of [-.2,.2,.6])circle(0,r*y,r*.1,'#3b4a5a');g.translate(0,-r*1.45);g.scale(.84,.84);}
   body(0,0,r);
@@ -499,9 +642,14 @@ function golem(m,screen){
     let hx=side*r*1.45,hv=r*.05+Math.sin(time+side)*r*.1;
     if(s==='wave'&&side===1){hx=r*1.3+Math.sin(time*2.4)*r*.3;hv=-r*1.25;}
     if(s==='dance')hv=-r*.8+Math.sin(time*1.6+side*1.6)*r*.4;
-    if(s==='jump'||s==='held'){hx=side*r*1.3;hv=-r*1.15;}
+    if(s==='jump'||s==='held'||s==='fly'){hx=side*r*1.3;hv=-r*1.15;}
     if(s==='walk')hv+=Math.sin(time*2.4+side*1.57)*r*.3;
-    if(s==='skate'){hx=side*r*1.65;hv=-r*.45;}
+    if(s==='skate'){hx=side*r*1.7;hv=-r*.5+side*face*Math.sin(clock/11)*r*.3;if(trick?.k==='spin'){hx=side*r*.9;hv=-r*1.7;}if(trick?.k==='axel'){hx=side*r*.55;hv=-r*.45;}if(trick?.k==='glide'){hv=-r*.75;}}
+    if(s==='slide'||s==='land'){hx=side*r*1.7;hv=-r*.8;}
+    if(s==='lace'){hx=side*r*.55;hv=r*.62+Math.sin(clock/3+side)*r*.08;}
+    if(s==='five'&&side===face){hx=face*r*1.45;hv=-r*1.35;}
+    if(s==='hug'&&side===face){hx=face*r*1.75;hv=-r*.35;}
+    if(s==='pass'&&side===face){hx=face*r*1.4;hv=-r*.7;}
     if(s==='make'){hx=face*r*(.9+side*.18);hv=r*.25;}
     if(s==='dig'){const k=Math.sin(clock/7+m.seed);hx=face*r*(1.1+side*.16);hv=r*(.05+k*.3);}
     if(s==='juggle')hv=-r*.35+Math.sin(clock/6+side*1.57)*r*.2;
@@ -568,8 +716,8 @@ function tick(now){
   for(const b of [...balls]){if(!b.rolling)physics(b,dt);paintOn(b.onDock||b.rolling,()=>ball(b.x,b.y,b.r,b.spin));}
   formGolems();
   updateShots(dt);welcome();guideStep(dt);
-  for(const m of [...golems]){think(m,dt);if(!m.perch)physics(m,dt);if(!golems.includes(m))continue;
-    if(m.perch&&m!==held)paintPerch(m);else{m.pad?.remove();m.pad=null;paintOn(m.onDock&&m!==held,()=>golem(m,m.y));}}
+  for(const m of [...golems]){think(m,dt);if(!m.perch&&!m.flight)physics(m,dt);if(!golems.includes(m))continue;
+    if(m.perch&&m!==held)paintPerch(m);else{m.pad?.remove();m.pad=null;paintOn(m.onDock&&m!==held,()=>{drawTrail(m);golem(m,m.y);drawShared(m);});}}
 }
 applyPrefs();
 addEventListener('moon-xmas-prefs',e=>{Object.assign(prefs,e.detail);try{localStorage.setItem('moon-xmas-prefs',JSON.stringify(prefs));}catch{}applyPrefs();});
