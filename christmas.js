@@ -1,5 +1,5 @@
 // MOON Christmas theme: active while <html data-christmas="on">.
-// Snow lives in page coordinates, so it keeps its place while the visitor scrolls.
+// Everything uses viewport coordinates; ledges are re-measured every frame.
 const root=document.documentElement, on=()=>root.dataset.christmas==='on';
 const HAT=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8404a"/><stop offset=".55" stop-color="#c41f30"/><stop offset="1" stop-color="#8d1020"/></linearGradient></defs><path d="M17 76C22 42 44 12 70 11c22-1 34 15 38 42l-13 4c-3-16-9-23-17-22 7 9 10 23 11 38Z" fill="url(#r)"/><path d="M71 36c9 4 15 17 18 39l-13 1c1-16-1-29-5-40Z" fill="#7d0c1b" opacity=".45"/><path d="M29 68c6-26 19-43 36-50" fill="none" stroke="#ff8a8f" stroke-width="3" stroke-linecap="round" opacity=".65"/><rect x="9" y="68" width="91" height="21" rx="10.5" fill="#fff"/><path d="M14 83c24 7 58 7 81 0" fill="none" stroke="#d5e2ee" stroke-width="5" stroke-linecap="round"/><circle cx="103" cy="59" r="13" fill="#fff"/><path d="M93 64c5 9 16 8 20 0" fill="none" stroke="#d5e2ee" stroke-width="4" stroke-linecap="round"/></svg>`;
 const hatUrl='data:image/svg+xml,'+encodeURIComponent(HAT);
@@ -23,6 +23,8 @@ const canvas=document.createElement('canvas');canvas.id='xmas';canvas.setAttribu
 const g=canvas.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=6;
 let W=0,H=0,DH=0,SY=0,lightPage=false,themeCheck=0,flakes=[],balls=[],golems=[],surfaces=[],dock=null,held=null,clock=0,then=0;
 const piles=new Map();
+let powder=[];
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const pointer={x:0,y:0,vx:0,vy:0,life:0};
 
 function size(){
@@ -35,7 +37,7 @@ let audio;
 function sound(f,len=.12,type='sine',vol=.05){try{audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+len);}catch{}}
 
 /* ---------- Ledges that collect snow: the nav bar and the product cards ---------- */
-const SPOTS=[['.moon-mobile-dock','dock',22],['.product-card,.moon-quick-product,.moon-book-item','card',13]];
+const SPOTS=[['.moon-mobile-dock','dock',22],['.product-card,.moon-quick-product,.moon-book-item','card',6]];
 function scan(){
   const list=[];dock=null;
   const header=document.querySelector('.site-header'),headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):0;
@@ -69,7 +71,7 @@ function newFlake(y){
   return {x:rnd(0,W),y,r,vy:.35+r*.38+rnd(0,.25),vx:rnd(-.2,.2),wx:0,wy:0,phase:rnd(0,7),sticky:Math.random()<.35};
 }
 function fill(){
-  const want=Math.round(clamp(W*DH/(W<700?9000:12000),60,1400));
+  const want=calm.matches?0:Math.round(clamp(W*H/(W<700?9000:12000),35,140));
   while(flakes.length<want)flakes.push(newFlake(rnd(-20,DH)));
   if(flakes.length>want)flakes.length=want;
 }
@@ -101,9 +103,16 @@ function updateFlakes(dt){
   g.fill();g.shadowBlur=0;
 }
 function burst(x,y,count,spread){
-  for(let i=0;i<count;i++){const f=newFlake(y+rnd(-6,6));f.x=x+rnd(-spread,spread);f.wx=rnd(-3,3);f.wy=rnd(-4,1);f.sticky=false;flakes.push(f);}
+  if(calm.matches)return;
+  for(let i=0;i<count;i++)powder.push({x:x+rnd(-spread,spread),y:y+rnd(-4,2),r:rnd(.8,2.4),vx:rnd(-2.6,2.6),vy:rnd(-3.4,-.6),life:rnd(25,50)});
+  powder=powder.slice(-160);
 }
 
+function updatePowder(dt){
+  g.fillStyle=lightPage?'#9fc0e4':'#f4f9ff';
+  for(const p of powder){p.vy+=.18*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;g.globalAlpha=clamp(p.life/20,0,1);g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();}
+  g.globalAlpha=1;powder=powder.filter(p=>p.life>0);
+}
 function drawPiles(){
   for(const s of surfaces){
     if(!s.h.some(h=>h>.6))continue;
@@ -157,9 +166,9 @@ function up(e){
   if(held.rolling)held.onDock=true;
   else{
     held.vx=clamp(held.vx,-14,14);held.vy=clamp(held.vy,-14,14);
-    // Only a ball placed just above the nav bar stays on it; the rest fall to the bottom of the page.
-    const gap=dock?dock.y-(held.y+held.r):-1;
-    held.onDock=Boolean(dock&&held.x>dock.x&&held.x<dock.x+dock.w&&gap>-held.r&&gap<50&&held.vy<6);
+    // Let go over the nav bar (even below its top edge) and it lands on the bar.
+    if(dock&&held.x>dock.x&&held.x<dock.x+dock.w&&held.y+held.r>dock.y)held.y=dock.y-held.r-1;
+    held.onDock=false;
     sound(400);
   }
   held.rolling=false;held=null;
@@ -181,8 +190,20 @@ function physics(o,dt){
     return;
   }
   o.onDock=false;
+  const before=o.y+o.r;
   o.vy=Math.min(16,o.vy+.45*dt);o.x+=o.vx*dt;o.y+=o.vy*dt;
   if(o.x<o.r||o.x>W-o.r){o.vx*=-.7;o.x=clamp(o.x,o.r,W-o.r);}
+  if(dock&&o.vy>0&&o.x>dock.x&&o.x<dock.x+dock.w){
+    const top=dock.y+curve(dock,o.x);
+    if(before<=top+1&&o.y+o.r>=top){
+      const speed=o.vy;o.y=top-o.r;o.vy=0;o.vx*=.5;
+      if(balls.includes(o)&&speed>5){
+        burst(o.x,top,Math.round(o.r+speed*2),o.r);deposit(dock,o.x,o.r*.6);sound(180,.12,'triangle',.04);
+        balls=balls.filter(b=>b!==o);
+      }else o.onDock=true;
+      return;
+    }
+  }
   if(o.y+o.r>=DH){o.y=DH-o.r;o.vy=o.vy>5?-o.vy*.3:0;o.vx*=.9;}
   o.spin+=o.vx*dt/o.r;
 }
@@ -200,7 +221,7 @@ function line(points,color,width){g.beginPath();g.moveTo(...points[0]);points.sl
 function golem(m,screen){
   const {x,r,type,dir}=m,walking=m!==held&&Math.abs(m.vx)>.1,step=clock/7+m.seed;
   const y=screen-(walking?Math.abs(Math.sin(step))*r*.09:0),sway=walking?Math.sin(step)*r*.05:0;
-  g.save();g.translate(x,y);g.scale(1,1);
+  g.save();g.translate(x,y);g.scale(m.wide,1);
   // Soft ground shadow and two snow feet.
   g.fillStyle='#0b1a2a33';g.beginPath();g.ellipse(0,r*1.02+(screen-y),r*.95,r*.14,0,0,7);g.fill();
   snow(-r*.36,r*.84+(walking?Math.min(0,Math.sin(step))*r*.1:0),r*.22);
@@ -240,7 +261,7 @@ function formGolems(){
   for(const a of balls)for(const b of balls){
     if(a===b||a===held||b===held||Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r)continue;
     balls=balls.filter(o=>o!==a&&o!==b);
-    golems.push({x:a.x,y:a.y-10,r:clamp(a.r+b.r,20,32),vx:0,vy:-3,wx:0,wy:0,spin:0,dir:1,onDock:a.onDock||b.onDock,type:golems.length%3,seed:rnd(0,7)});
+    golems.push({x:a.x,y:a.y-10,r:clamp((a.r+b.r)*rnd(.75,1.15),15,34),wide:rnd(.86,1.14),vx:0,vy:-3,wx:0,wy:0,spin:0,dir:1,onDock:a.onDock||b.onDock,type:golems.length%3,seed:rnd(0,7)});
     if(golems.length>5)golems.shift();
     [660,880,1320].forEach((f,i)=>setTimeout(()=>sound(f,.2),i*90));return;
   }
@@ -256,17 +277,18 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=clamp((now-then)/16.67||1,0,3);then=now;
   g.clearRect(0,0,W,H);
-  if(!on()){flakes=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
-  clock+=dt;SY=scrollY;DH=Math.max(root.scrollHeight,H);
+  if(!on()){flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
+  clock+=dt;SY=0;DH=H;
   if(root.clientWidth!==W)size();
   if((themeCheck-=dt)<=0){themeCheck=30;const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);lightPage=Boolean(c&&(c.length<4||+c[3]>0)&&+c[0]+ +c[1]+ +c[2]>500);}
   scan();fill();
   if(pointer.life>0)pointer.life=Math.max(0,pointer.life-dt);
   pointer.vx*=.85;pointer.vy*=.85;
   // A gentle steady build-up so the ledges do not stay bare.
-  for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.12)*dt)deposit(s,s.x+rnd(0,s.w),.9);
-  updateFlakes(dt);drawPiles();
-  for(const b of balls){if(!b.rolling)physics(b,dt);ball(b.x,b.y-SY,b.r,b.spin);}
+  const cards=Math.max(1,surfaces.length-(dock?1:0));
+  for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.27/cards)*dt)deposit(s,s.x+rnd(0,s.w),.9);
+  updateFlakes(dt);drawPiles();updatePowder(dt);
+  for(const b of [...balls]){if(!b.rolling)physics(b,dt);ball(b.x,b.y-SY,b.r,b.spin);}
   formGolems();
   for(const m of golems){walk(m);physics(m,dt);golem(m,m.y-SY);}
 }
@@ -280,7 +302,7 @@ function gift(){
   const d=document.createElement('div');d.className='xgift';d.innerHTML='<button aria-label="Open your gift · افتح هديتك">🎁</button>';
   d.firstChild.onclick=()=>{d.firstChild.className='open';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sound(f,.3),i*110));
     setTimeout(()=>{d.remove();try{localStorage.setItem('moon-xmas-gift','1');}catch{}root.dataset.christmas='on';
-      SY=scrollY;burst(W/2,SY+H/2,200,60);},650);};
+      burst(W/2,SY+H/2,200,60);},650);};
   document.body.append(d);
 }
 new MutationObserver(gift).observe(root,{attributes:true,attributeFilter:['data-christmas']});gift();
