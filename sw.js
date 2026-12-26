@@ -1,4 +1,4 @@
-const CACHE_NAME = "moon-cafe-shell-v13";
+const CACHE_NAME = "moon-cafe-shell-v14";
 const APP_SHELL = [
   "/",
   "/index.html",

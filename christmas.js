@@ -95,7 +95,7 @@ const pileAt=(s,x)=>s.h[slot(s,x)]||0;
 function deposit(s,x,amount){
   const i=slot(s,x);
   for(let k=-2;k<=2;k++){const j=i+k;if(j<0||j>=s.h.length)continue;
-    const edge=Math.min(j,s.h.length-1-j),limit=innerHeight*.6*Math.min(1,.2+edge/10);
+    const edge=Math.min(j,s.h.length-1-j),limit=34*Math.min(1,.25+edge/8);
     s.h[j]=Math.min(limit,s.h[j]+amount*rnd(.2,1.9)/(1+Math.abs(k)));
 }
 }
@@ -107,7 +107,7 @@ function newFlake(y){
   return {x:rnd(0,W),y,r,vy:.35+r*.38+rnd(0,.25),vx:rnd(-.2,.2),wx:0,wy:0,phase:rnd(0,7),sticky:Math.random()<.35};
 }
 function fill(){
-  const want=calm.matches?0:Math.round(clamp(W*H/(W<700?9000:12000),35,140)*LEVEL[prefs.level]);
+  const want=Math.round(clamp(W*H/(W<700?5500:6500),50,260)*LEVEL[prefs.level]*(calm.matches?.45:1));
   while(flakes.length<want)flakes.push(newFlake(rnd(-20,DH)));
   if(flakes.length>want)flakes.length=want;
 }
@@ -125,7 +125,7 @@ function updateFlakes(dt){
   for(const f of flakes){
     const before=f.y;
     pushByPointer(f,dt);f.wx*=damp;f.wy*=damp;
-    f.x+=(f.vx+f.wx+Math.sin(clock/45+f.phase)*.28)*dt;f.y+=(f.vy+f.wy)*dt;
+    const slow=calm.matches?.45:1;f.x+=(f.vx+f.wx+Math.sin(clock/45+f.phase)*.28)*dt*slow;f.y+=(f.vy+f.wy)*dt*slow;
     if(f.x<-6)f.x+=W+12;else if(f.x>W+6)f.x-=W+12;
     if(f.y>DH+8||f.y<-60){Object.assign(f,newFlake(-10));continue;}
     const screen=f.y-SY;
@@ -148,6 +148,26 @@ function updatePowder(dt){
   g.fillStyle=lightPage?'#9fc0e4':'#f4f9ff';
   for(const p of powder){p.vy+=.18*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;g.globalAlpha=clamp(p.life/20,0,1);g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();}
   g.globalAlpha=1;powder=powder.filter(p=>p.life>0);
+}
+let clumps=[],nextClump=200;
+const clump=(x,y,r,vx=0)=>{clumps.push({x,y,r,vx,vy:0});clumps=clumps.slice(-40);};
+function gravity(dt){
+  if(dock){
+    const h=dock.h,n=h.length;
+    for(let i=0;i<n-1;i++){const d=h[i]-h[i+1];if(Math.abs(d)>4){const m=(Math.abs(d)-4)*.25*Math.sign(d);h[i]-=m;h[i+1]+=m;}}
+    for(const [i,side] of [[1,-1],[n-2,1]])if(h[i]>7&&Math.random()<.03*dt){clump(dock.x+i*STEP,dock.y-h[i]*.5,rnd(2.5,4.5),side*rnd(.5,1.4));h[i]*=.6;}
+  }
+  if((nextClump-=dt)<=0){
+    nextClump=rnd(70,200);const el=pick(onScreen('.product-card,.moon-quick-product,.moon-book-item'));
+    if(el){const r=el.getBoundingClientRect();clump(rnd(r.left+12,r.right-12),r.top+6,rnd(3,6));}
+  }
+  for(const c of clumps){
+    const before=c.y;c.vy+=.32*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
+    const top=dock&&c.x>dock.x&&c.x<dock.x+dock.w?dock.y-pileAt(dock,c.x):null;
+    if(top!==null&&before<=top+3&&c.y>=top){burst(c.x,top,Math.round(c.r*2+c.vy),c.r);deposit(dock,c.x,c.r*.9);c.done=true;}
+    else snow(c.x,c.y,c.r);
+  }
+  clumps=clumps.filter(c=>!c.done&&c.y<H+10);
 }
 function drawPiles(){
   for(const s of surfaces){
@@ -243,7 +263,7 @@ function physics(o,dt){
       const speed=o.vy;o.y=top-o.r;o.vy=0;o.vx*=.5;
       if(golems.includes(o)&&speed>10){shatter(o);return;}
       if(balls.includes(o)&&speed>5){
-        burst(o.x,top,Math.round(o.r+speed*2),o.r);deposit(dock,o.x,o.r*.6);sound(180,.12,'triangle',.04);
+        burst(o.x,top,Math.round(o.r+speed*2),o.r);take(dock,o.x,o.r);for(const d of [-1,1])deposit(dock,o.x+d*o.r*2,o.r*.7);sound(180,.12,'triangle',.04);
         balls=balls.filter(b=>b!==o);
       }else o.onDock=true;
       return;
@@ -397,7 +417,7 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=clamp((now-then)/16.67||1,0,3);then=now;
   g.clearRect(0,0,W,H);
-  if(!on()){deck.remove();greeted=false;shots=[];nextSpawn=0;flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
+  if(!on()){deck.remove();greeted=false;clumps=[];shots=[];nextSpawn=0;flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
   // Pop-ups stay clear: hide the snow while any dialog is open.
   if((coverCheck-=dt)<=0){coverCheck=8;covered=[...document.querySelectorAll('[role=dialog],[aria-modal=true]')].some(d=>d.checkVisibility({visibilityProperty:true,opacityProperty:true}));}
   canvas.style.visibility=covered?'hidden':'';
@@ -411,7 +431,7 @@ function tick(now){
   // A gentle steady build-up so the ledges do not stay bare.
   const cards=Math.max(1,surfaces.length-(dock?1:0));
   for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.27/cards)*dt*LEVEL[prefs.level])deposit(s,s.x+rnd(0,s.w),.9);
-  placeDeck();updateFlakes(dt);paintOn(true,drawPiles);updatePowder(dt);
+  placeDeck();updateFlakes(dt);paintOn(true,drawPiles);updatePowder(dt);gravity(dt);
   for(const b of [...balls]){if(!b.rolling)physics(b,dt);paintOn(b.onDock||b.rolling,()=>ball(b.x,b.y,b.r,b.spin));}
   formGolems();
   updateShots(dt);
