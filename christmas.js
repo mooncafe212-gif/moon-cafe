@@ -6,7 +6,11 @@ const hatUrl='data:image/svg+xml,'+encodeURIComponent(HAT);
 const hatImage=new Image();hatImage.src=hatUrl;
 
 const css=document.createElement('style');
-css.textContent=`#xmas{position:fixed;left:0;top:0;z-index:1000;pointer-events:none}
+css.textContent=`[data-christmas=on] .moon-mobile-dock{overflow:visible!important}
+.xdeck{position:absolute;left:0;bottom:calc(100% - 24px);width:100%;height:124px;pointer-events:none}
+[data-christmas=on] .product-card{position:relative}
+[data-christmas=on] :is(.product-card,.moon-quick-product,.moon-book-item)::before{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:11px;border-radius:inherit;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%2014%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H200V5C188%2012%20176%206%20164%207S142%2013%20128%208%20104%205%2090%209%2066%2013%2052%207%2028%206%2018%2010%204%209%200%207Z%27%20fill%3D%27%23f4f9ff%27/%3E%3C/svg%3E") top/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #1f3b5c44)}
+#xmas{position:fixed;left:0;top:0;z-index:1000;pointer-events:none}
 [data-christmas=on] .brand .moon-brand-logo{position:relative;overflow:visible!important}
 [data-christmas=on] .brand{overflow:visible!important}
 [data-christmas=on] .brand .moon-brand-logo::after{content:"";position:absolute;z-index:2;width:46%;aspect-ratio:6/5;left:14%;top:-13%;background:url("${hatUrl}") center/contain no-repeat;transform:rotate(-17deg);filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
@@ -21,7 +25,19 @@ css.textContent=`#xmas{position:fixed;left:0;top:0;z-index:1000;pointer-events:n
 document.head.append(css);
 
 const canvas=document.createElement('canvas');canvas.id='xmas';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);
-const g=canvas.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=6;
+let g=canvas.getContext('2d');
+// Snow on the nav bar is drawn on a canvas inside the bar, so the two always move together.
+const deck=document.createElement('canvas');deck.className='xdeck';deck.setAttribute('aria-hidden','true');
+const deckG=deck.getContext('2d'),screenG=g;
+function placeDeck(){
+  const bar=document.querySelector('.moon-mobile-dock');if(!bar)return;
+  if(deck.parentNode!==bar)bar.append(deck);
+  const r=deck.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);
+  if(deck.width!==w||deck.height!==h){deck.width=w;deck.height=h;}
+  deckG.setTransform(1,0,0,1,0,0);deckG.clearRect(0,0,w,h);deckG.setTransform(d,0,0,d,-r.left*d,-r.top*d);
+}
+const paintOn=(onBar,draw)=>{g=onBar&&deck.isConnected?deckG:screenG;draw();g=screenG;};
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=6;
 let W=0,H=0,DH=0,SY=0,lightPage=false,themeCheck=0,flakes=[],balls=[],golems=[],surfaces=[],dock=null,held=null,clock=0,then=0;
 const piles=new Map();
 let powder=[],covered=false,coverCheck=0;
@@ -50,7 +66,7 @@ let audio;
 function sound(f,len=.12,type='sine',vol=.05){try{audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+len);}catch{}}
 
 /* ---------- Ledges that collect snow: the nav bar and the product cards ---------- */
-const SPOTS=[['.moon-mobile-dock','dock',22],['.product-card,.moon-quick-product,.moon-book-item','card',6]];
+const SPOTS=[['.moon-mobile-dock','dock',22]];
 function scan(){
   const list=[];dock=null;
   const header=document.querySelector('.site-header'),headerBottom=header?Math.max(0,header.getBoundingClientRect().bottom):0;
@@ -293,6 +309,7 @@ function greet(){
   golems.push({still:true,look:Math.floor(rnd(0,5)),scarf:SCARVES[0],head:1.12,rare:false,x:dock.x+34,y:dock.y-10,r:10,wide:1,vx:0,vy:0,wx:0,wy:0,spin:0,dir:1,onDock:true,seed:rnd(0,7)});
 }
 function walk(m){
+  if(calm.matches){m.vx=0;return;}
   if(m.still||m===held||Math.abs(m.vy)>1)return;
   const left=m.onDock&&dock?dock.x+m.r*.5:m.r*1.6,right=m.onDock&&dock?dock.x+dock.w-m.r*.5:W-m.r*1.6;
   if(m.x<=left)m.dir=1;else if(m.x>=right)m.dir=-1;
@@ -303,7 +320,7 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=clamp((now-then)/16.67||1,0,3);then=now;
   g.clearRect(0,0,W,H);
-  if(!on()){greeted=false;flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
+  if(!on()){deck.remove();greeted=false;flakes=[];powder=[];balls=[];golems=[];surfaces=[];held=null;piles.clear();return;}
   // Pop-ups stay clear: hide the snow while any dialog is open.
   if((coverCheck-=dt)<=0){coverCheck=8;covered=[...document.querySelectorAll('[role=dialog],[aria-modal=true]')].some(d=>d.checkVisibility({visibilityProperty:true,opacityProperty:true}));}
   canvas.style.visibility=covered?'hidden':'';
@@ -317,11 +334,11 @@ function tick(now){
   // A gentle steady build-up so the ledges do not stay bare.
   const cards=Math.max(1,surfaces.length-(dock?1:0));
   for(const s of surfaces)if(Math.random()<(s.kind==='dock'?.5:.27/cards)*dt*LEVEL[prefs.level])deposit(s,s.x+rnd(0,s.w),.9);
-  updateFlakes(dt);drawPiles();updatePowder(dt);
-  for(const b of [...balls]){if(!b.rolling)physics(b,dt);ball(b.x,b.y-SY,b.r,b.spin);}
+  placeDeck();updateFlakes(dt);paintOn(true,drawPiles);updatePowder(dt);
+  for(const b of [...balls]){if(!b.rolling)physics(b,dt);paintOn(b.onDock||b.rolling,()=>ball(b.x,b.y,b.r,b.spin));}
   formGolems();
   greet();
-  for(const m of golems){walk(m);physics(m,dt);golem(m,m.y-SY);}
+  for(const m of golems){walk(m);physics(m,dt);paintOn(m.onDock&&m!==held,()=>golem(m,m.y));}
 }
 applyPrefs();
 addEventListener('moon-xmas-prefs',e=>{Object.assign(prefs,e.detail);try{localStorage.setItem('moon-xmas-prefs',JSON.stringify(prefs));}catch{}applyPrefs();});
